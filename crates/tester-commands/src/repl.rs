@@ -1,23 +1,31 @@
-use crate::session::{AgentSession, clear_session, load_session, save_session};
-use crate::tools;
-use crate::{AgentContext, run_one_shot};
+use crate::slash_ext;
+use crate::nl;
+use tester_agent::{
+    clear_session, force_compact, load_session, run_one_shot, save_session, system_prompt,
+    tools, AgentContext, AgentSession, RestoreError,
+};
 use anyhow::Result;
 use std::io::{self, Write};
 use tester_core::i18n::{self, Msg};
-use tester_core::model::TestKind;
+use tester_core::model::{AgentMode, TestKind};
 use tester_providers::ChatMessage;
 use tester_pipeline::plan::{PlanOptions, build_plan_with};
 use tester_pipeline::plan_store::save_plan;
 
-pub fn run_repl(ctx: &AgentContext) -> Result<()> {
+pub fn run_repl(ctx: &mut AgentContext) -> Result<()> {
     eprintln!("{}", i18n::t(Msg::ReplBanner));
+    eprintln!(
+        "{}",
+        i18n::tr(Msg::ModeCurrent, &[("mode", ctx.mode.as_str())])
+    );
     let mut session = load_session(&ctx.profile.root).unwrap_or_else(|_| AgentSession::new());
     if session.messages.is_empty() {
         session
             .messages
-            .push(ChatMessage::system(crate::prompt::system_prompt(
+            .push(ChatMessage::system(system_prompt(
                 &ctx.profile,
                 &ctx.config,
+                ctx.mode,
             )));
     }
 
@@ -37,6 +45,11 @@ pub fn run_repl(ctx: &AgentContext) -> Result<()> {
         }
         if let Some(cmd) = line.strip_prefix('/') {
             match handle_slash(ctx, &mut session, cmd)? {
+                SlashAction::Continue => continue,
+                SlashAction::Quit => break,
+            }
+        } else if let Some(cmd) = nl::resolve_nl(line) {
+            match handle_slash(ctx, &mut session, &cmd)? {
                 SlashAction::Continue => continue,
                 SlashAction::Quit => break,
             }
@@ -80,7 +93,11 @@ enum SlashAction {
     Quit,
 }
 
-fn handle_slash(ctx: &AgentContext, session: &mut AgentSession, cmd: &str) -> Result<SlashAction> {
+fn handle_slash(
+    ctx: &mut AgentContext,
+    session: &mut AgentSession,
+    cmd: &str,
+) -> Result<SlashAction> {
     let mut parts = cmd.split_whitespace();
     let name = parts.next().unwrap_or("");
     match name {
@@ -89,13 +106,130 @@ fn handle_slash(ctx: &AgentContext, session: &mut AgentSession, cmd: &str) -> Re
             Ok(SlashAction::Continue)
         }
         "exit" | "quit" | "q" => Ok(SlashAction::Quit),
+        "mode" => {
+            let arg = parts.next();
+            match arg {
+                None => {
+                    eprintln!(
+                        "{}",
+                        i18n::tr(Msg::ModeCurrent, &[("mode", ctx.mode.as_str())])
+                    );
+                }
+                Some(raw) => {
+                    let next: AgentMode = raw.parse().map_err(anyhow::Error::msg)?;
+                    ctx.mode = next;
+
+                    if let Some(sys) = session.messages.first_mut() {
+                        if sys.role == "system" {
+                            *sys = ChatMessage::system(system_prompt(
+                                &ctx.profile,
+                                &ctx.config,
+                                ctx.mode,
+                            ));
+                        }
+                    }
+                    eprintln!(
+                        "{}",
+                        i18n::tr(Msg::ModeSwitched, &[("mode", ctx.mode.as_str())])
+                    );
+                }
+            }
+            Ok(SlashAction::Continue)
+        }
+        "permissions" => {
+            let rest = cmd.strip_prefix("permissions").unwrap_or("").trim();
+            eprintln!("{}", tester_agent::handle_permissions(rest, &mut ctx.permissions));
+            Ok(SlashAction::Continue)
+        }
+        "compact" => {
+            let before = session.messages.len();
+            force_compact(ctx.llm.as_ref(), session)?;
+            save_session(&ctx.profile.root, session)?;
+            if session.messages.len() < before {
+                eprintln!("{}", i18n::t(Msg::CompactDone));
+            } else {
+                eprintln!("{}", i18n::t(Msg::CompactSkipped));
+            }
+            Ok(SlashAction::Continue)
+        }
+        "undo" => {
+            let force = parts.next() == Some("force");
+            match ctx.checkpoints.undo(force) {
+            Ok(restored) => {
+                eprintln!(
+                    "{}",
+                    i18n::tr(
+                        Msg::UndoDone,
+                        &[
+                            ("turns", &restored.turns.len().to_string()),
+                            ("written", &restored.written.len().to_string()),
+                            ("removed", &restored.removed.len().to_string()),
+                        ],
+                    )
+                );
+                Ok(SlashAction::Continue)
+            }
+            Err(RestoreError::Nothing) => {
+                eprintln!("{}", i18n::t(Msg::UndoNothing));
+                Ok(SlashAction::Continue)
+            }
+            Err(err) => Err(anyhow::anyhow!("{err}")),
+            }
+        }
+        "rewind" => {
+            match parts.next() {
+                None => {
+                    let turns = ctx.checkpoints.list();
+                    if turns.is_empty() {
+                        eprintln!("{}", i18n::t(Msg::RewindListEmpty));
+                    } else {
+                        eprintln!("{}", i18n::t(Msg::RewindListHeader));
+                        for t in turns {
+                            eprintln!(
+                                "  #{id}  {prompt}  ({n} files)",
+                                id = t.id,
+                                prompt = t.prompt,
+                                n = t.files.len()
+                            );
+                        }
+                    }
+                }
+                Some(id_raw) => {
+                    let force = parts.next() == Some("force");
+                    let id: u64 = id_raw
+                        .parse()
+                        .map_err(|_| anyhow::anyhow!("{}", i18n::t(Msg::UsageRewind)))?;
+                    match ctx.checkpoints.rewind(id, force) {
+                        Ok(restored) => {
+                            eprintln!(
+                                "{}",
+                                i18n::tr(
+                                    Msg::UndoDone,
+                                    &[
+                                        ("turns", &restored.turns.len().to_string()),
+                                        ("written", &restored.written.len().to_string()),
+                                        ("removed", &restored.removed.len().to_string()),
+                                    ],
+                                )
+                            );
+                        }
+                        Err(RestoreError::Nothing) => {
+                            eprintln!("{}", i18n::t(Msg::UndoNothing));
+                        }
+                        Err(err) => return Err(anyhow::anyhow!("{err}")),
+                    }
+                }
+            }
+            Ok(SlashAction::Continue)
+        }
         "clear" => {
             session.messages.clear();
             session
                 .messages
-                .push(ChatMessage::system(crate::prompt::system_prompt(
+                .push(ChatMessage::system(system_prompt(
                     &ctx.profile,
                     &ctx.config,
+                    ctx.mode,
                 )));
             clear_session(&ctx.profile.root)?;
             eprintln!("{}", i18n::t(Msg::SessionCleared));
@@ -279,7 +413,93 @@ fn handle_slash(ctx: &AgentContext, session: &mut AgentSession, cmd: &str) -> Re
             println!("{out}");
             Ok(SlashAction::Continue)
         }
+        "move_file" => {
+            let from = parts.next().unwrap_or("");
+            let to = parts.next().unwrap_or("");
+            if from.is_empty() || to.is_empty() {
+                eprintln!("{}", i18n::t(Msg::UsageMoveFile));
+                return Ok(SlashAction::Continue);
+            }
+            let args = serde_json::json!({"from": from, "to": to});
+            let out = tools::default_registry(ctx)
+                .get("move_file")
+                .ok_or_else(|| {
+                    anyhow::anyhow!(i18n::tr(Msg::ToolMissing, &[("name", "move_file")]))
+                })?
+                .execute(ctx, &args)?;
+            println!("{out}");
+            Ok(SlashAction::Continue)
+        }
+        "delete_file" => {
+            let path = parts.next().unwrap_or("");
+            if path.is_empty() {
+                eprintln!("{}", i18n::t(Msg::UsageDeleteFile));
+                return Ok(SlashAction::Continue);
+            }
+            let args = serde_json::json!({"path": path});
+            let out = tools::default_registry(ctx)
+                .get("delete_file")
+                .ok_or_else(|| {
+                    anyhow::anyhow!(i18n::tr(Msg::ToolMissing, &[("name", "delete_file")]))
+                })?
+                .execute(ctx, &args)?;
+            println!("{out}");
+            Ok(SlashAction::Continue)
+        }
+        "create_directory" => {
+            let path = parts.next().unwrap_or("");
+            if path.is_empty() {
+                eprintln!("{}", i18n::t(Msg::UsageCreateDirectory));
+                return Ok(SlashAction::Continue);
+            }
+            let args = serde_json::json!({"path": path});
+            let out = tools::default_registry(ctx)
+                .get("create_directory")
+                .ok_or_else(|| {
+                    anyhow::anyhow!(i18n::tr(Msg::ToolMissing, &[("name", "create_directory")]))
+                })?
+                .execute(ctx, &args)?;
+            println!("{out}");
+            Ok(SlashAction::Continue)
+        }
+        "move_directory" => {
+            let from = parts.next().unwrap_or("");
+            let to = parts.next().unwrap_or("");
+            if from.is_empty() || to.is_empty() {
+                eprintln!("{}", i18n::t(Msg::UsageMoveDirectory));
+                return Ok(SlashAction::Continue);
+            }
+            let args = serde_json::json!({"from": from, "to": to});
+            let out = tools::default_registry(ctx)
+                .get("move_directory")
+                .ok_or_else(|| {
+                    anyhow::anyhow!(i18n::tr(Msg::ToolMissing, &[("name", "move_directory")]))
+                })?
+                .execute(ctx, &args)?;
+            println!("{out}");
+            Ok(SlashAction::Continue)
+        }
+        "delete_directory" => {
+            let path = parts.next().unwrap_or("");
+            if path.is_empty() {
+                eprintln!("{}", i18n::t(Msg::UsageDeleteDirectory));
+                return Ok(SlashAction::Continue);
+            }
+            let args = serde_json::json!({"path": path});
+            let out = tools::default_registry(ctx)
+                .get("delete_directory")
+                .ok_or_else(|| {
+                    anyhow::anyhow!(i18n::tr(Msg::ToolMissing, &[("name", "delete_directory")]))
+                })?
+                .execute(ctx, &args)?;
+            println!("{out}");
+            Ok(SlashAction::Continue)
+        }
         other => {
+            if let Some(out) = slash_ext::handle(ctx, cmd)? {
+                println!("{out}");
+                return Ok(SlashAction::Continue);
+            }
             eprintln!("/{other}: {}", i18n::t(Msg::SessionUnknownCmd));
             Ok(SlashAction::Continue)
         }

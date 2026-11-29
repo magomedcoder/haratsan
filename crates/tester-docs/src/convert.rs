@@ -140,8 +140,59 @@ pub fn convert_document(
                 ]
             )
         ),
-        _ => convert_via_soffice(&abs, &out_path, to, cfg),
+        _ => {
+            if let Ok(Some(result)) = try_pure_convert(&abs, &out_path, to) {
+                return Ok(result);
+            }
+            convert_via_soffice(&abs, &out_path, to, cfg)
+        }
     }
+}
+
+fn try_pure_convert(input: &Path, out: &Path, to: ConvertTo) -> Result<Option<ConvertResult>> {
+    let kind = detect_kind(input);
+    let bytes = fs::read(input)?;
+    let base = input.parent().unwrap_or(Path::new("."));
+
+    let done = |engine: &str| ConvertResult {
+        out_path: out.to_path_buf(),
+        engine: engine.into(),
+    };
+
+    Ok(Some(match (kind, to) {
+        (DocKind::Pdf, ConvertTo::Txt | ConvertTo::Md) => {
+            let text = crate::pdf::extract_text(&bytes)?;
+            fs::write(out, text).with_context(|| i18n::io_ctx(Msg::IoWrite, out))?;
+            done("pdf-extract")
+        }
+        (DocKind::Office, ConvertTo::Md | ConvertTo::Txt) => {
+            let format = crate::office::format_of(input)
+                .or_else(|| crate::office::readable_format(input, &bytes))
+                .with_context(|| format!("cannot detect office format for {}", input.display()))?;
+            let text = crate::office::extract_text(&bytes, &format)?;
+            fs::write(out, text).with_context(|| i18n::io_ctx(Msg::IoWrite, out))?;
+            done("libreoffice-pure")
+        }
+        (DocKind::Office, ConvertTo::Pdf) => {
+            let from = crate::office::format_of(input)
+                .or_else(|| crate::office::readable_format(input, &bytes))
+                .with_context(|| format!("cannot detect office format for {}", input.display()))?;
+            let pdf = crate::office::convert(&bytes, &from, "pdf", base)?;
+            fs::write(out, pdf).with_context(|| i18n::io_ctx(Msg::IoWrite, out))?;
+            done("libreoffice-pure")
+        }
+        (DocKind::Text, ConvertTo::Pdf) => {
+            let from = input
+                .extension()
+                .and_then(|e| e.to_str())
+                .map(crate::office::canonical_format)
+                .unwrap_or_else(|| "txt".into());
+            let pdf = crate::office::convert(&bytes, &from, "pdf", base)?;
+            fs::write(out, pdf).with_context(|| i18n::io_ctx(Msg::IoWrite, out))?;
+            done("libreoffice-pure")
+        }
+        _ => return Ok(None),
+    }))
 }
 
 fn convert_via_pandoc(

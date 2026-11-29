@@ -14,8 +14,6 @@ pub type OnDelta = std::sync::Arc<dyn Fn(&str) + Send + Sync>;
 
 #[derive(Clone)]
 pub struct AgentOptions {
-    pub max_turns: u32,
-    pub max_tool_calls: u32,
     pub deadline_secs: u64,
     pub stream: bool,
     pub on_delta: Option<OnDelta>,
@@ -24,8 +22,6 @@ pub struct AgentOptions {
 impl std::fmt::Debug for AgentOptions {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("AgentOptions")
-            .field("max_turns", &self.max_turns)
-            .field("max_tool_calls", &self.max_tool_calls)
             .field("deadline_secs", &self.deadline_secs)
             .field("stream", &self.stream)
             .field("on_delta", &self.on_delta.as_ref().map(|_| "Some(..)"))
@@ -63,13 +59,15 @@ impl<'a> AgentLoop<'a> {
         let mut progress = Progress::new();
         let mut final_text = String::new();
         let mut cancelled = false;
+        let mut turn = 0u32;
 
-        for turn in 1..=self.opts.max_turns {
+        loop {
+            turn = turn.saturating_add(1);
             if self.ctx.cancel.load(Ordering::SeqCst) {
                 cancelled = true;
                 break;
             }
-            if started.elapsed() > deadline {
+            if self.opts.deadline_secs > 0 && started.elapsed() > deadline {
                 warn!("deadline агента исчерпан");
                 bail!(i18n::tr(
                     Msg::AgentDeadline,
@@ -144,18 +142,12 @@ impl<'a> AgentLoop<'a> {
                     cancelled = true;
                     break;
                 }
-                if session.tool_calls >= self.opts.max_tool_calls {
-                    bail!(i18n::tr(
-                        Msg::MaxToolCalls,
-                        &[("n", &self.opts.max_tool_calls.to_string())]
-                    ));
-                }
                 session.tool_calls = session.tool_calls.saturating_add(1);
 
                 let tool_result = self.execute_one(&tc.function.name, &tc.function.arguments);
                 let content = match tool_result {
                     Ok(s) => s,
-                    Err(err) => format!("ошибка инструмента: {err:#}"),
+                    Err(err) => i18n::tr(Msg::AgentToolError, &[("err", &format!("{err:#}"))]),
                 };
                 info!(tool = %tc.function.name, "tool_result");
                 progress.step(&i18n::tr(
@@ -169,12 +161,6 @@ impl<'a> AgentLoop<'a> {
 
             if cancelled {
                 break;
-            }
-
-            if turn == self.opts.max_turns {
-                final_text = result
-                    .content
-                    .unwrap_or_else(|| i18n::t(Msg::AgentTurnLimit).into());
             }
         }
 
@@ -196,12 +182,38 @@ impl<'a> AgentLoop<'a> {
             .ok_or_else(|| anyhow::anyhow!(i18n::tr(Msg::UnknownTool, &[("name", name)])))?;
         let args: serde_json::Value = serde_json::from_str(arguments)
             .unwrap_or_else(|_| serde_json::json!({ "raw": arguments }));
+        if self.ctx.plan.enabled() && !crate::plan_mode::plan_mode_allows(name) {
+            return Ok(i18n::tr(Msg::AgentPlanModeDenied, &[("name", name)]));
+        }
         let preview = arguments.chars().take(120).collect::<String>();
         if !self.ctx.permissions.allow(tool.kind(), name, &preview) {
-            return Ok("отклонено пользователем".into());
+            return Ok(i18n::t(Msg::AgentUserDenied).into());
+        }
+        if matches!(tool.kind(), ToolKind::Write) && !self.ctx.dry_run {
+            let paths = checkpoint_paths(&args);
+            if !paths.is_empty() {
+                self.ctx.checkpoints.record_rels(&paths);
+            }
+            if crate::tools_ext::git_stage_enabled(self.ctx) {
+                for p in &paths {
+                    let _ = crate::tools_ext::git_add(self.ctx, p);
+                }
+            }
         }
         tool.execute(self.ctx, &args)
     }
+}
+
+fn checkpoint_paths(args: &serde_json::Value) -> Vec<String> {
+    let mut out = Vec::new();
+    for key in ["path", "from", "to"] {
+        if let Some(s) = args.get(key).and_then(|v| v.as_str()) {
+            if !s.is_empty() {
+                out.push(s.to_string());
+            }
+        }
+    }
+    out
 }
 
 fn truncate_result(s: &str) -> String {
@@ -210,6 +222,6 @@ fn truncate_result(s: &str) -> String {
         s.to_string()
     } else {
         let t: String = s.chars().take(MAX).collect();
-        format!("{t}\n... truncated")
+        format!("{t}\n{}", i18n::t(Msg::AgentResultTruncated))
     }
 }

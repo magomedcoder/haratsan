@@ -92,13 +92,14 @@ pub(crate) fn apply_config_flags(profile: &mut ProjectProfile, config: &Config) 
     }
 }
 
-pub(crate) fn build_agent_ctx(
+pub(crate) fn build_agent_ctx_mode(
     path: &PathBuf,
     dry_run: bool,
     stream: bool,
     model_override: Option<&str>,
+    mode_override: Option<tester_core::model::AgentMode>,
 ) -> Result<AgentContext> {
-    open_context_ex(path, dry_run, stream, false, model_override)
+    open_context_ex(path, dry_run, stream, false, model_override, mode_override)
 }
 
 pub(crate) fn mirror_cancel(flag: Arc<AtomicBool>) {

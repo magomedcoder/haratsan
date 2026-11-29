@@ -7,8 +7,11 @@ use super::screens::session::{SessionAction, SessionScreen};
 use super::theme::Theme;
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use std::path::PathBuf;
+use std::sync::mpsc::Receiver;
 use std::time::{Duration, Instant};
+use tester_agent::AskpassRequest;
 use tester_core::i18n::{self, Msg};
+use tester_core::model::AgentMode;
 
 #[derive(Debug, Clone)]
 pub struct WorkspaceTab {
@@ -22,6 +25,7 @@ pub struct App {
     pub should_quit: bool,
     pub dry_run: bool,
     pub session_id: Option<String>,
+    pub mode: AgentMode,
     pub project: Option<PathBuf>,
     pub theme: Theme,
     pub tabs: Vec<WorkspaceTab>,
@@ -30,15 +34,22 @@ pub struct App {
     external_editor: Option<String>,
     bell: bool,
     last_title: String,
+    askpass_rx: Option<Receiver<AskpassRequest>>,
 }
 
 impl App {
-    pub fn new(opts: TuiOptions) -> Self {
+    pub fn new(opts: TuiOptions, askpass_rx: Option<Receiver<AskpassRequest>>) -> Self {
+        let mode = opts.mode.unwrap_or_else(|| {
+            tester_core::config::Config::load()
+                .map(|c| c.agent.mode)
+                .unwrap_or_default()
+        });
         let mut app = Self {
             screen: Screen::Picker(PickerScreen::new(None)),
             should_quit: false,
             dry_run: opts.dry_run,
             session_id: opts.session_id.clone(),
+            mode,
             project: None,
             theme: Theme::default(),
             tabs: Vec::new(),
@@ -47,6 +58,7 @@ impl App {
             external_editor: None,
             bell: false,
             last_title: "tester".into(),
+            askpass_rx,
         };
         if let Some(path) = opts.path {
             app.set_project(path);
@@ -63,7 +75,7 @@ impl App {
         let mut recents = Recents::load();
         recents.push(&path);
         let _ = recents.save();
-        let session = SessionScreen::open(path, self.dry_run, self.session_id.clone());
+        let session = SessionScreen::open(path, self.dry_run, self.session_id.clone(), self.mode);
         self.project = Some(session.root().to_path_buf());
         let title = self
             .project
@@ -150,6 +162,11 @@ impl App {
             }
             Event::Resize => {}
             Event::Tick => {
+                if let Some(rx) = &self.askpass_rx {
+                    if let Screen::Session(session) = &mut self.screen {
+                        session.poll_askpass(rx);
+                    }
+                }
                 if let Screen::Session(session) = &mut self.screen {
                     session.tick();
                     if let Some(i) = self.tabs.get_mut(self.tab_idx) {
@@ -264,20 +281,24 @@ impl App {
                     PickerAction::Selected(path) => self.set_project(path),
                 }
             }
-            Screen::Session(session) => match session.handle_key(key) {
-                SessionAction::None => {}
-                SessionAction::Quit => {
-                    self.cancel_active_job();
-                    self.should_quit = true;
+            Screen::Session(session) => {
+                let action = session.handle_key(key);
+                self.mode = session.mode();
+                match action {
+                    SessionAction::None => {}
+                    SessionAction::Quit => {
+                        self.cancel_active_job();
+                        self.should_quit = true;
+                    }
+                    SessionAction::OpenPicker => {
+                        self.screen = Screen::Picker(PickerScreen::new(self.project.clone()));
+                    }
+                    SessionAction::ExternalEditor => {
+                        self.external_editor = Some(session.composer_text());
+                    }
+                    SessionAction::OpenPath(p) => self.set_project(p),
                 }
-                SessionAction::OpenPicker => {
-                    self.screen = Screen::Picker(PickerScreen::new(self.project.clone()));
-                }
-                SessionAction::ExternalEditor => {
-                    self.external_editor = Some(session.composer_text());
-                }
-                SessionAction::OpenPath(p) => self.set_project(p),
-            },
+            }
         }
     }
 }

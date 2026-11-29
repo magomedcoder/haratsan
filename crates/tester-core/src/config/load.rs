@@ -1,378 +1,16 @@
+use super::{
+    AgentConfig, AnalysisConfig, Config, DocumentsConfig, GitConfig, LlmConfig, LlmProviderConfig,
+    McpConfig, PermissionsConfig, RunConfig, SecurityConfig, SshConfig, TestsConfig, WebConfig,
+};
+use super::llm::default_providers;
 use crate::i18n::{self, Msg};
 use anyhow::{Context, Result};
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use std::path::{Path, PathBuf};
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct Config {
-    #[serde(default)]
-    pub locale: Option<String>,
-    pub llm: LlmConfig,
-    pub tests: TestsConfig,
-    pub run: RunConfig,
-    #[serde(default)]
-    pub analysis: AnalysisConfig,
-    #[serde(default)]
-    pub security: SecurityConfig,
-    #[serde(default)]
-    pub documents: DocumentsConfig,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct DocumentsConfig {
-    #[serde(default)]
-    pub pdftotext: Option<String>,
-    #[serde(default)]
-    pub pdftoppm: Option<String>,
-    #[serde(default)]
-    pub tesseract: Option<String>,
-    #[serde(default)]
-    pub soffice: Option<String>,
-    #[serde(default)]
-    pub pandoc: Option<String>,
-    #[serde(default = "default_ocr_lang")]
-    pub ocr_lang: String,
-    #[serde(default = "default_true")]
-    pub cache: bool,
-}
-
-impl Default for DocumentsConfig {
-    fn default() -> Self {
-        Self {
-            pdftotext: None,
-            pdftoppm: None,
-            tesseract: None,
-            soffice: None,
-            pandoc: None,
-            ocr_lang: default_ocr_lang(),
-            cache: true,
-        }
-    }
-}
-
-fn default_ocr_lang() -> String {
-    "eng+rus".into()
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct SecurityConfig {
-    #[serde(default = "default_true")]
-    pub enabled: bool,
-    #[serde(default)]
-    pub deep: bool,
-    #[serde(default)]
-    pub fetch_advisories: bool,
-    #[serde(default = "default_security_severities")]
-    pub severities: Vec<String>,
-    #[serde(default)]
-    pub auto_patch: bool,
-    #[serde(default)]
-    pub disabled_rules: Vec<String>,
-    #[serde(default = "default_security_max_files")]
-    pub max_files: usize,
-}
-
-impl Default for SecurityConfig {
-    fn default() -> Self {
-        Self {
-            enabled: true,
-            deep: false,
-            fetch_advisories: false,
-            severities: default_security_severities(),
-            auto_patch: false,
-            disabled_rules: Vec::new(),
-            max_files: default_security_max_files(),
-        }
-    }
-}
-
-fn default_security_severities() -> Vec<String> {
-    vec![
-        "critical".into(),
-        "high".into(),
-        "medium".into(),
-        "low".into(),
-        "info".into(),
-    ]
-}
-
-fn default_security_max_files() -> usize {
-    4000
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct AnalysisConfig {
-    #[serde(default = "default_true")]
-    pub index: bool,
-    #[serde(default = "default_true")]
-    pub graph: bool,
-    #[serde(default)]
-    pub embeddings: bool,
-    #[serde(default)]
-    pub embeddings_model: String,
-    #[serde(default = "default_max_map_tokens")]
-    pub max_map_tokens: u32,
-    #[serde(default = "default_semantic_top_k")]
-    pub semantic_top_k: u32,
-    #[serde(default = "default_grep_max_hits")]
-    pub grep_max_hits: u32,
-}
-
-impl Default for AnalysisConfig {
-    fn default() -> Self {
-        Self {
-            index: true,
-            graph: true,
-            embeddings: false,
-            embeddings_model: String::new(),
-            max_map_tokens: default_max_map_tokens(),
-            semantic_top_k: default_semantic_top_k(),
-            grep_max_hits: default_grep_max_hits(),
-        }
-    }
-}
-
-fn default_true() -> bool {
-    true
-}
-
-fn default_max_map_tokens() -> u32 {
-    2000
-}
-
-fn default_semantic_top_k() -> u32 {
-    8
-}
-
-fn default_grep_max_hits() -> u32 {
-    50
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct LlmProviderConfig {
-    pub id: String,
-    #[serde(default = "default_provider_kind")]
-    pub kind: String,
-    pub base_url: String,
-    #[serde(default)]
-    pub api_key: Option<String>,
-}
-
-fn default_provider_kind() -> String {
-    "openai_compat".into()
-}
-
-fn default_providers() -> Vec<LlmProviderConfig> {
-    vec![LlmProviderConfig {
-        id: "llamacpp".into(),
-        kind: default_provider_kind(),
-        base_url: "http://127.0.0.1:8080/v1".into(),
-        api_key: None,
-    }]
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct LlmConfig {
-    #[serde(default = "default_max_tokens")]
-    pub max_tokens: u32,
-    #[serde(default = "default_llm_timeout")]
-    pub timeout_secs: u64,
-    #[serde(skip)]
-    pub providers: Vec<LlmProviderConfig>,
-    #[serde(skip)]
-    pub model: String,
-    #[serde(skip)]
-    pub active_provider_id: String,
-}
-
-impl Default for LlmConfig {
-    fn default() -> Self {
-        Self {
-            max_tokens: default_max_tokens(),
-            timeout_secs: default_llm_timeout(),
-            providers: default_providers(),
-            model: String::new(),
-            active_provider_id: String::new(),
-        }
-    }
-}
-
-impl LlmConfig {
-    pub fn ensure_providers(&mut self) {
-        if self.providers.is_empty() {
-            self.providers = default_providers();
-        }
-        if self.active_provider_id.trim().is_empty() {
-            if self.providers.len() == 1 {
-                self.active_provider_id = self.providers[0].id.clone();
-            }
-        } else if !self
-            .providers
-            .iter()
-            .any(|p| p.id == self.active_provider_id)
-        {
-            self.active_provider_id = self
-                .providers
-                .first()
-                .map(|p| p.id.clone())
-                .unwrap_or_default();
-        }
-    }
-
-    pub fn active_provider(&self) -> &LlmProviderConfig {
-        self.providers
-            .iter()
-            .find(|p| p.id == self.active_provider_id)
-            .or_else(|| self.providers.first())
-            .expect("LlmConfig.providers must not be empty")
-    }
-
-    pub fn base_url(&self) -> &str {
-        self.active_provider().base_url.trim_end_matches('/')
-    }
-
-    pub fn api_key(&self) -> Option<&str> {
-        self.active_provider()
-            .api_key
-            .as_deref()
-            .map(str::trim)
-            .filter(|k| !k.is_empty())
-    }
-}
-
-fn default_max_tokens() -> u32 {
-    4096
-}
-
-fn default_llm_timeout() -> u64 {
-    120
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, Default)]
-#[serde(deny_unknown_fields)]
-pub struct TestsConfig {
-    #[serde(default)]
-    pub ui: UiConfig,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct UiConfig {
-    #[serde(default = "default_ui_framework")]
-    pub framework: String,
-    #[serde(default = "default_ui_base_url")]
-    pub base_url: String,
-    #[serde(default)]
-    pub start: Option<String>,
-}
-
-impl Default for UiConfig {
-    fn default() -> Self {
-        Self {
-            framework: default_ui_framework(),
-            base_url: default_ui_base_url(),
-            start: None,
-        }
-    }
-}
-
-fn default_ui_framework() -> String {
-    "playwright".into()
-}
-
-fn default_ui_base_url() -> String {
-    "http://127.0.0.1:3000".into()
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct RunConfig {
-    #[serde(default = "default_repair_attempts")]
-    pub repair_attempts: u32,
-    #[serde(default = "default_timeout")]
-    pub timeout_secs: u64,
-    #[serde(default)]
-    pub allow_docker: bool,
-    #[serde(default = "default_max_context")]
-    pub max_context_chars: usize,
-    #[serde(default)]
-    pub android_opt_in: bool,
-    #[serde(default = "default_max_agent_turns")]
-    pub max_agent_turns: u32,
-    #[serde(default = "default_max_tool_calls")]
-    pub max_tool_calls: u32,
-    #[serde(default = "default_agent_deadline")]
-    pub agent_deadline_secs: u64,
-    #[serde(default = "default_concurrency")]
-    pub concurrency: u32,
-    #[serde(default = "default_max_items")]
-    pub max_items: u32,
-    #[serde(default = "default_agent_auto_approve")]
-    pub agent_auto_approve: bool,
-}
-
-impl Default for RunConfig {
-    fn default() -> Self {
-        Self {
-            repair_attempts: default_repair_attempts(),
-            timeout_secs: default_timeout(),
-            allow_docker: false,
-            max_context_chars: default_max_context(),
-            android_opt_in: false,
-            max_agent_turns: default_max_agent_turns(),
-            max_tool_calls: default_max_tool_calls(),
-            agent_deadline_secs: default_agent_deadline(),
-            concurrency: default_concurrency(),
-            max_items: default_max_items(),
-            agent_auto_approve: default_agent_auto_approve(),
-        }
-    }
-}
-
-fn default_agent_auto_approve() -> bool {
-    true
-}
-
-fn default_concurrency() -> u32 {
-    1
-}
-
-fn default_max_items() -> u32 {
-    50
-}
-
-fn default_max_agent_turns() -> u32 {
-    20
-}
-
-fn default_max_tool_calls() -> u32 {
-    40
-}
-
-fn default_agent_deadline() -> u64 {
-    600
-}
-
-fn default_repair_attempts() -> u32 {
-    3
-}
-
-fn default_timeout() -> u64 {
-    120
-}
-
-fn default_max_context() -> usize {
-    24_000
-}
 
 #[derive(Debug, Deserialize, Default)]
 #[serde(deny_unknown_fields)]
-struct RawConfig {
+pub(crate) struct RawConfig {
     locale: Option<String>,
     #[serde(default)]
     providers: Vec<LlmProviderConfig>,
@@ -382,6 +20,12 @@ struct RawConfig {
     analysis: Option<AnalysisConfig>,
     security: Option<SecurityConfig>,
     documents: Option<DocumentsConfig>,
+    agent: Option<AgentConfig>,
+    git: Option<GitConfig>,
+    mcp: Option<McpConfig>,
+    web: Option<WebConfig>,
+    ssh: Option<SshConfig>,
+    permissions: Option<PermissionsConfig>,
 }
 
 pub fn tester_home() -> PathBuf {
@@ -420,6 +64,21 @@ fetch_advisories = false
 # pdftotext / pdftoppm / tesseract / soffice / pandoc paths optional (default: PATH)
 ocr_lang = "eng+rus"
 cache = true
+
+[agent]
+# coding = full coding agent (default); tests = restrict writes via language adapters
+mode = "coding"
+
+[git]
+platform = "github"
+auto_stage = false
+auto_rebase = false
+
+[mcp]
+enabled = false
+# [mcp.servers.example]
+# url = "http://127.0.0.1:3000/mcp"
+# approval_mode = "once"
 "#;
 
 pub(crate) fn ensure_global_config() -> Result<PathBuf> {
@@ -441,7 +100,7 @@ fn llm_provider_path() -> PathBuf {
     tester_home().join("provider")
 }
 
-fn load_llm_model() -> Option<String> {
+pub(crate) fn load_llm_model() -> Option<String> {
     let text = std::fs::read_to_string(llm_model_path()).ok()?;
     let id = text.trim();
     if id.is_empty() {
@@ -514,6 +173,12 @@ fn config_from_raw(raw: RawConfig) -> Config {
         analysis: raw.analysis.unwrap_or_default(),
         security: raw.security.unwrap_or_default(),
         documents: raw.documents.unwrap_or_default(),
+        agent: raw.agent.unwrap_or_default(),
+        git: raw.git.unwrap_or_default(),
+        mcp: raw.mcp.unwrap_or_default(),
+        web: raw.web.unwrap_or_default(),
+        ssh: raw.ssh.unwrap_or_default(),
+        permissions: raw.permissions.unwrap_or_default(),
     }
 }
 

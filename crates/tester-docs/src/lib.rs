@@ -1,9 +1,13 @@
+pub mod office;
+pub mod pdf;
+
 mod cache;
 mod cli;
 mod convert;
 mod detect;
 mod extract;
 mod ocr;
+mod paths;
 
 pub use convert::{ConvertTo, convert_document};
 pub use detect::{DocKind, prefers_outline};

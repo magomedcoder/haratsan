@@ -12,8 +12,20 @@ pub fn maybe_compact(llm: &dyn Llm, session: &mut AgentSession, max_chars: usize
     if total < max_chars.saturating_mul(9) / 10 || session.messages.len() < 6 {
         return Ok(());
     }
+    force_compact(llm, session)
+}
 
-    info!(total, max_chars, "compaction истории агента");
+pub fn force_compact(llm: &dyn Llm, session: &mut AgentSession) -> Result<()> {
+    if session.messages.len() < 4 {
+        return Ok(());
+    }
+
+    let total: usize = session
+        .messages
+        .iter()
+        .map(|m| m.content.as_deref().unwrap_or("").len())
+        .sum();
+    info!(total, "compaction истории агента");
     let system = session
         .messages
         .first()

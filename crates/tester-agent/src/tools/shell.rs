@@ -54,7 +54,7 @@ impl Tool for RunArgv {
 
         if ctx.dry_run {
             ctx.audit.record("run_argv", &argv.join(" "), "dry_run");
-            return Ok(format!("dry-run: {}", argv.join(" ")));
+            return Ok(i18n::tr(Msg::ToolShellDryRun, &[("cmd", &argv.join(" "))]));
         }
         let mut cmd = Command::new(&argv[0]);
         cmd.args(&argv[1..])
@@ -63,12 +63,14 @@ impl Tool for RunArgv {
         let output = cmd.output()?;
         let stdout = String::from_utf8_lossy(&output.stdout);
         let stderr = String::from_utf8_lossy(&output.stderr);
-        let summary = format!(
-            "cmd: {}\nstatus: {}\nstdout:\n{}\nstderr:\n{}",
-            argv.join(" "),
-            output.status,
-            truncate(&stdout, 8_000),
-            truncate(&stderr, 4_000)
+        let summary = i18n::tr(
+            Msg::ToolShellSummary,
+            &[
+                ("cmd", &argv.join(" ")),
+                ("status", &output.status.to_string()),
+                ("stdout", &truncate(&stdout, 8_000)),
+                ("stderr", &truncate(&stderr, 4_000)),
+            ],
         );
         ctx.audit
             .record("run_argv", &argv.join(" "), &format!("{}", output.status));
@@ -108,6 +110,6 @@ impl Tool for DockerInfo {
         }
         let ver = String::from_utf8_lossy(&output.stdout).trim().to_string();
         ctx.audit.record("docker_info", &ver, "ok");
-        Ok(format!("docker ok, version={ver}"))
+        Ok(i18n::tr(Msg::ToolDockerOk, &[("ver", &ver)]))
     }
 }

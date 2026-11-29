@@ -10,8 +10,8 @@ pub enum OutputFormat {
 #[derive(Debug, Parser)]
 #[command(
     name = "tester",
-    version,
-    about = "LLM agent for generating and fixing tests",
+    version = env!("CARGO_PKG_VERSION"),
+    about = "Console coding agent with a dedicated tests mode",
     subcommand_negates_reqs = true
 )]
 pub struct Cli {
@@ -27,7 +27,13 @@ pub struct Cli {
     #[arg(long, global = true, value_name = "MODEL")]
     pub model: Option<String>,
 
-    #[arg(value_name = "PATH")]
+    #[arg(short = 'c', long = "config", global = true, value_name = "PATH")]
+    pub config: Option<PathBuf>,
+
+    #[arg(long, global = true, value_name = "MODE")]
+    pub mode: Option<String>,
+
+    #[arg(short = 'w', value_name = "PATH")]
     pub path: Option<PathBuf>,
 
     #[arg(long)]
@@ -59,6 +65,9 @@ pub enum Commands {
         stream: bool,
         #[arg(long)]
         no_stream: bool,
+
+        #[arg(long)]
+        json: bool,
     },
 
     Chat {
@@ -105,6 +114,11 @@ pub enum Commands {
         path: Option<PathBuf>,
     },
 
+    Providers {
+        #[arg(value_name = "PATH")]
+        path: Option<PathBuf>,
+    },
+
     #[command(subcommand)]
     Ui(UiCommands),
 
@@ -113,6 +127,24 @@ pub enum Commands {
 
     #[command(subcommand)]
     Wiki(WikiCommands),
+
+    Completions {
+        #[arg(value_name = "SHELL", default_value = "bash")]
+        shell: String,
+    },
+
+    Init {
+        path: PathBuf,
+    },
+
+    Workflow {
+        path: PathBuf,
+
+        #[arg(value_name = "FILE")]
+        file: String,
+        #[arg(long)]
+        dry_run: bool,
+    },
 }
 
 #[derive(Debug, Subcommand)]

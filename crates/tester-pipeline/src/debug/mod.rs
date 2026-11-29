@@ -71,13 +71,14 @@ fn append_debug_history(root: &Path, entry: &DebugHistoryEntry) -> Result<()> {
 fn analyze_failure_in(log: &str, root: Option<&Path>) -> String {
     let frames = parse_stacktrace(log);
     let class = tester_core::failure::classify_error(log);
-    let mut out = format!("класс_ошибки: {}\n", class.as_str());
+    use tester_core::i18n::{self, Msg};
+    let mut out = i18n::tr(Msg::DebugErrorClass, &[("class", class.as_str())]);
     if let Some(root) = root {
         if let Ok(profile) = tester_lang::discover::discover(root) {
             if let Ok(symbols) = tester_lang::index::index_symbols(&profile) {
                 let hits = tester_analysis::changed::stacktrace_to_symbols(&symbols, log);
                 if !hits.is_empty() {
-                    out.push_str("символы_из_стека:\n");
+                    out.push_str(i18n::t(Msg::DebugStackSymbols));
                     for h in hits.iter().take(8) {
                         out.push_str(&format!(
                             "  - {} @ {}:{} ({})\n",
@@ -92,19 +93,21 @@ fn analyze_failure_in(log: &str, root: Option<&Path>) -> String {
         }
     }
     if frames.is_empty() {
-        out.push_str("фреймы: (не найдены)\n");
-        out.push_str("совет: передайте полный traceback в --bug / debug_failure\n");
+        out.push_str(i18n::t(Msg::DebugFramesNone));
+        out.push_str(i18n::t(Msg::DebugAdviceBug));
     } else {
-        out.push_str("фреймы:\n");
+        out.push_str(i18n::t(Msg::DebugFramesHeader));
         for f in frames.iter().take(12) {
-            out.push_str(&format!(
-                "- {}:{} {}\n",
-                f.file,
-                f.line.unwrap_or(0),
-                f.symbol.as_deref().unwrap_or("?")
+            out.push_str(&i18n::tr(
+                Msg::DebugFrameLine,
+                &[
+                    ("file", &f.file),
+                    ("line", &f.line.unwrap_or(0).to_string()),
+                    ("symbol", f.symbol.as_deref().unwrap_or("?")),
+                ],
             ));
         }
-        out.push_str("совет: tester debug . --bug-file <log> --reproduce-only\n");
+        out.push_str(i18n::t(Msg::DebugAdviceReproduce));
     }
     out
 }

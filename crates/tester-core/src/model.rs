@@ -43,6 +43,37 @@ impl Language {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Hash, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum AgentMode {
+
+    #[default]
+    Coding,
+
+    Tests,
+}
+
+impl AgentMode {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Coding => "coding",
+            Self::Tests => "tests",
+        }
+    }
+}
+
+impl std::str::FromStr for AgentMode {
+    type Err = String;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        match s.trim().to_ascii_lowercase().as_str() {
+            "coding" | "code" | "dev" | "developer" => Ok(Self::Coding),
+            "tests" | "test" => Ok(Self::Tests),
+            other => Err(format!("unknown agent mode: {other} (coding|tests)")),
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Hash)]
 #[serde(rename_all = "snake_case")]
 pub enum TestKind {
@@ -82,7 +113,10 @@ impl std::str::FromStr for TestKind {
             "ui" => Ok(Self::Ui),
             "contract" => Ok(Self::Contract),
             "all" => Ok(Self::All),
-            other => Err(format!("неизвестный вид теста: {other}")),
+            other => Err(crate::i18n::tr(
+                crate::i18n::Msg::ErrUnknownTestKind,
+                &[("kind", other)],
+            )),
         }
     }
 }

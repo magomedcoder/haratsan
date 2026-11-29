@@ -33,10 +33,16 @@ pub fn render_markdown(profile: &ProjectProfile, report: &RunReport) -> String {
         profile.package_name
     ));
     if let Some(r) = report.metrics.unit_first_pass_rate {
-        out.push_str(&format!("- unit_first_pass_rate: {:.0}%\n", r * 100.0));
+        out.push_str(&i18n::tr(
+            Msg::ReportMetricUnitPass,
+            &[("pct", &format!("{:.0}", r * 100.0))],
+        ));
     }
     if let Some(u) = report.metrics.usefulness_avg {
-        out.push_str(&format!("- usefulness_avg: {:.2}\n", u));
+        out.push_str(&i18n::tr(
+            Msg::ReportMetricUsefulness,
+            &[("avg", &format!("{u:.2}"))],
+        ));
     }
     out.push('\n');
 
@@ -66,8 +72,13 @@ pub fn render_markdown(profile: &ProjectProfile, report: &RunReport) -> String {
         .count();
     if unit_fail + int_fail > 0 {
         out.push_str(i18n::t(Msg::ReportFailures));
-        out.push_str(&format!(
-            "- unit: {unit_fail}\n- integration: {int_fail}\n\n"
+        out.push_str(&i18n::tr(
+            Msg::ReportFailUnit,
+            &[("n", &unit_fail.to_string())],
+        ));
+        out.push_str(&i18n::tr(
+            Msg::ReportFailIntegration,
+            &[("n", &int_fail.to_string())],
         ));
     }
 

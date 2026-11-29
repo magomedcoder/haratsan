@@ -15,7 +15,9 @@ clap = { workspace = true }
 ctrlc = { workspace = true }
 serde_json = { workspace = true }
 tester-agent = { workspace = true }
+tester-commands = { workspace = true }
 tester-core = { workspace = true }
+tester-workflows = { workspace = true }
 tester-lang = { workspace = true }
 tester-providers = { workspace = true }
 tester-pipeline = { workspace = true }

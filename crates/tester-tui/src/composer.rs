@@ -14,6 +14,8 @@ pub struct PromptFrame {
     pub draft_backup: String,
     pub ghost: String,
     pub reverse_search: Option<ReverseSearch>,
+
+    pub hide_input: bool,
     kill_ring: String,
 }
 
@@ -470,11 +472,18 @@ impl PromptFrame {
 
         let cur = self.cursor.min(self.text.len());
         let (before, after) = self.text.split_at(cur);
+        let show = |s: &str| {
+            if self.hide_input {
+                "*".repeat(s.chars().count())
+            } else {
+                s.to_string()
+            }
+        };
         let mut spans = vec![
             Span::styled("> ".to_string(), theme.accent_style()),
-            Span::styled(before.to_string(), theme.base()),
+            Span::styled(show(before), theme.base()),
             Span::styled("▋".to_string(), theme.accent_style()),
-            Span::styled(after.to_string(), theme.base()),
+            Span::styled(show(after), theme.base()),
         ];
         if cur == self.text.len() && !self.ghost.is_empty() && self.ghost.starts_with(&self.text) {
             let rest = self.ghost[self.text.len()..].to_string();

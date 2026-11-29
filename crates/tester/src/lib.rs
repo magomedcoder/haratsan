@@ -6,6 +6,7 @@
     clippy::collapsible_if
 )]
 
+pub mod build_info;
 pub mod cli;
 
 pub use cli::run;

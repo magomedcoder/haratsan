@@ -47,6 +47,7 @@ pub struct TuiOptions {
     pub path: Option<PathBuf>,
     pub dry_run: bool,
     pub session_id: Option<String>,
+    pub mode: Option<tester_core::model::AgentMode>,
 }
 
 pub struct TerminalUiGuard;
@@ -165,6 +166,8 @@ impl Drop for ActiveTerminal {
 }
 
 pub fn run(opts: TuiOptions) -> Result<()> {
+
+    let askpass_rx = tester_agent::askpass_start();
     if !io::stdin().is_terminal() || !io::stdout().is_terminal() {
         bail!(
             "{}",
@@ -178,7 +181,7 @@ pub fn run(opts: TuiOptions) -> Result<()> {
         prev_hook(info);
     }));
 
-    let mut app = App::new(opts);
+    let mut app = App::new(opts, askpass_rx);
     let mut active = ActiveTerminal::new(TerminalUiGuard::setup()?);
     let result = (|| {
         while !app.should_quit {

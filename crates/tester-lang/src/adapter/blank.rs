@@ -154,7 +154,7 @@ pub(crate) fn scaffold_playwright_with(root: &Path, npm_install: bool) -> Result
 export default defineConfig({
   testDir: './e2e',
   use: {
-    baseURL: 'http://127.0.0.1:3456',
+    baseURL: 'http:
     trace: 'retain-on-failure',
   },
 });

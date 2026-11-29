@@ -28,6 +28,7 @@ pub(crate) fn t(msg: Msg) -> &'static str {
             "tester требует интерактивный терминал; используйте `tester chat <PATH>` / `--plain`, или запустите в TTY"
         }
         Msg::TitleCommands => " /команды↑↓TabEnter ",
+        Msg::TitleSlashArgs => " /параметры↑↓TabEnter ",
         Msg::TitleOpenProject => " открыть проект ",
         Msg::TitleFiles => " @файлы ",
         Msg::TitleWorktrees => " worktrees ",
@@ -100,11 +101,10 @@ Tester - справка
   Ctrl+Y           вставить удалённое
   Ctrl+P / N       история ввода
   Ctrl+<- / ->       по словам
-  Ctrl+V           вставить из буфера
-  Shift+Insert     вставить
-  мышь             обычное выделение / копирование терминала
-  колесо           прокрутка чата (не поле ввода)
-  ↑↓ / PgUp PgDn   прокрутка чата
+  Ctrl+V           вставка (bracketed paste / буфер)
+  Shift+Insert     вставка
+  мышь             выделение / копирование / вставка как в терминале
+  колесо / ↑↓ / PgUp PgDn   прокрутка сообщений чата
 
 Вложения
   @path            прикрепить файл или папку
@@ -182,7 +182,20 @@ Tester - справка
         Msg::UsageRefs => "usage: /refs <name>",
         Msg::UsageSearch => "usage: /search <запрос>",
         Msg::UsageShowFile => "usage: /show_file <path>",
+        Msg::UsageModifyFile => {
+            "usage: /modify_file <path>  (задайте old/new или диапазон строк через аргументы tool)"
+        }
         Msg::UsageConvert => "usage: /convert <path> [txt|md|pdf]",
+        Msg::UsageMoveFile => "usage: /move_file <from> <to>",
+        Msg::UsageDeleteFile => "usage: /delete_file <path>",
+        Msg::UsageCreateDirectory => "usage: /create_directory <path>",
+        Msg::UsageMoveDirectory => "usage: /move_directory <from> <to>",
+        Msg::UsageDeleteDirectory => "usage: /delete_directory <path>",
+        Msg::SlashMoveFile => "переместить или переименовать файл",
+        Msg::SlashDeleteFile => "удалить файл",
+        Msg::SlashCreateDirectory => "создать каталог",
+        Msg::SlashMoveDirectory => "переместить каталог",
+        Msg::SlashDeleteDirectory => "удалить пустой каталог",
         Msg::GrepFailed => "grep не удался: {err}",
         Msg::ToolMissing => "tool {name} отсутствует",
         Msg::ToolFailed => "{name} не удался: {err}",
@@ -258,6 +271,11 @@ y/N для write/shell; approve/reject плана через /propose_plan
         Msg::ReplSlashHelp => {
             "\
 Команды:
+  /mode [coding|tests]
+  /permissions [auto|prompt|readonly]
+  /compact
+  /undo
+  /rewind [turn-id]
   /scan
   /plan [kind]
   /run <prompt>
@@ -272,6 +290,11 @@ y/N для write/shell; approve/reject плана через /propose_plan
   /list_files
   /show_file <path>
   /convert <path> [txt|md|pdf]
+  /move_file <from> <to>
+  /delete_file <path>
+  /create_directory <path>
+  /move_directory <from> <to>
+  /delete_directory <path>
   /exit"
         }
         Msg::AuditEmpty => "аудит: пусто",
@@ -321,9 +344,7 @@ y/N для write/shell; approve/reject плана через /propose_plan
         Msg::IoCreate => "создание {path}",
         Msg::IoParse => "разбор {path}",
         Msg::AgentDeadline => "агент превысил deadline {secs}s",
-        Msg::MaxToolCalls => "превышен max_tool_calls ({n})",
         Msg::UnknownTool => "неизвестный tool: {name}",
-        Msg::AgentTurnLimit => "(лимит ходов)",
         Msg::AgentStepModel => "ход {turn}: вызов модели",
         Msg::AgentStepDone => "готово",
         Msg::AgentStepTool => "tool {name}",
@@ -411,6 +432,24 @@ y/N для write/shell; approve/reject плана через /propose_plan
             "model не задан: доступно {count} - выберите /model или --model"
         }
         Msg::SlashModel => "выбрать LLM model (из /models)",
+        Msg::SlashMode => "сменить режим агента (coding|tests)",
+        Msg::SlashPermissions => "показать/задать approvals записи (auto|prompt|readonly)",
+        Msg::SlashCompact => "сжать историю чата сейчас",
+        Msg::SlashUndo => "отменить последние правки агента",
+        Msg::SlashRewind => "список или восстановление checkpoint-хода",
+        Msg::ModeCurrent => "режим: {mode}",
+        Msg::ModeSwitched => "режим переключён на {mode}",
+        Msg::UsageMode => "usage: /mode [coding|tests]",
+        Msg::UsagePermissions => "usage: /permissions [auto|prompt|readonly]",
+        Msg::UsageRewind => "usage: /rewind [turn-id]",
+        Msg::PermissionsCurrent => "permissions: {mode}",
+        Msg::PermissionsSwitched => "permissions -> {mode}",
+        Msg::CompactDone => "история сжата",
+        Msg::CompactSkipped => "история слишком короткая для сжатия",
+        Msg::UndoDone => "отменено ходов: {turns}; восстановлено {written}; удалено {removed}",
+        Msg::UndoNothing => "нечего отменять",
+        Msg::RewindListEmpty => "нет checkpoint-ходов",
+        Msg::RewindListHeader => "checkpoint-ходы (сначала старые):",
         Msg::SlashWiki => "wiki sync/analyze/run по URL или пути",
         Msg::ModelOverlayTitle => " модели  Enter выбрать  r обновить  Esc ",
         Msg::ModelOverlayEmpty => "(нет моделей)",
@@ -509,5 +548,243 @@ y/N для write/shell; approve/reject плана через /propose_plan
         Msg::ErrDocsUnsupportedConvert => "нельзя конвертировать {kind} в {to}",
         Msg::DocsShowOk => "show {path} kind={kind} source={source} engine={engine} cache_hit={hit} chars={chars}",
         Msg::DocsConvertOk => "сконвертировано {path} -> {out} через {engine}",
+
+        Msg::PlanModeOn => {
+            "режим плана ВКЛ (запись заблокирована до одобрения propose_plan)"
+        }
+        Msg::PlanModeOff => "режим плана ВЫКЛ",
+        Msg::PlanApproved => "план одобрен; режим плана выключен",
+        Msg::PlanRejected => "план отклонён",
+        Msg::PlanModeToggle => "режим плана {state}",
+        Msg::PlanModeUnknownArg => "неизвестный аргумент plan_mode: {arg} (on|off|approve|reject)",
+        Msg::StateOn => "ВКЛ",
+        Msg::StateOff => "ВЫКЛ",
+        Msg::PendingEmpty => "(очередь пуста)",
+        Msg::PendingHeader => "pending:",
+        Msg::PendingItemLine => "  {i}. {text}\n",
+        Msg::PendingDeleted => "удалён pending #{n}",
+        Msg::PendingNotFound => "нет pending #{n}",
+        Msg::PendingCleared => "очередь pending очищена",
+        Msg::PendingQueued => "в очередь pending #{n}",
+        Msg::PendingRunningNext => "pending: следующий ({n} осталось)",
+        Msg::UsagePending => "usage: /pending [list|delete N|clear] (получено {sub})",
+        Msg::UsagePendingDelete => "usage: /pending delete <n>",
+        Msg::BuildDetected => "обнаружен {bin} {argv}\n{out}",
+        Msg::UsageShell => "usage: /shell <command>",
+        Msg::UsageFetch => "usage: /fetch <url|remote>",
+        Msg::UsageWebSearch => "usage: /web_search <query>",
+        Msg::UsageBrowse => "usage: /browse <url>",
+        Msg::UsageCommit => "usage: /commit <message>",
+        Msg::UsageMerge => "usage: /merge <branch>",
+        Msg::UsageCherryPick => "usage: /cherry_pick <commit>",
+        Msg::UsageRevert => "usage: /revert <commit>",
+        Msg::UsageRestore => "usage: /restore <path>",
+        Msg::UsageBisect => "usage: /bisect start|good|bad|reset|run [rev|cmd]",
+        Msg::UsageAdd => "usage: /add <paths>",
+        Msg::UsageCheckoutBranch => "usage: /branch [-b] <name>",
+        Msg::GitDiffUnavailable => "(инструмент git_diff недоступен)",
+        Msg::CheckpointLine => "  #{id}  {prompt}  ({n} files)\n",
+        Msg::UsageRewindTurn => "usage: /rewind <turn-id> [force]",
+        Msg::RewindDone => {
+            "откат к #{id}; ходов: {turns}; записано {written}, удалено {removed}"
+        }
+        Msg::NoSkills => "(нет skills)",
+        Msg::ParenNone => "(нет)",
+        Msg::AgentsSlashList => {
+            "встроенные: explore, tests, docs\nсвои: {custom}\nиспользуйте run_agent"
+        }
+        Msg::NoTasks => "(нет задач)",
+        Msg::UsageFork => "usage: /fork <prompt>",
+        Msg::UsageGraph => "usage: /graph <symbol>",
+        Msg::InfillHint => "используйте infill с prefix/suffix (или спросите агента)",
+        Msg::ModeDeveloper => "режим=coding (developer)",
+        Msg::CommitterRole => {
+            "роль committer: git_status/diff/commit; без force-push main"
+        }
+        Msg::StatsReport => {
+            "# statistics\nmode={mode}\nplan_mode={plan}\npending={pending}\ncheckpoint_turns={turns}\n{audit}"
+        }
+        Msg::UsageSlashAudit => "аудит сессии: {audit}\ncheckpoints: {n}",
+        Msg::ScheduleHelpDrop => "расписание: YAML в ~/.tester/schedules/",
+        Msg::ScheduleHelpExample => "пример: cron: \"0 9 * * *\"  workflow: daily.toml",
+        Msg::ScheduleDirLabel => "каталог: {path}",
+        Msg::ScheduleListEntry => "- {name}",
+        Msg::NoWorkflowsIn => "(нет workflow в {dir})",
+        Msg::WorkflowsInDir => "workflow в {dir}:\n{list}",
+        Msg::WorkflowRunResult => "workflow {name} ok={ok} fail={fail}\n{log}",
+        Msg::UsageWorkflowRun => "usage: /workflow run <name|path> [--dry-run]",
+        Msg::UsageWorkflow => "usage: /workflow [list|run name] (получено {sub})",
+        Msg::UsageComment => "usage: /comment <n> <body>",
+        Msg::UsageClose => "usage: /close <n>",
+        Msg::AgentInfo => {
+            "tester coding agent\nroot={root}\nlanguage={lang}\nmode={mode}\ncheckpoints={n}"
+        }
+        Msg::VerbosityNote => "verbosity={level} (RUST_LOG / --debug для tracing)",
+        Msg::InitTesterDone => {
+            "инициализированы .tester/{{skills,knowledge,agents,tasks}} и AGENTS.md в {root}"
+        }
+        Msg::NoWorkspaces => "(нет workspace)",
+        Msg::WorkspaceCreatedPath => "создан workspace {path}",
+        Msg::WorkspaceDeletedName => "удалён workspace {name}",
+        Msg::WorkspaceMissing => "нет workspace {name}",
+        Msg::UsageWorkspace => "usage: /workspace [list|create name|delete name]",
+        Msg::UsageWorkspaceDelete => "usage: /workspace delete <name>",
+        Msg::ErrInvalidWorkspaceName => "недопустимое имя workspace",
+        Msg::CompletionUnsupportedShell => "# неподдерживаемая оболочка: {shell} (bash|zsh|fish)",
+
+        Msg::ProvidersNone => "(в конфиге нет providers)",
+        Msg::ProvidersLine => "{id}\tkind={kind}\tbase_url={url}{mark}",
+
+        Msg::SysSectionOs => "ОС",
+        Msg::SysSectionCpu => "ЦП",
+        Msg::SysSectionPower => "Питание",
+        Msg::SysSectionGpu => "GPU",
+        Msg::SysSectionBuild => "Сборка",
+        Msg::SysLabelName => "Имя",
+        Msg::SysLabelVersion => "Версия",
+        Msg::SysLabelFullName => "Полное имя",
+        Msg::SysLabelKernel => "Ядро",
+        Msg::SysLabelDistroId => "Дистрибутив",
+        Msg::SysLabelHostname => "Хост",
+        Msg::SysLabelUptime => "Аптайм",
+        Msg::SysLabelLoadAverage => "Load average",
+        Msg::SysLabelSwap => "Swap",
+        Msg::SysLabelThp => "THP",
+        Msg::SysLabelPageSize => "Размер страницы",
+        Msg::SysLabelOpenFiles => "Открытых файлов",
+        Msg::SysLabelBuildTarget => "Цель сборки",
+        Msg::SysLabelModel => "Модель",
+        Msg::SysLabelVendor => "Вендор",
+        Msg::SysLabelArchitecture => "Архитектура",
+        Msg::SysLabelPhysicalCores => "Физ. ядра",
+        Msg::SysLabelLogicalCores => "Лог. ядра",
+        Msg::SysLabelFrequency => "Частота",
+        Msg::SysLabelMemoryTotal => "Память всего",
+        Msg::SysLabelMemoryAvailable => "Память доступно",
+        Msg::SysLabelSource => "Источник",
+        Msg::SysLabelBattery => "Батарея",
+        Msg::SysLabelWarmest => "Наиболее горячий",
+        Msg::SysLabelMemoryKind => "Тип памяти",
+        Msg::SysLabelVram => "VRAM",
+        Msg::SysLabelDriver => "Драйвер",
+        Msg::SysLabelRustc => "rustc",
+        Msg::SysLabelTarget => "Цель",
+        Msg::SysYes => "да",
+        Msg::SysNo => "нет",
+        Msg::SysUnknown => "неизвестно",
+        Msg::SysPowerMains => "сеть",
+        Msg::SysPowerBattery => "батарея",
+        Msg::SysPowerUnknown => "неизвестно",
+        Msg::SysMemDedicated => "Выделенная",
+        Msg::SysMemShared => "Общая",
+        Msg::SysMemUnknown => "Неизвестно",
+        Msg::SysOpenFilesFmt => "{soft} soft / {hard} hard",
+        Msg::SysSwapFmt => "{used} / {total}",
+        Msg::SysWarmestFmt => "{temp} °C ({label})",
+        Msg::SysVramFmt => "{used}{total}",
+        Msg::SysGpuIndex => "[{i}]",
+        Msg::SysFeatureSse42 => "SSE4.2",
+        Msg::SysFeatureAvx2 => "AVX2",
+        Msg::SysFeatureAvx512f => "AVX-512F",
+        Msg::SysFeatureNeon => "NEON",
+        Msg::SysFeatureSve => "SVE",
+        Msg::SysFeatureSve2 => "SVE2",
+        Msg::SysFeatureDotprod => "DotProd",
+        Msg::SysFeatureI8mm => "I8MM",
+        Msg::SysFeatureFp16 => "FP16",
+        Msg::SysFeatureBf16 => "BF16",
+        Msg::PermUnknownMode => "неизвестный режим разрешений: {mode} (auto|prompt|readonly|dry-run)",
+        Msg::PermShowMode => "режим={mode}",
+        Msg::PermModeSet => "режим разрешений -> {mode}",
+        Msg::PermUsageRevoke => "использование: /permissions revoke TOOL",
+        Msg::PermRevoked => "разрешение на сессию отозвано для {tool}",
+        Msg::PermNoSessionAllow => "нет разрешения на сессию для {tool}",
+        Msg::PermSessionCleared => "разрешения инструментов на сессию сброшены",
+        Msg::PermAllowlistEmpty => "(белый список пуст - разрешены все инструменты с записью)",
+        Msg::PermAllowlistList => "белый список:\n{list}",
+        Msg::PermAllowlistSet => "белый список задан (инструментов: {n})",
+        Msg::PermUsageFull => {
+            "использование: /permissions [show|mode MODE|revoke TOOL|clear|allowlist [a,b,...]]"
+        }
+        Msg::PermDenylistLine => "чёрный список: {list}",
+        Msg::PermAllowlistLine => "белый список: {list}",
+        Msg::PermSessionAllowsLine => "разрешено на сессию: {list}",
+        Msg::McpToolDenied => "MCP-инструмент отклонён разрешениями",
+        Msg::McpDisabled => "mcp: отключён (задайте [mcp] enabled=true и [[mcp.servers]])",
+        Msg::McpServersHeader => "mcp-серверы:",
+        Msg::McpServerDisabled => "- {name}: (отключён в конфиге)",
+        Msg::McpProbeOk => "ок (инструментов: {n})",
+        Msg::McpProbeFail => "ошибка: {err}",
+        Msg::McpServerLine => "- {name}: {url} [{probe}]",
+        Msg::McpRequiredFailed => "обязательный сервер '{name}' недоступен: {err}",
+        Msg::McpRequiredErrorsHeader => "ошибки обязательных серверов:",
+        Msg::McpRequiredMissing => "обязательный сервер '{name}' не настроен",
+        Msg::McpRefreshHint => {
+            "MCP-инструменты перезагрузятся на следующем ходе агента (перезапустите сессию или выполните /mcp refresh для статуса). Динамические MCP-инструменты регистрируются при сборке реестра инструментов."
+        }
+        Msg::McpApprovalDoc => {
+            "MCP approval_mode:\n  once   - спросить при первом вызове за сессию, затем разрешить тот же инструмент\n  always - спрашивать перед каждым вызовом\n  never  - запускать без запроса (только чтение в реестре инструментов)"
+        }
+        Msg::McpApprovalInvalid => "approval_mode должен быть once, always или never ({doc})",
+        Msg::McpUsageAdd => "использование: /mcp add NAME URL [approval]\n{doc}",
+        Msg::McpAdded => "mcp-сервер '{name}' добавлен ({url}); сохранено в ~/.tester/tester.toml",
+        Msg::McpAddedMemory => "mcp-сервер '{name}' добавлен в памяти; сохранить не удалось: {err}",
+        Msg::McpUsageRemove => "использование: /mcp remove NAME",
+        Msg::McpRemoved => "mcp-сервер '{name}' удалён; сохранено в ~/.tester/tester.toml",
+        Msg::McpRemovedMemory => "'{name}' удалён в памяти; сохранить не удалось: {err}",
+        Msg::McpNoServer => "нет mcp-сервера '{name}'",
+        Msg::McpUnknownSub => "неизвестная подкоманда /mcp: {sub} (list|refresh|add|remove)",
+        Msg::AgentPlanModeDenied => "инструмент '{name}' недоступен в режиме плана: изучите код читающими инструментами, затем вызовите propose_plan",
+        Msg::AgentUserDenied => "отклонено пользователем",
+        Msg::AgentToolError => "ошибка инструмента: {err}",
+        Msg::AgentResultTruncated => "... обрезано",
+        Msg::ToolNoMatches => "(нет совпадений)",
+        Msg::ToolGrepMore => "{hits}\n... и ещё {n} совпадений",
+        Msg::ToolModified => "изменён {rel} ({bytes} байт)",
+        Msg::ToolDryRunWrite => "dry_run: записано бы {bytes} байт в {rel}",
+        Msg::ToolDryRunMove => "dry_run: перемещение {from} -> {to}",
+        Msg::ToolMoved => "перемещено {from} -> {to}",
+        Msg::ToolDryRunDelete => "dry_run: удаление {rel}",
+        Msg::ToolDeleted => "удалено {rel}",
+        Msg::ToolDryRunMkdir => "dry_run: создание каталога {rel}",
+        Msg::ToolCreatedDir => "создан каталог {rel}",
+        Msg::ToolDryRunMoveDir => "dry_run: перемещение каталога {from} -> {to}",
+        Msg::ToolMovedDir => "перемещён каталог {from} -> {to}",
+        Msg::ToolDryRunRmdir => "dry_run: удаление каталога {rel}",
+        Msg::ToolDeletedDir => "удалён каталог {rel}",
+        Msg::ToolShellDryRun => "dry-run: {cmd}",
+        Msg::ToolShellSummary => "cmd: {cmd}\nstatus: {status}\nstdout:\n{stdout}\nstderr:\n{stderr}",
+        Msg::ToolDockerOk => "docker ок, версия={ver}",
+
+        Msg::DoctorNone => "(нет)",
+        Msg::DoctorAuto => "{model} (авто)",
+        Msg::DoctorAvailable => "? (доступно {n})",
+        Msg::DoctorLlmLine => "{url} [{id}] model={model} (в списке {n})",
+        Msg::DoctorLlmErr => "{err} ({url})",
+        Msg::CliAbout => "Консольный coding-агент с отдельным режимом тестов",
+
+        Msg::ReportMetricUnitPass => "- unit_first_pass_rate: {pct}%\n",
+        Msg::ReportMetricUsefulness => "- usefulness_avg: {avg}\n",
+        Msg::ReportFailUnit => "- unit: {n}\n",
+        Msg::ReportFailIntegration => "- integration: {n}\n\n",
+        Msg::DebugErrorClass => "класс_ошибки: {class}\n",
+        Msg::DebugStackSymbols => "символы_из_стека:\n",
+        Msg::DebugFramesNone => "фреймы: (не найдены)\n",
+        Msg::DebugFramesHeader => "фреймы:\n",
+        Msg::DebugFrameLine => "- {file}:{line} {symbol}\n",
+        Msg::DebugAdviceBug => "совет: передайте полный traceback в --bug / debug_failure\n",
+        Msg::DebugAdviceReproduce => "совет: tester debug . --bug-file <log> --reproduce-only\n",
+        Msg::DefaultPrTitle => "tester PR",
+        Msg::DefaultIssueTitle => "tester issue",
+
+        Msg::ErrUnknownTestKind => "неизвестный вид теста: {kind}",
+        Msg::ProposePlanRecorded => {
+            "План записан ({n} символов). Ожидание одобрения: оверлей /propose_plan или /plan_mode approve.\n\n{plan}"
+        }
+        Msg::ErrProposePlanPlanMode => {
+            "propose_plan доступен только в режиме плана (/plan_mode)"
+        }
+        Msg::AskpassTitle => " учётные данные ",
+        Msg::AskpassHint => "  askpass: Enter - отправить Esc - отмена",
     }
 }

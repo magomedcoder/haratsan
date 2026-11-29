@@ -16,7 +16,7 @@ pub use plan::{PlanDecision, PlanOverlay};
 pub use security::SecurityOverlay;
 pub use session_list::SessionListOverlay;
 
-use crossterm::event::KeyEvent;
+use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use ratatui::Frame;
 use ratatui::layout::Rect;
 
@@ -70,6 +70,21 @@ impl Overlay {
             Overlay::Plan(o) => o.handle_key(key),
             Overlay::Security(o) => o.handle_key(key),
             Overlay::Model(o) => o.handle_key(key),
+        }
+    }
+
+    pub fn scroll_content(&mut self, up: bool) -> bool {
+        let code = if up {
+            KeyCode::PageUp
+        } else {
+            KeyCode::PageDown
+        };
+        match self {
+            Overlay::Manual(_) | Overlay::Diff(_) | Overlay::Plan(_) | Overlay::Security(_) => {
+                let _ = self.handle_key(KeyEvent::new(code, KeyModifiers::NONE));
+                true
+            }
+            _ => false,
         }
     }
 }

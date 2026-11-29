@@ -38,7 +38,43 @@ pub fn extract_text(path: &Path, kind: DocKind, cfg: &DocumentsConfig) -> Result
     }
 }
 
+fn text_substance(text: &str) -> usize {
+    text.chars().filter(|c| !c.is_whitespace()).count()
+}
+
 fn extract_pdf(path: &Path, cfg: &DocumentsConfig) -> Result<ExtractOutcome> {
+    let bytes = fs::read(path).map_err(|e| {
+        anyhow::anyhow!(
+            "{}",
+            i18n::tr(
+                Msg::ErrDocsBinFailed,
+                &[("bin", "read"), ("err", &e.to_string())]
+            )
+        )
+    })?;
+    if let Ok(doc) =
+        crate::pdf::extract_document(&bytes, &crate::pdf::PdfReadOptions::default())
+    {
+        if let Ok(text) = doc.context_text() {
+            if text_substance(&text) >= 40 {
+                return Ok(ExtractOutcome {
+                    text,
+                    engine: "pdf-extract".into(),
+                    source: "extract",
+                });
+            }
+        }
+    }
+    if let Ok(text) = crate::pdf::extract_text(&bytes) {
+        if text_substance(&text) >= 40 {
+            return Ok(ExtractOutcome {
+                text,
+                engine: "pdf-extract".into(),
+                source: "extract",
+            });
+        }
+    }
+
     let bin = cli::pdftotext_bin(cfg)?;
     let (ok, stdout, stderr) = run_capture(&bin, &["-layout", "-nopgbrk", &path.to_string_lossy(), "-"])?;
     if ok {
@@ -80,6 +116,27 @@ fn extract_pdf(path: &Path, cfg: &DocumentsConfig) -> Result<ExtractOutcome> {
 }
 
 fn extract_office(path: &Path, cfg: &DocumentsConfig) -> Result<ExtractOutcome> {
+    let bytes = fs::read(path).map_err(|e| {
+        anyhow::anyhow!(
+            "{}",
+            i18n::tr(
+                Msg::ErrDocsBinFailed,
+                &[("bin", "read"), ("err", &e.to_string())]
+            )
+        )
+    })?;
+    if let Some(format) = crate::office::readable_format(path, &bytes) {
+        if let Ok(text) = crate::office::extract_text(&bytes, &format) {
+            if !text.trim().is_empty() {
+                return Ok(ExtractOutcome {
+                    text,
+                    engine: "libreoffice-pure".into(),
+                    source: "extract",
+                });
+            }
+        }
+    }
+
     let bin = cli::soffice_bin(cfg)?;
     let tmp = tempdir().map_err(|e| {
         anyhow::anyhow!(

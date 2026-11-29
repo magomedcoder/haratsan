@@ -7,16 +7,19 @@
 )]
 
 mod agent_loop;
+pub mod askpass;
 mod audit;
+mod checkpoints;
 mod compact;
 pub mod facade;
 mod permissions;
+mod plan_mode;
 mod progress;
 mod prompt;
-mod repl;
 mod session;
 pub mod session_store;
 pub mod tools;
+mod tools_ext;
 
 #[cfg(test)]
 mod tests;
@@ -24,38 +27,41 @@ mod tests;
 pub(crate) use agent_loop::AgentLoop;
 pub use agent_loop::{AgentOptions, AgentOutcome, OnDelta};
 pub use audit::AuditLog;
-pub use permissions::PermissionPolicy;
-pub use repl::run_repl;
-pub use session::AgentSession;
-pub(crate) use session::{load_session, save_session};
+pub use checkpoints::{Checkpoints, Restored, RestoreError, TurnSummary};
+pub use compact::force_compact;
+pub use askpass::{
+    apply as askpass_apply, is_secret as askpass_is_secret, run_helper as askpass_run_helper,
+    start as askpass_start, AskpassRequest,
+};
+pub use permissions::{handle_permissions, PermissionMode, PermissionPolicy};
+pub use plan_mode::{PendingQueue, PlanState, PROPOSE_PLAN};
+pub use prompt::system_prompt;
+pub use session::{clear_session, load_session, save_session, AgentSession};
+pub use tools_ext::mcp::{handle_mcp_slash, status_report as mcp_status_report};
+pub use tools_ext::skills::{list_agents_for_slash, list_skills_for_slash};
 
 use anyhow::Result;
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 use tester_core::config::Config;
 use tester_core::i18n::{self, Msg};
-use tester_core::model::ProjectProfile;
+use tester_core::model::{AgentMode, ProjectProfile};
 use tester_providers::Llm;
 
 pub struct AgentContext {
     pub profile: ProjectProfile,
     pub config: Config,
     pub llm: Arc<dyn Llm>,
+    pub mode: AgentMode,
     pub dry_run: bool,
     pub yes: bool,
     pub stream: bool,
     pub cancel: Arc<AtomicBool>,
     pub audit: AuditLog,
     pub permissions: PermissionPolicy,
-}
-
-pub fn open_context_with_policy(
-    path: &std::path::Path,
-    dry_run: bool,
-    stream: bool,
-    tui_safe: bool,
-) -> Result<AgentContext> {
-    open_context_ex(path, dry_run, stream, tui_safe, None)
+    pub checkpoints: Checkpoints,
+    pub plan: PlanState,
+    pub pending: PendingQueue,
 }
 
 pub fn open_context_ex(
@@ -64,6 +70,7 @@ pub fn open_context_ex(
     stream: bool,
     tui_safe: bool,
     model_override: Option<&str>,
+    mode_override: Option<AgentMode>,
 ) -> Result<AgentContext> {
     let mut profile = tester_lang::discover::discover(path)?;
     tester_lang::adapter::ensure_scaffold(&profile)?;
@@ -117,21 +124,24 @@ pub fn open_context_ex(
         }
     };
     let yes = config.run.agent_auto_approve;
-    let permissions = if tui_safe {
-        PermissionPolicy::for_tui(yes, dry_run)
-    } else {
-        PermissionPolicy::from_flags(yes, dry_run)
-    };
+    let permissions = PermissionPolicy::from_config(&config, yes, dry_run, tui_safe);
+    let mode = mode_override.unwrap_or(config.agent.mode);
+    let cp_dir = profile.root.join(".tester").join("checkpoints");
+    let checkpoints = Checkpoints::new(&profile.root, Some(cp_dir));
     Ok(AgentContext {
         profile,
         config,
         llm,
+        mode,
         dry_run,
         yes,
         stream,
         cancel: Arc::new(AtomicBool::new(false)),
         audit: AuditLog::new(),
         permissions,
+        checkpoints,
+        plan: PlanState::new(),
+        pending: PendingQueue::new(),
     })
 }
 
@@ -167,20 +177,22 @@ pub fn run_one_shot_ex(
             .push(tester_providers::ChatMessage::system(prompt::system_prompt(
                 &ctx.profile,
                 &ctx.config,
+                ctx.mode,
             )));
     }
     session.messages.push(tester_providers::ChatMessage::user(prompt));
 
     let opts = AgentOptions {
-        max_turns: ctx.config.run.max_agent_turns,
-        max_tool_calls: ctx.config.run.max_tool_calls,
         deadline_secs: ctx.config.run.agent_deadline_secs,
         stream: ctx.stream || run_opts.on_delta.is_some(),
         on_delta: run_opts.on_delta,
     };
+    ctx.checkpoints.begin_turn(prompt);
     let registry = tools::default_registry(ctx);
     let mut engine = AgentLoop::new(ctx, registry, opts);
-    let outcome = engine.run(&mut session)?;
+    let outcome = engine.run(&mut session);
+    ctx.checkpoints.finish_turn();
+    let outcome = outcome?;
     save_session(&ctx.profile.root, &session)?;
     Ok(outcome)
 }

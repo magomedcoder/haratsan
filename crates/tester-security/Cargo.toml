@@ -12,10 +12,8 @@ reqwest = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 tester-core = { workspace = true }
-tester-lang = { workspace = true }
 tester-providers = { workspace = true }
 toml = { workspace = true }
-tracing = { workspace = true }
 walkdir = { workspace = true }
 
 [dev-dependencies]

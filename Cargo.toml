@@ -19,13 +19,28 @@ tester-agent = { path = "crates/tester-agent" }
 tester-tui = { path = "crates/tester-tui" }
 tester-wiki = { path = "crates/tester-wiki" }
 tester-docs = { path = "crates/tester-docs" }
+tester-fs = { path = "crates/tester-fs" }
+tester-shell = { path = "crates/tester-shell" }
+tester-askpass = { path = "crates/tester-askpass" }
+tester-git = { path = "crates/tester-git" }
+tester-forge = { path = "crates/tester-forge" }
+tester-web = { path = "crates/tester-web" }
+tester-mcp = { path = "crates/tester-mcp" }
+tester-ssh = { path = "crates/tester-ssh" }
+tester-skills = { path = "crates/tester-skills" }
+tester-knowledge = { path = "crates/tester-knowledge" }
+tester-agents = { path = "crates/tester-agents" }
+tester-build = { path = "crates/tester-build" }
+tester-review = { path = "crates/tester-review" }
+tester-workflows = { path = "crates/tester-workflows" }
+tester-commands = { path = "crates/tester-commands" }
 
 anyhow = "1"
 url = "2"
 clap = { version = "4", features = ["derive"] }
 crossterm = "0.28"
 ctrlc = "3"
-ratatui = "0.29"
+ratatui = "0.30"
 regex = "1"
 reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "rustls-tls"] }
 serde = { version = "1", features = ["derive"] }
@@ -34,6 +49,34 @@ similar = "2"
 toml = "0.8"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
-unicode-width = "0.2"
+unicode-width = "0.2.3"
 walkdir = "2"
 tempfile = "3"
+sysinfo = { version = "0.33", default-features = false, features = ["system", "component"] }
+ignore = "0.4"
+petgraph = "0.8.3"
+rayon = "1.10"
+sha2 = "0.10"
+streaming-iterator = "0.1"
+tree-sitter = "0.27.2"
+tree-sitter-bash = "0.25"
+tree-sitter-c = "0.24"
+tree-sitter-c-sharp = "0.23"
+tree-sitter-cpp = "0.23.4"
+tree-sitter-dart = "0.3"
+tree-sitter-erlang = "0.21"
+tree-sitter-go = "0.25.0"
+tree-sitter-java = "0.23.5"
+tree-sitter-javascript = "0.25.0"
+tree-sitter-julia = "0.23"
+tree-sitter-lua = "0.5"
+tree-sitter-ocaml = "0.26"
+tree-sitter-php = "0.25"
+tree-sitter-python = "0.25.0"
+tree-sitter-r = "1.3"
+tree-sitter-ruby = "0.23"
+tree-sitter-rust = "0.24.2"
+tree-sitter-scala = "0.26"
+tree-sitter-swift = "0.7"
+tree-sitter-typescript = "0.23.2"
+tree-sitter-zig = "1.1"

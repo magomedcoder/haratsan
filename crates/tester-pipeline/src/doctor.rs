@@ -11,6 +11,8 @@ use tester_lang::discover::discover;
 #[derive(Debug)]
 pub struct DoctorReport {
     pub checks: Vec<(String, bool, String)>,
+
+    pub host_report: Option<String>,
 }
 
 impl DoctorReport {
@@ -29,6 +31,13 @@ impl DoctorReport {
                 detail
             ));
         }
+        if let Some(host) = &self.host_report {
+            out.push('\n');
+            out.push_str(host);
+            if !host.ends_with('\n') {
+                out.push('\n');
+            }
+        }
         out
     }
 
@@ -38,7 +47,11 @@ impl DoctorReport {
             .iter()
             .map(|(n, ok, d)| json!({"name": n, "ok": ok, "detail": d}))
             .collect();
-        serde_json::to_string_pretty(&json!({ "checks": checks })).unwrap_or_else(|_| "{}".into())
+        serde_json::to_string_pretty(&json!({
+            "checks": checks,
+            "host": self.host_report,
+        }))
+        .unwrap_or_else(|_| "{}".into())
     }
 
     pub fn all_ok(&self) -> bool {
@@ -83,7 +96,10 @@ pub fn run_doctor(path: &Path) -> Result<DoctorReport> {
         ),
     ));
 
-    Ok(DoctorReport { checks })
+    Ok(DoctorReport {
+        checks,
+        host_report: Some(tester_core::system::detect_and_format()),
+    })
 }
 
 pub fn run_ui_doctor(path: &Path) -> Result<DoctorReport> {
@@ -124,7 +140,10 @@ pub fn run_ui_doctor(path: &Path) -> Result<DoctorReport> {
         ),
         Err(e) => ("playwright_cli".into(), false, e.to_string()),
     });
-    Ok(DoctorReport { checks })
+    Ok(DoctorReport {
+        checks,
+        host_report: None,
+    })
 }
 
 fn check_llm(config: &Config) -> (String, bool, String) {
@@ -135,27 +154,41 @@ fn check_llm(config: &Config) -> (String, bool, String) {
                 (true, selected.to_string())
             } else {
                 match models.as_slice() {
-                    [] => (false, "(none)".into()),
-                    [one] => (true, format!("{one} (auto)")),
-                    _ => (false, format!("? ({} available)", models.len())),
+                    [] => (false, i18n::t(Msg::DoctorNone).into()),
+                    [one] => (
+                        true,
+                        i18n::tr(Msg::DoctorAuto, &[("model", one)]),
+                    ),
+                    _ => (
+                        false,
+                        i18n::tr(
+                            Msg::DoctorAvailable,
+                            &[("n", &models.len().to_string())],
+                        ),
+                    ),
                 }
             };
             (
                 "llm".into(),
                 ok,
-                format!(
-                    "{} [{}] model={} ({} listed)",
-                    config.llm.base_url(),
-                    config.llm.active_provider().id,
-                    model,
-                    models.len()
+                i18n::tr(
+                    Msg::DoctorLlmLine,
+                    &[
+                        ("url", &config.llm.base_url()),
+                        ("id", &config.llm.active_provider().id),
+                        ("model", &model),
+                        ("n", &models.len().to_string()),
+                    ],
                 ),
             )
         }
         Err(e) => (
             "llm".into(),
             false,
-            format!("{e:#} ({})", config.llm.base_url()),
+            i18n::tr(
+                Msg::DoctorLlmErr,
+                &[("err", &format!("{e:#}")), ("url", &config.llm.base_url())],
+            ),
         ),
     }
 }

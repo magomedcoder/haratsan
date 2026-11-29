@@ -5,7 +5,6 @@ use serde_json::{Value, json};
 use tester_core::i18n::{self, Msg};
 use tester_core::model::{ItemStatus, TestKind};
 use tester_lang::discover::discover;
-use tester_pipeline::apply::apply_draft;
 use tester_pipeline::generate::{generate_draft, generate_repair};
 use tester_pipeline::plan::{PlanOptions, build_plan_with};
 use tester_pipeline::plan_store::{load_plan, save_plan};
@@ -133,7 +132,13 @@ impl Tool for WriteTest {
             })?;
         let draft = generate_draft(ctx.llm.as_ref(), &ctx.profile, &ctx.config, &item)?;
         let write = !ctx.dry_run;
-        let out = apply_draft(&ctx.profile, &draft, write, update)?;
+        let out = tester_pipeline::apply::apply_draft_mode(
+            &ctx.profile,
+            &draft,
+            write,
+            update,
+            ctx.mode,
+        )?;
         ctx.audit.record(
             "write_test",
             &symbol,
@@ -267,7 +272,7 @@ impl Tool for RepairTest {
         }
 
         draft = generate_repair(ctx.llm.as_ref(), &ctx.profile, &item, &draft, &error)?;
-        apply_draft(&ctx.profile, &draft, true, true)?;
+        tester_pipeline::apply::apply_draft_mode(&ctx.profile, &draft, true, true, ctx.mode)?;
         let result = validate_draft(&ctx.profile, &ctx.config, &draft)?;
         let err_blob = format!("{}\n{}", result.stdout, result.stderr);
         save_state(

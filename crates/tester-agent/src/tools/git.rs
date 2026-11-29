@@ -1,21 +1,7 @@
 use super::{Tool, ToolKind, arg_str_opt, truncate};
 use crate::AgentContext;
-use anyhow::{Result, bail};
+use anyhow::Result;
 use serde_json::{Value, json};
-use std::process::Command;
-
-fn git(ctx: &AgentContext, args: &[&str]) -> Result<String> {
-    let out = Command::new("git")
-        .args(args)
-        .current_dir(&ctx.profile.root)
-        .output()?;
-    let stdout = String::from_utf8_lossy(&out.stdout).into_owned();
-    let stderr = String::from_utf8_lossy(&out.stderr).into_owned();
-    if !out.status.success() {
-        bail!("git {} failed: {stderr}", args.join(" "));
-    }
-    Ok(stdout)
-}
 
 pub struct GitStatus;
 impl Tool for GitStatus {
@@ -23,7 +9,7 @@ impl Tool for GitStatus {
         "git_status"
     }
     fn description(&self) -> &str {
-        "git status --short"
+        "git status --branch --short"
     }
     fn parameters(&self) -> Value {
         json!({"type": "object", "properties": {}})
@@ -32,13 +18,9 @@ impl Tool for GitStatus {
         ToolKind::ReadOnly
     }
     fn execute(&self, ctx: &AgentContext, _args: &Value) -> Result<String> {
-        let out = git(ctx, &["status", "--short"])?;
+        let out = tester_git::status(&ctx.profile.root)?;
         ctx.audit.record("git_status", ".", "ok");
-        Ok(if out.trim().is_empty() {
-            "(чисто)".into()
-        } else {
-            out
-        })
+        Ok(out)
     }
 }
 
@@ -68,9 +50,9 @@ impl Tool for GitDiff {
             .and_then(|v| v.as_u64())
             .unwrap_or(24_000) as usize;
         let out = if let Some(base) = arg_str_opt(args, "base") {
-            git(ctx, &["diff", &format!("{base}...HEAD")])?
+            tester_git::git(&ctx.profile.root, &["diff", &format!("{base}...HEAD")])?
         } else {
-            git(ctx, &["diff"])?
+            tester_git::git(&ctx.profile.root, &["diff"])?
         };
         ctx.audit.record("git_diff", "ok", "");
         Ok(truncate(&out, max))

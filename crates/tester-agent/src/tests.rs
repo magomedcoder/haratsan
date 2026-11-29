@@ -44,12 +44,16 @@ fn agent_loop_ends_on_text_without_tools() {
         profile: profile(dir.path()),
         config: cfg,
         llm: llm.clone(),
+        mode: tester_core::model::AgentMode::Coding,
         dry_run: true,
         yes: true,
         stream: false,
         cancel: Arc::new(AtomicBool::new(false)),
         audit: AuditLog::new(),
         permissions: PermissionPolicy::from_flags(true, true),
+        checkpoints: crate::Checkpoints::disabled(),
+        plan: crate::PlanState::new(),
+        pending: crate::PendingQueue::new(),
     };
     let registry = ToolRegistry::new(vec![]);
     let mut session = AgentSession::new();
@@ -59,8 +63,6 @@ fn agent_loop_ends_on_text_without_tools() {
         &ctx,
         registry,
         AgentOptions {
-            max_turns: 5,
-            max_tool_calls: 10,
             deadline_secs: 30,
             stream: false,
             on_delta: None,
@@ -106,12 +108,16 @@ fn agent_loop_executes_tool_then_finishes() {
         profile: profile(dir.path()),
         config: cfg,
         llm,
+        mode: tester_core::model::AgentMode::Coding,
         dry_run: true,
         yes: true,
         stream: false,
         cancel: Arc::new(AtomicBool::new(false)),
         audit: AuditLog::new(),
         permissions: PermissionPolicy::from_flags(true, true),
+        checkpoints: crate::Checkpoints::disabled(),
+        plan: crate::PlanState::new(),
+        pending: crate::PendingQueue::new(),
     };
     let registry = crate::tools::default_registry(&ctx);
     let mut session = AgentSession::new();
@@ -120,8 +126,6 @@ fn agent_loop_executes_tool_then_finishes() {
         &ctx,
         registry,
         AgentOptions {
-            max_turns: 5,
-            max_tool_calls: 10,
             deadline_secs: 30,
             stream: false,
             on_delta: None,
@@ -161,12 +165,16 @@ fn tool_error_becomes_tool_result_not_panic() {
         profile: profile(dir.path()),
         config: cfg,
         llm,
+        mode: tester_core::model::AgentMode::Coding,
         dry_run: true,
         yes: true,
         stream: false,
         cancel: Arc::new(AtomicBool::new(false)),
         audit: AuditLog::new(),
         permissions: PermissionPolicy::from_flags(true, true),
+        checkpoints: crate::Checkpoints::disabled(),
+        plan: crate::PlanState::new(),
+        pending: crate::PendingQueue::new(),
     };
     let registry = crate::tools::default_registry(&ctx);
     let mut session = AgentSession::new();
@@ -175,8 +183,6 @@ fn tool_error_becomes_tool_result_not_panic() {
         &ctx,
         registry,
         AgentOptions {
-            max_turns: 5,
-            max_tool_calls: 10,
             deadline_secs: 30,
             stream: false,
             on_delta: None,
@@ -185,16 +191,13 @@ fn tool_error_becomes_tool_result_not_panic() {
     let out = engine.run(&mut session).unwrap();
     assert_eq!(out.final_text, "понял");
     let tool_msg = session.messages.iter().find(|m| m.role == "tool").unwrap();
+    let body = tool_msg.content.as_deref().unwrap_or("");
     assert!(
-        tool_msg
-            .content
-            .as_deref()
-            .unwrap_or("")
-            .contains("ошибка инструмента")
-            || tool_msg
-                .content
-                .as_deref()
-                .unwrap_or("")
-                .contains("выходит за корень")
+        body.contains("ошибка инструмента")
+            || body.contains("tool error")
+            || body.contains("выходит за корень")
+            || body.contains("outside")
+            || body.contains("path"),
+        "unexpected tool error text: {body}"
     );
 }

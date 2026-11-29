@@ -7,17 +7,56 @@ use std::path::{Path, PathBuf};
 use tester_core::error::AppError;
 use tester_core::i18n::{self, Msg};
 use tester_core::security::{path_escapes_root, skip_dir_name};
+use tester_fs::WorkspaceFs;
 use walkdir::WalkDir;
 
+fn workspace_fs(ctx: &AgentContext) -> WorkspaceFs {
+    WorkspaceFs::new(ctx.profile.root.clone())
+}
+
 fn resolve(ctx: &AgentContext, rel: &str) -> Result<PathBuf> {
-    let path = PathBuf::from(rel);
-    if path_escapes_root(&ctx.profile.root, &path) {
-        return Err(AppError::PathEscapesRoot {
+    match workspace_fs(ctx).resolve(rel) {
+        Err(_) if path_escapes_root(&ctx.profile.root, Path::new(rel)) => Err(AppError::PathEscapesRoot {
             path: rel.to_string(),
         }
-        .into());
+        .into()),
+        other => other,
     }
-    Ok(ctx.profile.root.join(path))
+}
+
+fn ensure_write_path(ctx: &AgentContext, rel: &str) -> Result<PathBuf> {
+    use tester_core::model::TestKind;
+    use tester_pipeline::apply::ensure_path_write_allowed;
+    let abs = resolve(ctx, rel)?;
+    ensure_path_write_allowed(
+        &ctx.profile,
+        Path::new(rel),
+        TestKind::Unit,
+        ctx.mode,
+    )?;
+    Ok(abs)
+}
+
+fn append_diagnostics(ctx: &AgentContext, rel: &str, base: String) -> String {
+    match tester_fs::run_rust_diagnostics(&ctx.profile.root, rel) {
+        Some(d) => format!("{base}{d}"),
+        None => base,
+    }
+}
+
+fn prepare_parent(abs: &Path, parents: bool) -> Result<()> {
+    let Some(parent) = abs.parent() else {
+        return Ok(());
+    };
+    if parent.exists() {
+        return Ok(());
+    }
+    if parents {
+        std::fs::create_dir_all(parent)?;
+        Ok(())
+    } else {
+        bail!("parent directory missing: {}", parent.display())
+    }
 }
 
 pub struct ReadFile;
@@ -327,12 +366,14 @@ impl Tool for GrepFiles {
         }
         ctx.audit.record("grep", &pattern, &format!("{total} hits"));
         if hits.is_empty() {
-            Ok("(нет совпадений)".into())
+            Ok(i18n::t(Msg::ToolNoMatches).into())
         } else if total > hits.len() {
-            Ok(format!(
-                "{}\n... и ещё {} совпадений",
-                hits.join("\n"),
-                total - hits.len()
+            Ok(i18n::tr(
+                Msg::ToolGrepMore,
+                &[
+                    ("hits", &hits.join("\n")),
+                    ("n", &(total - hits.len()).to_string()),
+                ],
             ))
         } else {
             Ok(hits.join("\n"))
@@ -346,7 +387,7 @@ impl Tool for WriteFile {
         "write_file"
     }
     fn description(&self) -> &str {
-        "Записать файл (только тестовые пути по write policy адаптера)"
+        "Записать файл (в mode=tests - только тестовые пути; в mode=coding - любой путь в корне проекта)"
     }
     fn parameters(&self) -> Value {
         json!({
@@ -364,7 +405,7 @@ impl Tool for WriteFile {
     }
     fn execute(&self, ctx: &AgentContext, args: &Value) -> Result<String> {
         use tester_core::model::{Draft, TestKind};
-        use tester_pipeline::apply::apply_draft;
+        use tester_pipeline::apply::apply_draft_mode;
         let rel = arg_str(args, "path")?;
         let content = arg_str(args, "content")?;
         let kind: TestKind = arg_str_opt(args, "kind")
@@ -384,13 +425,157 @@ impl Tool for WriteFile {
             append: false,
         };
         if ctx.dry_run {
-            let out = apply_draft(&ctx.profile, &draft, false, true)?;
+            let out = apply_draft_mode(&ctx.profile, &draft, false, true, ctx.mode)?;
             ctx.audit.record("write_file", &rel, "dry_run");
             return Ok(format!("{out:?}"));
         }
-        let out = apply_draft(&ctx.profile, &draft, true, true)?;
+        let out = apply_draft_mode(&ctx.profile, &draft, true, true, ctx.mode)?;
         ctx.audit.record("write_file", &rel, "written");
-        Ok(format!("{out:?}"))
+        Ok(append_diagnostics(ctx, &rel, format!("{out:?}")))
+    }
+}
+
+fn replacement_content(args: &serde_json::Value) -> Result<String> {
+    if let Some(s) = args.get("content").and_then(|v| v.as_str()) {
+        return Ok(s.to_string());
+    }
+    if let Some(s) = args.get("new").and_then(|v| v.as_str()) {
+        return Ok(s.to_string());
+    }
+    if args.get("start_line").is_some() {
+        return Ok(String::new());
+    }
+    bail!("missing content or new")
+}
+
+fn split_trailing_newline(text: &str) -> (Vec<String>, bool) {
+    let trailing = text.ends_with('\n');
+    let lines: Vec<String> = text.lines().map(str::to_string).collect();
+    (lines, trailing)
+}
+
+fn join_lines(lines: &[String], trailing_newline: bool) -> String {
+    let mut out = lines.join("\n");
+    if trailing_newline && !out.is_empty() {
+        out.push('\n');
+    }
+    out
+}
+
+fn apply_line_range(text: &str, start_line: usize, end_line: usize, replacement: &str) -> Result<String> {
+    if start_line == 0 {
+        bail!("start_line must be >= 1");
+    }
+    let (mut lines, trailing) = split_trailing_newline(text);
+    if start_line > lines.len().saturating_add(1) {
+        bail!(
+            "start_line {start_line} out of range (file has {} lines)",
+            lines.len()
+        );
+    }
+    if end_line < start_line.saturating_sub(1) {
+        bail!("end_line must be >= start_line - 1");
+    }
+    if end_line > lines.len() && end_line != start_line.saturating_sub(1) {
+        bail!(
+            "end_line {end_line} out of range (file has {} lines)",
+            lines.len()
+        );
+    }
+    let start = start_line - 1;
+    let end = end_line;
+    let repl: Vec<String> = replacement.lines().map(str::to_string).collect();
+    lines.splice(start..end, repl);
+    Ok(join_lines(&lines, trailing))
+}
+
+pub struct ModifyFile;
+impl Tool for ModifyFile {
+    fn name(&self) -> &str {
+        "modify_file"
+    }
+    fn description(&self) -> &str {
+        "Modify a file: replace a line range (start_line/end_line + content/new) or a single old->new fragment"
+    }
+    fn parameters(&self) -> Value {
+        json!({
+            "type": "object",
+            "properties": {
+                "path": {"type": "string"},
+                "start_line": {"type": "integer", "description": "First line (1-based)"},
+                "end_line": {"type": "integer", "description": "Last line inclusive (1-based); start_line-1 inserts"},
+                "old": {"type": "string", "description": "Fragment to replace once"},
+                "content": {"type": "string", "description": "Replacement text"},
+                "new": {"type": "string", "description": "Alias for content"}
+            },
+            "required": ["path"]
+        })
+    }
+    fn kind(&self) -> ToolKind {
+        ToolKind::Write
+    }
+    fn execute(&self, ctx: &AgentContext, args: &Value) -> Result<String> {
+        let rel = arg_str(args, "path")?;
+        let abs = ensure_write_path(ctx, &rel)?;
+        let start_line = args
+            .get("start_line")
+            .and_then(|v| v.as_u64())
+            .map(|n| n as usize);
+        let end_line = args
+            .get("end_line")
+            .and_then(|v| v.as_u64())
+            .map(|n| n as usize);
+        let old = arg_str_opt(args, "old");
+        let written = !ctx.dry_run;
+        if written {
+            ctx.checkpoints.record_rels(&[rel.clone()]);
+        }
+        let text = if abs.is_file() {
+            std::fs::read_to_string(&abs)?
+        } else if start_line.is_some() || old.is_some() {
+            bail!("no such file: {rel}");
+        } else {
+            String::new()
+        };
+        let new_text = if let Some(start) = start_line {
+            let end = end_line.unwrap_or(start);
+            let replacement = replacement_content(args)?;
+            apply_line_range(&text, start, end, &replacement)?
+        } else if let Some(old) = old {
+            let new = replacement_content(args)?;
+            if !text.contains(&old) {
+                bail!(
+                    "{}",
+                    i18n::tr(Msg::ErrPatchFragmentNotFound, &[("path", &rel)])
+                );
+            }
+            text.replacen(&old, &new, 1)
+        } else {
+            bail!("provide start_line or old");
+        };
+        if ctx.dry_run {
+            ctx.audit.record("modify_file", &rel, "dry_run");
+            return Ok(i18n::tr(
+                Msg::ToolDryRunWrite,
+                &[("bytes", &new_text.len().to_string()), ("rel", &rel)],
+            ));
+        }
+        if let Some(parent) = abs.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
+        std::fs::write(&abs, &new_text)?;
+        if crate::tools_ext::git_stage_enabled(ctx) {
+            let _ = tester_fs::git_add(&ctx.profile.root, &rel);
+        }
+        ctx.audit.record("modify_file", &rel, "written");
+        Ok(append_diagnostics(
+            ctx,
+            &rel,
+            i18n::tr(
+                Msg::ToolModified,
+                &[("rel", &rel), ("bytes", &new_text.len().to_string())],
+            ),
+        ))
     }
 }
 
@@ -419,7 +604,7 @@ impl Tool for ApplyPatch {
     }
     fn execute(&self, ctx: &AgentContext, args: &Value) -> Result<String> {
         use tester_core::model::{Draft, TestKind};
-        use tester_pipeline::apply::apply_draft;
+        use tester_pipeline::apply::apply_draft_mode;
         let rel = arg_str(args, "path")?;
         let old = arg_str(args, "old")?;
         let new = arg_str(args, "new")?;
@@ -445,12 +630,272 @@ impl Tool for ApplyPatch {
             append: false,
         };
         let written = !ctx.dry_run;
-        let out = apply_draft(&ctx.profile, &draft, written, true)?;
+        let out = apply_draft_mode(&ctx.profile, &draft, written, true, ctx.mode)?;
         ctx.audit.record(
             "apply_patch",
             &rel,
             if written { "written" } else { "dry_run" },
         );
-        Ok(format!("{out:?}"))
+        let body = format!("{out:?}");
+        Ok(if written {
+            append_diagnostics(ctx, &rel, body)
+        } else {
+            body
+        })
+    }
+}
+
+pub struct MoveFile;
+impl Tool for MoveFile {
+    fn name(&self) -> &str {
+        "move_file"
+    }
+    fn description(&self) -> &str {
+        "Move or rename a file within the project root"
+    }
+    fn parameters(&self) -> Value {
+        json!({
+            "type": "object",
+            "properties": {
+                "from": {"type": "string"},
+                "to": {"type": "string"},
+                "overwrite": {"type": "boolean"},
+                "parents": {"type": "boolean", "description": "Create parent dirs for destination"}
+            },
+            "required": ["from", "to"]
+        })
+    }
+    fn kind(&self) -> ToolKind {
+        ToolKind::Write
+    }
+    fn execute(&self, ctx: &AgentContext, args: &Value) -> Result<String> {
+        let from_rel = arg_str(args, "from")?;
+        let to_rel = arg_str(args, "to")?;
+        let overwrite = args
+            .get("overwrite")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(false);
+        let parents = args
+            .get("parents")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(true);
+        let from = ensure_write_path(ctx, &from_rel)?;
+        let to = ensure_write_path(ctx, &to_rel)?;
+        if !from.exists() {
+            bail!("no such file: {from_rel}");
+        }
+        if !from.is_file() {
+            bail!("not a regular file: {from_rel}");
+        }
+        if to.exists() {
+            if !to.is_file() {
+                bail!("destination exists and is not a file: {to_rel}");
+            }
+            if !overwrite {
+                bail!("destination already exists (pass overwrite=true): {to_rel}");
+            }
+        }
+        if ctx.dry_run {
+            ctx.audit
+                .record("move_file", &format!("{from_rel}->{to_rel}"), "dry_run");
+            return Ok(i18n::tr(Msg::ToolDryRunMove, &[("from", &from_rel), ("to", &to_rel)]));
+        }
+        prepare_parent(&to, parents)?;
+        if overwrite && to.exists() {
+            std::fs::remove_file(&to)?;
+        }
+        std::fs::rename(&from, &to)?;
+        ctx.audit
+            .record("move_file", &format!("{from_rel}->{to_rel}"), "ok");
+        Ok(i18n::tr(Msg::ToolMoved, &[("from", &from_rel), ("to", &to_rel)]))
+    }
+}
+
+pub struct DeleteFile;
+impl Tool for DeleteFile {
+    fn name(&self) -> &str {
+        "delete_file"
+    }
+    fn description(&self) -> &str {
+        "Delete a file (not a directory) within the project root"
+    }
+    fn parameters(&self) -> Value {
+        json!({
+            "type": "object",
+            "properties": {
+                "path": {"type": "string"}
+            },
+            "required": ["path"]
+        })
+    }
+    fn kind(&self) -> ToolKind {
+        ToolKind::Write
+    }
+    fn execute(&self, ctx: &AgentContext, args: &Value) -> Result<String> {
+        let rel = arg_str(args, "path")?;
+        let abs = ensure_write_path(ctx, &rel)?;
+        if !abs.exists() {
+            bail!("no such file: {rel}");
+        }
+        if !abs.is_file() {
+            bail!("not a regular file (use delete_directory for dirs): {rel}");
+        }
+        if ctx.dry_run {
+            ctx.audit.record("delete_file", &rel, "dry_run");
+            return Ok(i18n::tr(Msg::ToolDryRunDelete, &[("rel", &rel)]));
+        }
+        std::fs::remove_file(&abs)?;
+        ctx.audit.record("delete_file", &rel, "ok");
+        Ok(i18n::tr(Msg::ToolDeleted, &[("rel", &rel)]))
+    }
+}
+
+pub struct CreateDirectory;
+impl Tool for CreateDirectory {
+    fn name(&self) -> &str {
+        "create_directory"
+    }
+    fn description(&self) -> &str {
+        "Create a directory; fails if the path already exists"
+    }
+    fn parameters(&self) -> Value {
+        json!({
+            "type": "object",
+            "properties": {
+                "path": {"type": "string"},
+                "parents": {"type": "boolean", "description": "Create missing parents"}
+            },
+            "required": ["path"]
+        })
+    }
+    fn kind(&self) -> ToolKind {
+        ToolKind::Write
+    }
+    fn execute(&self, ctx: &AgentContext, args: &Value) -> Result<String> {
+        let rel = arg_str(args, "path")?;
+        let parents = args
+            .get("parents")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(true);
+        let abs = ensure_write_path(ctx, &rel)?;
+        if abs.exists() {
+            bail!("already exists: {rel}");
+        }
+        if ctx.dry_run {
+            ctx.audit.record("create_directory", &rel, "dry_run");
+            return Ok(i18n::tr(Msg::ToolDryRunMkdir, &[("rel", &rel)]));
+        }
+        prepare_parent(&abs, parents)?;
+        std::fs::create_dir(&abs)?;
+        ctx.audit.record("create_directory", &rel, "ok");
+        Ok(i18n::tr(Msg::ToolCreatedDir, &[("rel", &rel)]))
+    }
+}
+
+pub struct MoveDirectory;
+impl Tool for MoveDirectory {
+    fn name(&self) -> &str {
+        "move_directory"
+    }
+    fn description(&self) -> &str {
+        "Move a directory to a path that does not exist yet"
+    }
+    fn parameters(&self) -> Value {
+        json!({
+            "type": "object",
+            "properties": {
+                "from": {"type": "string"},
+                "to": {"type": "string"},
+                "parents": {"type": "boolean"}
+            },
+            "required": ["from", "to"]
+        })
+    }
+    fn kind(&self) -> ToolKind {
+        ToolKind::Write
+    }
+    fn execute(&self, ctx: &AgentContext, args: &Value) -> Result<String> {
+        let from_rel = arg_str(args, "from")?;
+        let to_rel = arg_str(args, "to")?;
+        let parents = args
+            .get("parents")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(true);
+        let from = ensure_write_path(ctx, &from_rel)?;
+        let to = ensure_write_path(ctx, &to_rel)?;
+        if !from.exists() {
+            bail!("no such directory: {from_rel}");
+        }
+        if !from.is_dir() {
+            bail!("not a directory: {from_rel}");
+        }
+        if from.canonicalize().ok().as_ref() == Some(&ctx.profile.root.canonicalize()?) {
+            bail!("cannot move the project root");
+        }
+        if to.exists() {
+            bail!("destination already exists: {to_rel}");
+        }
+        if to.starts_with(&from) {
+            bail!("cannot move a directory into itself");
+        }
+        if ctx.dry_run {
+            ctx.audit.record(
+                "move_directory",
+                &format!("{from_rel}->{to_rel}"),
+                "dry_run",
+            );
+            return Ok(i18n::tr(Msg::ToolDryRunMoveDir, &[("from", &from_rel), ("to", &to_rel)]));
+        }
+        prepare_parent(&to, parents)?;
+        std::fs::rename(&from, &to)?;
+        ctx.audit
+            .record("move_directory", &format!("{from_rel}->{to_rel}"), "ok");
+        Ok(i18n::tr(Msg::ToolMovedDir, &[("from", &from_rel), ("to", &to_rel)]))
+    }
+}
+
+pub struct DeleteDirectory;
+impl Tool for DeleteDirectory {
+    fn name(&self) -> &str {
+        "delete_directory"
+    }
+    fn description(&self) -> &str {
+        "Delete an empty directory within the project root"
+    }
+    fn parameters(&self) -> Value {
+        json!({
+            "type": "object",
+            "properties": {
+                "path": {"type": "string"}
+            },
+            "required": ["path"]
+        })
+    }
+    fn kind(&self) -> ToolKind {
+        ToolKind::Write
+    }
+    fn execute(&self, ctx: &AgentContext, args: &Value) -> Result<String> {
+        let rel = arg_str(args, "path")?;
+        let abs = ensure_write_path(ctx, &rel)?;
+        if !abs.exists() {
+            bail!("no such directory: {rel}");
+        }
+        if !abs.is_dir() {
+            bail!("not a directory: {rel}");
+        }
+        if abs.canonicalize().ok().as_ref() == Some(&ctx.profile.root.canonicalize()?) {
+            bail!("cannot delete the project root");
+        }
+        let mut entries = std::fs::read_dir(&abs)?;
+        if entries.next().is_some() {
+            bail!("directory is not empty: {rel}");
+        }
+        if ctx.dry_run {
+            ctx.audit.record("delete_directory", &rel, "dry_run");
+            return Ok(i18n::tr(Msg::ToolDryRunRmdir, &[("rel", &rel)]));
+        }
+        std::fs::remove_dir(&abs)?;
+        ctx.audit.record("delete_directory", &rel, "ok");
+        Ok(i18n::tr(Msg::ToolDeletedDir, &[("rel", &rel)]))
     }
 }

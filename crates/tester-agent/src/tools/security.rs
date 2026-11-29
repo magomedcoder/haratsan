@@ -2,6 +2,7 @@ use super::{Tool, ToolKind, arg_bool, arg_str, truncate};
 use crate::AgentContext;
 use anyhow::Result;
 use serde_json::{Value, json};
+use tester_core::i18n::{self, Msg};
 use tester_security::{draft_patch, explain, render_text, scan_with_config};
 
 pub struct SecurityScan;
@@ -97,7 +98,7 @@ impl Tool for SecurityPatch {
         let id = arg_str(args, "finding")?;
         let apply = arg_bool(args, "apply", false);
         if ctx.dry_run && apply {
-            return Ok("dry_run=true: patch not applied".into());
+            return Ok(i18n::t(Msg::SecurityDryRunHint).into());
         }
         let mut cfg = ctx.config.security.clone();
         if arg_bool(args, "deep", false) {
@@ -106,7 +107,9 @@ impl Tool for SecurityPatch {
         let report = scan_with_config(&ctx.profile, &cfg, Some(cfg.deep))?;
         let f = report
             .find(&id)
-            .ok_or_else(|| anyhow::anyhow!("finding not found: {id}"))?
+            .ok_or_else(|| {
+                anyhow::anyhow!("{}", i18n::tr(Msg::FindingNotFound, &[("id", &id)]))
+            })?
             .clone();
         let use_llm = arg_bool(args, "use_llm", false);
         let draft = draft_patch(

@@ -3,7 +3,7 @@ use similar::{ChangeTag, TextDiff};
 use std::path::PathBuf;
 use tester_core::error::AppError;
 use tester_core::i18n::{self, Msg};
-use tester_core::model::{Draft, ProjectProfile};
+use tester_core::model::{AgentMode, Draft, ProjectProfile};
 use tester_core::security::path_escapes_root;
 use tester_lang::adapter;
 use tester_lang::cache;
@@ -20,7 +20,17 @@ pub fn apply_draft(
     write: bool,
     update: bool,
 ) -> Result<ApplyOutcome> {
-    ensure_allowed(profile, draft)?;
+    apply_draft_mode(profile, draft, write, update, AgentMode::Tests)
+}
+
+pub fn apply_draft_mode(
+    profile: &ProjectProfile,
+    draft: &Draft,
+    write: bool,
+    update: bool,
+    mode: AgentMode,
+) -> Result<ApplyOutcome> {
+    ensure_allowed(profile, draft, mode)?;
     let abs = profile.root.join(&draft.path);
     if path_escapes_root(&profile.root, &draft.path) {
         return Err(AppError::PathEscapesRoot {
@@ -74,8 +84,16 @@ fn merge_append(old: &str, addition: &str) -> String {
     out
 }
 
-pub fn ensure_allowed(profile: &ProjectProfile, draft: &Draft) -> Result<()> {
-    let path = &draft.path;
+pub fn ensure_allowed(profile: &ProjectProfile, draft: &Draft, mode: AgentMode) -> Result<()> {
+    ensure_path_write_allowed(profile, &draft.path, draft.kind, mode)
+}
+
+pub fn ensure_path_write_allowed(
+    profile: &ProjectProfile,
+    path: &std::path::Path,
+    kind: tester_core::model::TestKind,
+    mode: AgentMode,
+) -> Result<()> {
     let s = path.to_string_lossy();
 
     if s.contains("..") {
@@ -105,8 +123,12 @@ pub fn ensure_allowed(profile: &ProjectProfile, draft: &Draft) -> Result<()> {
         .into());
     }
 
+    if mode == AgentMode::Coding {
+        return Ok(());
+    }
+
     let adapter = adapter::adapter_for(profile.language)?;
-    if !adapter.path_allowed(profile, draft.kind, path) {
+    if !adapter.path_allowed(profile, kind, path) {
         return Err(AppError::PathForbidden {
             detail: format!("{}: {}", profile.language.as_str(), s),
         }
@@ -190,7 +212,8 @@ mod tests {
             filter_name: "x".into(),
             append: false,
         };
-        assert!(ensure_allowed(&profile, &draft).is_err());
+        assert!(ensure_allowed(&profile, &draft, AgentMode::Tests).is_err());
+        assert!(ensure_allowed(&profile, &draft, AgentMode::Coding).is_ok());
     }
 
     #[test]

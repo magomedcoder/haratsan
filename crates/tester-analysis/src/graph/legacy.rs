@@ -1,4 +1,4 @@
-use super::AnalysisHit;
+use crate::AnalysisHit;
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
@@ -25,14 +25,14 @@ pub struct GraphNode {
 pub struct GraphEdge {
     pub from: String,
     pub to: String,
-    pub kind: String, // call | import | type | test
+    pub kind: String,
 }
 
 fn graph_path(root: &Path) -> PathBuf {
     root.join(".tester").join("graph").join("graph.json")
 }
 
-fn load_graph(root: &Path) -> Result<Option<CodeGraph>> {
+pub(crate) fn load_graph(root: &Path) -> Result<Option<CodeGraph>> {
     let path = graph_path(root);
     if !path.exists() {
         return Ok(None);
@@ -50,7 +50,7 @@ fn save_graph(root: &Path, graph: &CodeGraph) -> Result<()> {
     Ok(())
 }
 
-fn build_graph(root: &Path, symbols: &[Symbol]) -> Result<CodeGraph> {
+pub(crate) fn build_graph(root: &Path, symbols: &[Symbol]) -> Result<CodeGraph> {
     let mut graph = CodeGraph::default();
     let mut by_name: HashMap<String, Vec<String>> = HashMap::new();
 
@@ -197,7 +197,7 @@ fn collect_import_edges(root: &Path, graph: &mut CodeGraph) -> Result<()> {
     Ok(())
 }
 
-pub fn ensure_graph(root: &Path, symbols: &[Symbol], enabled: bool) -> Result<CodeGraph> {
+pub(crate) fn ensure_graph_heuristic(root: &Path, symbols: &[Symbol], enabled: bool) -> Result<CodeGraph> {
     if !enabled {
         return Ok(CodeGraph::default());
     }

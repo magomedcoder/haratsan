@@ -8,6 +8,10 @@
 
 pub mod changed;
 pub mod context;
+mod openai_endpoint;
+mod workspace_cache;
+pub mod workspace_scan;
+pub mod embeddings;
 #[cfg(test)]
 mod eval;
 pub mod graph;
@@ -16,8 +20,11 @@ pub mod search;
 pub mod semantic;
 
 use serde::Serialize;
-use std::path::PathBuf;
+use std::collections::HashMap;
+use std::hash::{Hash, Hasher};
+use std::path::{Path, PathBuf};
 use tester_core::model::Symbol;
+use walkdir::WalkDir;
 
 #[derive(Debug, Clone, Serialize)]
 pub struct AnalysisHit {
@@ -78,4 +85,60 @@ pub fn format_hits_json(hits: &[AnalysisHit], truncated: usize) -> String {
         v["note"] = serde_json::json!(format!("and {truncated} more"));
     }
     serde_json::to_string_pretty(&v).unwrap_or_else(|_| "[]".into())
+}
+
+const DUP_SCAN_MAX_BYTES: u64 = 2_000_000;
+
+pub fn find_duplicate_files(root: &Path, max: usize) -> String {
+    let mut by_hash: HashMap<u64, Vec<String>> = HashMap::new();
+    for entry in WalkDir::new(root).into_iter().filter_map(|e| e.ok()) {
+        if !entry.file_type().is_file() {
+            continue;
+        }
+        let meta = match entry.metadata() {
+            Ok(m) => m,
+            Err(_) => continue,
+        };
+        if meta.len() == 0 || meta.len() > DUP_SCAN_MAX_BYTES {
+            continue;
+        }
+        let bytes = match std::fs::read(entry.path()) {
+            Ok(b) => b,
+            Err(_) => continue,
+        };
+        let h = {
+            let mut hasher = std::collections::hash_map::DefaultHasher::new();
+            bytes.hash(&mut hasher);
+            hasher.finish()
+        };
+        let path = entry
+            .path()
+            .strip_prefix(root)
+            .unwrap_or(entry.path())
+            .display()
+            .to_string();
+        by_hash.entry(h).or_default().push(path);
+    }
+    let mut lines = Vec::new();
+    for (_h, paths) in by_hash.into_iter().filter(|(_, p)| p.len() > 1) {
+        lines.push(format!(
+            "duplicates ({}):\n  {}",
+            paths.len(),
+            paths.join("\n  ")
+        ));
+        if lines.len() >= max {
+            break;
+        }
+    }
+    if lines.is_empty() {
+        "(no duplicates)".into()
+    } else {
+        lines.join("\n\n")
+    }
+}
+
+pub fn infill_prompt(prefix: &str, suffix: &str, path: &str) -> String {
+    format!(
+        "Complete the missing code between PREFIX and SUFFIX. Return only the middle.\nPATH: {path}\nPREFIX:\n{prefix}\nSUFFIX:\n{suffix}"
+    )
 }
