@@ -23,21 +23,3 @@ jobs:
         run: cargo clippy --workspace --all-targets -- -D warnings
       - name: test
         run: cargo test --workspace
-
-  release:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: test
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - name: build release
-        run: cargo build --release -p tester
-      - name: upload
-        uses: softprops/action-gh-release@v2
-        with:
-          files: target/release/tester
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
