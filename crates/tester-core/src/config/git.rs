@@ -3,7 +3,6 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct GitConfig {
-
     #[serde(default = "default_github")]
     pub platform: String,
     #[serde(default)]

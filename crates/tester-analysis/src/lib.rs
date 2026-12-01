@@ -8,16 +8,16 @@
 
 pub mod changed;
 pub mod context;
-mod openai_endpoint;
-mod workspace_cache;
-pub mod workspace_scan;
 pub mod embeddings;
 #[cfg(test)]
 mod eval;
 pub mod graph;
 pub mod map;
+mod openai_endpoint;
 pub mod search;
 pub mod semantic;
+mod workspace_cache;
+pub mod workspace_scan;
 
 use serde::Serialize;
 use std::collections::HashMap;

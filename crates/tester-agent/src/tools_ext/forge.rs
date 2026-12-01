@@ -1,7 +1,7 @@
-use crate::tools::{Tool, ToolKind, arg_str, arg_str_opt, truncate};
 use crate::AgentContext;
+use crate::tools::{Tool, ToolKind, arg_str, arg_str_opt, truncate};
 use anyhow::{Result, anyhow};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 fn platform(ctx: &AgentContext) -> &str {
     ctx.config.git.platform.as_str()
@@ -128,13 +128,8 @@ impl Tool for CommentIssue {
         if ctx.dry_run {
             return Ok(format!("dry-run: {bin} {kind} comment {number}"));
         }
-        let text = tester_forge::comment_issue(
-            &ctx.profile.root,
-            platform(ctx),
-            number,
-            &body,
-            &kind,
-        )?;
+        let text =
+            tester_forge::comment_issue(&ctx.profile.root, platform(ctx), number, &body, &kind)?;
         ctx.audit.record("comment_issue", &number.to_string(), "ok");
         Ok(text)
     }

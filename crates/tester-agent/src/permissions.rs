@@ -248,7 +248,10 @@ pub fn handle_permissions(cmd_rest: &str, policy: &mut PermissionPolicy) -> Stri
 }
 
 fn format_permissions_show(policy: &PermissionPolicy) -> String {
-    let mut lines = vec![i18n::tr(Msg::PermShowMode, &[("mode", policy.mode.as_str())])];
+    let mut lines = vec![i18n::tr(
+        Msg::PermShowMode,
+        &[("mode", policy.mode.as_str())],
+    )];
     if !policy.denylist().is_empty() {
         lines.push(i18n::tr(
             Msg::PermDenylistLine,

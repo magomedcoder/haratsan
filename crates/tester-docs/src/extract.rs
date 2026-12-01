@@ -16,16 +16,15 @@ pub struct ExtractOutcome {
 pub fn extract_text(path: &Path, kind: DocKind, cfg: &DocumentsConfig) -> Result<ExtractOutcome> {
     match kind {
         DocKind::Text => {
-            let text = fs::read_to_string(path)
-                .map_err(|e| {
-                    anyhow::anyhow!(
-                        "{}",
-                        i18n::tr(
-                            Msg::ErrDocsBinFailed,
-                            &[("bin", "read"), ("err", &e.to_string())]
-                        )
+            let text = fs::read_to_string(path).map_err(|e| {
+                anyhow::anyhow!(
+                    "{}",
+                    i18n::tr(
+                        Msg::ErrDocsBinFailed,
+                        &[("bin", "read"), ("err", &e.to_string())]
                     )
-                })?;
+                )
+            })?;
             Ok(ExtractOutcome {
                 text,
                 engine: "read".into(),
@@ -52,9 +51,7 @@ fn extract_pdf(path: &Path, cfg: &DocumentsConfig) -> Result<ExtractOutcome> {
             )
         )
     })?;
-    if let Ok(doc) =
-        crate::pdf::extract_document(&bytes, &crate::pdf::PdfReadOptions::default())
-    {
+    if let Ok(doc) = crate::pdf::extract_document(&bytes, &crate::pdf::PdfReadOptions::default()) {
         if let Ok(text) = doc.context_text() {
             if text_substance(&text) >= 40 {
                 return Ok(ExtractOutcome {
@@ -76,7 +73,8 @@ fn extract_pdf(path: &Path, cfg: &DocumentsConfig) -> Result<ExtractOutcome> {
     }
 
     let bin = cli::pdftotext_bin(cfg)?;
-    let (ok, stdout, stderr) = run_capture(&bin, &["-layout", "-nopgbrk", &path.to_string_lossy(), "-"])?;
+    let (ok, stdout, stderr) =
+        run_capture(&bin, &["-layout", "-nopgbrk", &path.to_string_lossy(), "-"])?;
     if ok {
         let text = stdout.trim().to_string();
         if text.chars().filter(|c| !c.is_whitespace()).count() >= 40 {
@@ -104,10 +102,7 @@ fn extract_pdf(path: &Path, cfg: &DocumentsConfig) -> Result<ExtractOutcome> {
                     Msg::ErrDocsExtract,
                     &[
                         ("path", &path.display().to_string()),
-                        (
-                            "err",
-                            &format!("pdftotext: {stderr}; ocr: {ocr_err}")
-                        )
+                        ("err", &format!("pdftotext: {stderr}; ocr: {ocr_err}"))
                     ]
                 )
             )
@@ -141,7 +136,10 @@ fn extract_office(path: &Path, cfg: &DocumentsConfig) -> Result<ExtractOutcome> 
     let tmp = tempdir().map_err(|e| {
         anyhow::anyhow!(
             "{}",
-            i18n::tr(Msg::ErrDocsBinFailed, &[("bin", "tempdir"), ("err", &e.to_string())])
+            i18n::tr(
+                Msg::ErrDocsBinFailed,
+                &[("bin", "tempdir"), ("err", &e.to_string())]
+            )
         )
     })?;
     let (ok, _stdout, stderr) = run_capture(
@@ -160,17 +158,11 @@ fn extract_office(path: &Path, cfg: &DocumentsConfig) -> Result<ExtractOutcome> 
             "{}",
             i18n::tr(
                 Msg::ErrDocsExtract,
-                &[
-                    ("path", &path.display().to_string()),
-                    ("err", &stderr)
-                ]
+                &[("path", &path.display().to_string()), ("err", &stderr)]
             )
         );
     }
-    let stem = path
-        .file_stem()
-        .and_then(|s| s.to_str())
-        .unwrap_or("out");
+    let stem = path.file_stem().and_then(|s| s.to_str()).unwrap_or("out");
     let out = tmp.path().join(format!("{stem}.txt"));
     let text = fs::read_to_string(&out).unwrap_or_default();
     if text.trim().is_empty() {

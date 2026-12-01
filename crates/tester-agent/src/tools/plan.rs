@@ -1,8 +1,8 @@
 use super::{Tool, ToolKind, arg_str};
-use crate::plan_mode::PROPOSE_PLAN;
 use crate::AgentContext;
+use crate::plan_mode::PROPOSE_PLAN;
 use anyhow::Result;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use tester_core::i18n::{self, Msg};
 
 pub struct ProposePlan;
@@ -31,7 +31,8 @@ impl Tool for ProposePlan {
         }
         let plan = arg_str(args, "plan")?;
         ctx.plan.set_pending_plan(plan.clone());
-        ctx.audit.record(PROPOSE_PLAN, "pending", "awaiting approval");
+        ctx.audit
+            .record(PROPOSE_PLAN, "pending", "awaiting approval");
         Ok(i18n::tr(
             Msg::ProposePlanRecorded,
             &[("n", &plan.len().to_string()), ("plan", &plan)],

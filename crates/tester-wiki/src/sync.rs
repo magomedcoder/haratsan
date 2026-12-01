@@ -1,8 +1,8 @@
+use crate::cache;
 use crate::html_crawl;
 use crate::markdown;
 use crate::mediawiki::{self, IngestStats};
 use crate::types::{WikiIndex, WikiKind, WikiSource};
-use crate::cache;
 use anyhow::{Result, bail};
 use std::path::{Path, PathBuf};
 use tester_core::i18n::{self, Msg};
@@ -52,8 +52,7 @@ pub fn sync_ex(project_root: &Path, opts: SyncOpts) -> Result<SyncResult> {
         (source, index, IngestStats::default())
     } else if let Some(url) = opts.url {
         if let Some(api) = mediawiki::probe_api(&url)? {
-            let (index, stats) =
-                mediawiki::ingest_mediawiki(project_root, &api, &url, max_pages)?;
+            let (index, stats) = mediawiki::ingest_mediawiki(project_root, &api, &url, max_pages)?;
             let source = WikiSource {
                 kind: WikiKind::Mediawiki,
                 url: Some(url),

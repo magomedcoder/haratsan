@@ -1,4 +1,4 @@
-use crate::{OpenaiCompatClient, Llm};
+use crate::{Llm, OpenaiCompatClient};
 use std::io::{Read, Write};
 use std::net::TcpListener;
 use std::thread;

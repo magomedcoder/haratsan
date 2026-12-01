@@ -15,7 +15,6 @@ pub struct SketchMatch {
 }
 
 impl EllipsoidSketch {
-
     pub fn compute(vectors: &[&[f32]]) -> Self {
         if vectors.is_empty() {
             return Self {

@@ -30,10 +30,7 @@ pub fn start() -> Option<Receiver<AskpassRequest>> {
         ("GIT_ASKPASS", exe.clone().into_os_string()),
         ("SSH_ASKPASS", exe.clone().into_os_string()),
         ("SSH_ASKPASS_REQUIRE", OsString::from("force")),
-        (
-            TESTER_ASKPASS,
-            OsString::from(format!("{address} {token}")),
-        ),
+        (TESTER_ASKPASS, OsString::from(format!("{address} {token}"))),
         ("DISPLAY", OsString::from(":0")),
     ];
     if COMMAND_ENV.set(env).is_err() {

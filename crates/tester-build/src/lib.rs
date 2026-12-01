@@ -26,10 +26,7 @@ pub fn detect(root: &Path) -> Result<(String, Vec<String>)> {
         return Ok(("python".into(), vec!["-m".into(), "build".into()]));
     }
     if root.join("CMakeLists.txt").exists() {
-        return Ok((
-            "cmake".into(),
-            vec!["--build".into(), "build".into()],
-        ));
+        return Ok(("cmake".into(), vec!["--build".into(), "build".into()]));
     }
     if root.join("gradlew").exists() {
         return Ok(("./gradlew".into(), vec!["build".into()]));

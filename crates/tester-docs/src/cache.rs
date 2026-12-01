@@ -23,8 +23,7 @@ pub fn docs_dir(project_root: &Path) -> PathBuf {
 pub fn ensure_docs_dir(project_root: &Path) -> Result<PathBuf> {
     let dir = docs_dir(project_root);
     fs::create_dir_all(dir.join("cache")).with_context(|| i18n::io_ctx(Msg::IoCreate, &dir))?;
-    fs::create_dir_all(dir.join("converted"))
-        .with_context(|| i18n::io_ctx(Msg::IoCreate, &dir))?;
+    fs::create_dir_all(dir.join("converted")).with_context(|| i18n::io_ctx(Msg::IoCreate, &dir))?;
     Ok(dir)
 }
 
@@ -63,22 +62,14 @@ pub fn read_cached(project_root: &Path, key: &str) -> Result<Option<(CacheMeta, 
     Ok(Some((meta, text)))
 }
 
-pub fn write_cached(
-    project_root: &Path,
-    key: &str,
-    meta: &CacheMeta,
-    text: &str,
-) -> Result<()> {
+pub fn write_cached(project_root: &Path, key: &str, meta: &CacheMeta, text: &str) -> Result<()> {
     ensure_docs_dir(project_root)?;
     let dir = docs_dir(project_root).join("cache").join(key);
     fs::create_dir_all(&dir).with_context(|| i18n::io_ctx(Msg::IoCreate, &dir))?;
     let meta_path = dir.join("meta.json");
     let text_path = dir.join("text.txt");
-    fs::write(
-        &meta_path,
-        serde_json::to_string_pretty(meta)?,
-    )
-    .with_context(|| i18n::io_ctx(Msg::IoWrite, &meta_path))?;
+    fs::write(&meta_path, serde_json::to_string_pretty(meta)?)
+        .with_context(|| i18n::io_ctx(Msg::IoWrite, &meta_path))?;
     fs::write(&text_path, text).with_context(|| i18n::io_ctx(Msg::IoWrite, &text_path))?;
     Ok(())
 }

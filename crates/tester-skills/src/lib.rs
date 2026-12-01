@@ -84,10 +84,7 @@ fn skill_meta_from_path(path: &Path, fallback_name: &str) -> SkillMeta {
 }
 
 pub fn list_skills(root: &Path) -> Vec<String> {
-    list_skills_meta(root)
-        .into_iter()
-        .map(|m| m.name)
-        .collect()
+    list_skills_meta(root).into_iter().map(|m| m.name).collect()
 }
 
 pub fn list_skills_meta(root: &Path) -> Vec<SkillMeta> {
@@ -125,8 +122,7 @@ pub fn list_skills_meta(root: &Path) -> Vec<SkillMeta> {
 }
 
 pub fn load_skill(root: &Path, name: &str) -> Result<String> {
-    let path = find_skill(root, name)
-        .ok_or_else(|| anyhow::anyhow!("skill not found: {name}"))?;
+    let path = find_skill(root, name).ok_or_else(|| anyhow::anyhow!("skill not found: {name}"))?;
     Ok(fs::read_to_string(&path)?)
 }
 

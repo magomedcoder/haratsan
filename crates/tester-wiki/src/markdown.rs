@@ -35,8 +35,7 @@ pub fn ingest_markdown(project_root: &Path, docs_root: &Path) -> Result<WikiInde
         if ext != "md" && ext != "mdx" {
             continue;
         }
-        let text = fs::read_to_string(path)
-            .with_context(|| format!("read {}", path.display()))?;
+        let text = fs::read_to_string(path).with_context(|| format!("read {}", path.display()))?;
         let (fm_title, fm_version, body) = split_frontmatter(&text);
         let rel = path.strip_prefix(docs_root).unwrap_or(path);
         let title = fm_title.unwrap_or_else(|| {
@@ -44,9 +43,7 @@ pub fn ingest_markdown(project_root: &Path, docs_root: &Path) -> Result<WikiInde
                 .map(|s| s.to_string_lossy().into_owned())
                 .unwrap_or_else(|| rel.display().to_string())
         });
-        let version = version_or_default(
-            fm_version.or_else(|| infer_version_from_path(rel)),
-        );
+        let version = version_or_default(fm_version.or_else(|| infer_version_from_path(rel)));
         let id = format!("md:{}", rel.display()).replace('\\', "/");
         let mut links = Vec::new();
         for cap in link_re.captures_iter(&body) {

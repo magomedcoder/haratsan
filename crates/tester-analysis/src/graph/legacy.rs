@@ -197,7 +197,11 @@ fn collect_import_edges(root: &Path, graph: &mut CodeGraph) -> Result<()> {
     Ok(())
 }
 
-pub(crate) fn ensure_graph_heuristic(root: &Path, symbols: &[Symbol], enabled: bool) -> Result<CodeGraph> {
+pub(crate) fn ensure_graph_heuristic(
+    root: &Path,
+    symbols: &[Symbol],
+    enabled: bool,
+) -> Result<CodeGraph> {
     if !enabled {
         return Ok(CodeGraph::default());
     }

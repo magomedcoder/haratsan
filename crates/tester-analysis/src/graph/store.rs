@@ -48,7 +48,6 @@ impl GraphStore {
 
     pub fn add_node(&mut self, node: ExtractedNode) -> NodeIndex {
         if let Some(&index) = self.node_map.get(&node.id) {
-
             self.graph[index] = GraphNode {
                 id: node.id,
                 label: node.label,
@@ -72,7 +71,6 @@ impl GraphStore {
     }
 
     pub fn add_edge(&mut self, edge: ExtractedEdge) {
-
         if !self.node_map.contains_key(&edge.source) {
             return;
         }
@@ -90,7 +88,6 @@ impl GraphStore {
             .or_else(|| self.resolve_external_target(&edge.target));
 
         if let (Some(s), Some(t)) = (src, tgt) {
-
             let already_exists = self
                 .graph
                 .edges_directed(s, petgraph::Direction::Outgoing)
@@ -124,7 +121,6 @@ impl GraphStore {
     }
 
     pub fn remove_nodes_for_file(&mut self, file_path: &str) {
-
         let to_remove: Vec<NodeIndex> = self
             .graph
             .node_indices()
@@ -744,7 +740,6 @@ pub struct LookupResult {
 }
 
 impl LookupResult {
-
     pub fn format(&self) -> String {
         let mut out = format!(
             "[Graph Lookup: \"{}\"]\n{} ({}, {})\n",
@@ -884,12 +879,6 @@ mod tests {
         assert!(!reverse.path_hops[0].forward);
     }
 
-
-
-
-
-
-
     fn make_extracted_node(id: &str, label: &str, source_file: &str) -> ExtractedNode {
         ExtractedNode {
             id: id.to_string(),
@@ -902,7 +891,6 @@ mod tests {
 
     #[test]
     fn add_edge_resolves_an_external_target_to_the_real_cross_file_node() {
-
         let mut store = GraphStore::new();
         store.add_node(make_extracted_node("b::caller", "caller", "b.rs"));
         store.add_node(make_extracted_node("a::changed", "changed", "a.rs"));
@@ -922,7 +910,6 @@ mod tests {
 
     #[test]
     fn add_edge_leaves_an_ambiguous_external_target_unresolved() {
-
         let mut store = GraphStore::new();
         store.add_node(make_extracted_node("b::caller", "caller", "b.rs"));
         store.add_node(make_extracted_node("a::changed", "changed", "a.rs"));

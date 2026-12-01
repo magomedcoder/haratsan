@@ -155,16 +155,10 @@ fn check_llm(config: &Config) -> (String, bool, String) {
             } else {
                 match models.as_slice() {
                     [] => (false, i18n::t(Msg::DoctorNone).into()),
-                    [one] => (
-                        true,
-                        i18n::tr(Msg::DoctorAuto, &[("model", one)]),
-                    ),
+                    [one] => (true, i18n::tr(Msg::DoctorAuto, &[("model", one)])),
                     _ => (
                         false,
-                        i18n::tr(
-                            Msg::DoctorAvailable,
-                            &[("n", &models.len().to_string())],
-                        ),
+                        i18n::tr(Msg::DoctorAvailable, &[("n", &models.len().to_string())]),
                     ),
                 }
             };

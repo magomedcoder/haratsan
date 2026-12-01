@@ -8,12 +8,15 @@ pub(crate) fn cmd_doctor(path: &PathBuf, format: OutputFormat) -> Result<ExitCod
     let report = tester_pipeline::doctor::run_doctor(path)?;
     match format {
         OutputFormat::Json => {
-            let mut v: serde_json::Value =
-                serde_json::from_str(&report.render_json()).unwrap_or_else(|_| serde_json::json!({}));
+            let mut v: serde_json::Value = serde_json::from_str(&report.render_json())
+                .unwrap_or_else(|_| serde_json::json!({}));
             if let Some(obj) = v.as_object_mut() {
                 obj.insert("build".into(), crate::build_info::json());
             }
-            println!("{}", serde_json::to_string_pretty(&v).unwrap_or_else(|_| "{}".into()));
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&v).unwrap_or_else(|_| "{}".into())
+            );
         }
         OutputFormat::Text => {
             print!("{}", report.render_text());

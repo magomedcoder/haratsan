@@ -39,10 +39,7 @@ fn resolve_path(project_root: &Path, path: &Path) -> Result<PathBuf> {
     if path_escapes_root(project_root, &abs) {
         anyhow::bail!(
             "{}",
-            i18n::tr(
-                Msg::ErrPathEscapes,
-                &[("path", &abs.display().to_string())]
-            )
+            i18n::tr(Msg::ErrPathEscapes, &[("path", &abs.display().to_string())])
         );
     }
     if !abs.is_file() {
@@ -136,8 +133,12 @@ mod tests {
         let home = tempfile::tempdir().unwrap();
         let f = home.path().join("notes.md");
         std::fs::write(&f, "# Hello\nworld\n").unwrap();
-        let r = show_document(home.path(), Path::new("notes.md"), &DocumentsConfig::default())
-            .unwrap();
+        let r = show_document(
+            home.path(),
+            Path::new("notes.md"),
+            &DocumentsConfig::default(),
+        )
+        .unwrap();
         assert!(r.text.contains("Hello"));
         assert_eq!(r.kind, DocKind::Text);
         assert!(!r.cache_hit);

@@ -22,7 +22,6 @@ enum Fingerprint {
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 struct FileEntry {
-
     path: String,
 
     #[serde(default)]
@@ -147,7 +146,6 @@ impl Checkpoints {
             state.finish();
         }
     }
-
 
     pub fn record_rels(&self, rels: &[String]) {
         let Ok(mut state) = self.inner.lock() else {
@@ -536,12 +534,7 @@ fn fingerprint(path: &Path) -> Fingerprint {
 }
 
 fn first_line(s: &str) -> String {
-    s.lines()
-        .next()
-        .unwrap_or("")
-        .chars()
-        .take(120)
-        .collect()
+    s.lines().next().unwrap_or("").chars().take(120).collect()
 }
 
 fn unix_now() -> u64 {

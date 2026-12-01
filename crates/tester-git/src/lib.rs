@@ -20,9 +20,7 @@ pub fn git_ok(root: &Path, args: &[&str]) -> bool {
     let mut cmd = Command::new("git");
     cmd.args(args).current_dir(root);
     apply(&mut cmd);
-    cmd.output()
-        .map(|o| o.status.success())
-        .unwrap_or(false)
+    cmd.output().map(|o| o.status.success()).unwrap_or(false)
 }
 
 pub fn in_git_repo(root: &Path) -> bool {
@@ -33,9 +31,7 @@ pub fn git_dir(root: &Path) -> Result<PathBuf> {
     if !in_git_repo(root) {
         bail!("not inside a Git repository");
     }
-    let out = git(root, &["rev-parse", "--git-dir"])?
-        .trim()
-        .to_string();
+    let out = git(root, &["rev-parse", "--git-dir"])?.trim().to_string();
     let p = Path::new(&out);
     Ok(if p.is_absolute() {
         p.to_path_buf()
@@ -128,8 +124,9 @@ pub fn operation_in_progress(git_dir: &Path, op: AbortOp) -> bool {
 }
 
 pub fn abort(root: &Path, op: &str) -> Result<String> {
-    let operation = parse_abort_op(op)
-        .ok_or_else(|| anyhow::anyhow!("unknown abort operation: {op} (use rebase|merge|cherry-pick|revert)"))?;
+    let operation = parse_abort_op(op).ok_or_else(|| {
+        anyhow::anyhow!("unknown abort operation: {op} (use rebase|merge|cherry-pick|revert)")
+    })?;
     let git_dir = git_dir(root)?;
     if !operation_in_progress(&git_dir, operation) {
         bail!("No {} is in progress", operation.git_verb());
@@ -238,11 +235,7 @@ pub fn squash(root: &Path, message: &str) -> Result<String> {
     }
     let count_s = git(
         root,
-        &[
-            "rev-list",
-            "--count",
-            &format!("{merge_base}..HEAD"),
-        ],
+        &["rev-list", "--count", &format!("{merge_base}..HEAD")],
     )?
     .trim()
     .to_string();

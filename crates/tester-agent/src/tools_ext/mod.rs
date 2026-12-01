@@ -7,8 +7,8 @@ pub(crate) mod skills;
 mod ssh;
 mod web;
 
-use crate::tools::{Tool, ToolKind};
 use crate::AgentContext;
+use crate::tools::{Tool, ToolKind};
 use serde_json::Value;
 use std::sync::Arc;
 
@@ -160,10 +160,7 @@ mod analysis_extra {
             let max = args.get("max").and_then(|v| v.as_u64()).unwrap_or(50) as usize;
             let start = ctx.profile.root.join(&rel);
             let out = tester_analysis::find_duplicate_files(&start, max);
-            let groups = out
-                .lines()
-                .filter(|l| l.starts_with("duplicates"))
-                .count();
+            let groups = out.lines().filter(|l| l.starts_with("duplicates")).count();
             ctx.audit
                 .record("find_duplicates", &rel, &format!("{groups} groups"));
             Ok(out)

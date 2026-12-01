@@ -6,8 +6,8 @@ use crate::wikitext::{extract_content_root, html_to_text, wikitext_to_text};
 use anyhow::{Context, Result, bail};
 use regex::Regex;
 use serde_json::Value;
-use std::collections::{BinaryHeap, HashSet};
 use std::cmp::Ordering;
+use std::collections::{BinaryHeap, HashSet};
 use std::path::Path;
 use std::time::Duration;
 use tester_core::i18n::{self, Msg};
@@ -127,17 +127,18 @@ fn collect_titles(
     let mut seen = HashSet::new();
     let mut heap = BinaryHeap::new();
 
-    let push = |heap: &mut BinaryHeap<QueueItem>, seen: &mut HashSet<String>, title: String, pri: u8| {
-        let key = title.replace('_', " ");
-        if key.is_empty() || seen.contains(&key) {
-            return;
-        }
-        seen.insert(key.clone());
-        heap.push(QueueItem {
-            priority: pri,
-            title: key,
-        });
-    };
+    let push =
+        |heap: &mut BinaryHeap<QueueItem>, seen: &mut HashSet<String>, title: String, pri: u8| {
+            let key = title.replace('_', " ");
+            if key.is_empty() || seen.contains(&key) {
+                return;
+            }
+            seen.insert(key.clone());
+            heap.push(QueueItem {
+                priority: pri,
+                title: key,
+            });
+        };
 
     if let Some(seed) = title_from_url(start_url) {
         push(&mut heap, &mut seen, seed, 0);
@@ -296,9 +297,8 @@ fn list_all_pages_ns(
     let mut titles = Vec::new();
     let mut cont: Option<String> = None;
     loop {
-        let mut url = format!(
-            "{api}?action=query&list=allpages&aplimit=50&apnamespace={ns}&format=json"
-        );
+        let mut url =
+            format!("{api}?action=query&list=allpages&aplimit=50&apnamespace={ns}&format=json");
         if let Some(c) = &cont {
             url.push_str(&format!("&apcontinue={}", urlencode(c)));
         }

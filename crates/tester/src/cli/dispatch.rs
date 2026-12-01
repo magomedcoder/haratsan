@@ -24,7 +24,6 @@ pub fn run() -> StdExitCode {
     }
     let cli = parse_cli();
     if let Some(path) = &cli.config {
-
         unsafe { std::env::set_var("TESTER_CONFIG", path.as_os_str()) };
     }
     tester_core::i18n::init_from_env(cli.locale.as_deref());
@@ -134,7 +133,8 @@ fn run_cli(cli: Cli) -> Result<ExitCode> {
             file,
             dry_run,
         } => {
-            let ctx = crate::cli::helpers::build_agent_ctx_mode(&path, dry_run, false, model, mode)?;
+            let ctx =
+                crate::cli::helpers::build_agent_ctx_mode(&path, dry_run, false, model, mode)?;
             let wf = tester_workflows::resolve_workflow(&file);
             let root = ctx.profile.root.clone();
             let result = tester_workflows::run_workflow(&root, &wf, dry_run, |prompt| {

@@ -145,8 +145,8 @@ pub fn available_space(_path: &Path) -> Option<u64> {
 }
 
 pub(crate) fn format_section(os: &OsInfo) -> String {
-    use crate::i18n::{self, Msg};
     use super::field_line;
+    use crate::i18n::{self, Msg};
 
     let mut out = format!("{}\n", i18n::t(Msg::SysSectionOs));
     field_line(&mut out, Msg::SysLabelName, &os.name);

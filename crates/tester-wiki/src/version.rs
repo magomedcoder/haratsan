@@ -31,7 +31,8 @@ pub fn infer_version_from_url(url: &str) -> Option<String> {
 }
 
 pub fn version_or_default(v: Option<String>) -> String {
-    v.filter(|s| !s.is_empty()).unwrap_or_else(|| "default".into())
+    v.filter(|s| !s.is_empty())
+        .unwrap_or_else(|| "default".into())
 }
 
 fn version_re() -> &'static Regex {
@@ -52,7 +53,10 @@ fn looks_like_version(s: &str) -> bool {
 }
 
 fn normalize_version(s: &str) -> String {
-    s.trim().trim_start_matches('v').trim_start_matches('V').to_string()
+    s.trim()
+        .trim_start_matches('v')
+        .trim_start_matches('V')
+        .to_string()
 }
 
 #[cfg(test)]

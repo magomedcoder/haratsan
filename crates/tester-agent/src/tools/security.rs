@@ -107,9 +107,7 @@ impl Tool for SecurityPatch {
         let report = scan_with_config(&ctx.profile, &cfg, Some(cfg.deep))?;
         let f = report
             .find(&id)
-            .ok_or_else(|| {
-                anyhow::anyhow!("{}", i18n::tr(Msg::FindingNotFound, &[("id", &id)]))
-            })?
+            .ok_or_else(|| anyhow::anyhow!("{}", i18n::tr(Msg::FindingNotFound, &[("id", &id)])))?
             .clone();
         let use_llm = arg_bool(args, "use_llm", false);
         let draft = draft_patch(

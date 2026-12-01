@@ -9,9 +9,9 @@ use tester_core::config::{Config, LlmConfig};
 use tester_core::i18n::{self, Msg};
 use tester_core::model::{ProjectProfile, RunReport, TestKind};
 use tester_lang::discover::discover;
-use tester_providers::{Llm, create_client_with_model, ensure_llm_config};
 use tester_pipeline::plan::PlanOptions;
 use tester_pipeline::report::{render_json, render_markdown};
+use tester_providers::{Llm, create_client_with_model, ensure_llm_config};
 use tracing::level_filters::LevelFilter;
 use tracing_subscriber::EnvFilter;
 

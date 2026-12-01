@@ -6,10 +6,27 @@ pub fn resolve_nl(input: &str) -> Option<String> {
     let lower = s.to_ascii_lowercase();
 
     static PHRASES: &[(&[&str], &str)] = &[
-        (&["покажи статус", "show status", "git status", "статус репозитория"], "status"),
-        (&["undo last", "отмени последнее", "откати последний ход"], "undo"),
-        (&["review changes", "ревью изменений", "проверь изменения"], "review"),
-        (&["show permissions", "покажи разрешения"], "permissions show"),
+        (
+            &[
+                "покажи статус",
+                "show status",
+                "git status",
+                "статус репозитория",
+            ],
+            "status",
+        ),
+        (
+            &["undo last", "отмени последнее", "откати последний ход"],
+            "undo",
+        ),
+        (
+            &["review changes", "ревью изменений", "проверь изменения"],
+            "review",
+        ),
+        (
+            &["show permissions", "покажи разрешения"],
+            "permissions show",
+        ),
         (&["compact context", "сожми контекст"], "compact"),
         (&["clear session", "очисти сессию"], "clear"),
         (&["list tools", "список инструментов"], "tools"),
@@ -25,7 +42,7 @@ pub fn resolve_nl(input: &str) -> Option<String> {
         }
     }
 
-  match lower.as_str() {
+    match lower.as_str() {
         "сделай коммит" | "make commit" | "git commit" => None,
         "коммит" | "commit" => Some("commit".into()),
         "пуш" | "push" => Some("push".into()),

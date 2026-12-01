@@ -1,12 +1,12 @@
-use crate::tools::{Tool, ToolKind, arg_str, arg_str_opt, truncate};
 use crate::AgentContext;
+use crate::tools::{Tool, ToolKind, arg_str, arg_str_opt, truncate};
 use anyhow::{Result, bail};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::fs;
 use std::path::Path;
 use tester_agents::{continue_agent_llm, list_agents_report, list_custom_agents, run_agent_llm};
 use tester_knowledge::{execute_knowledge_action, write_memory};
-use tester_skills::{list_skills_meta, load_skill_with_arguments, list_skills};
+use tester_skills::{list_skills, list_skills_meta, load_skill_with_arguments};
 
 pub fn list_skills_for_slash(root: &Path) -> Vec<String> {
     list_skills(root)
@@ -171,12 +171,7 @@ impl Tool for ContinueAgent {
     fn execute(&self, ctx: &AgentContext, args: &Value) -> Result<String> {
         let task_id = arg_str(args, "task")?;
         let message = arg_str(args, "message")?;
-        let record = continue_agent_llm(
-            &ctx.profile.root,
-            ctx.llm.as_ref(),
-            &task_id,
-            &message,
-        )?;
+        let record = continue_agent_llm(&ctx.profile.root, ctx.llm.as_ref(), &task_id, &message)?;
         ctx.audit.record("continue_agent", &task_id, "ok");
         Ok(truncate(&record.result, 16_000))
     }
@@ -238,7 +233,8 @@ impl Tool for ListSkills {
     }
     fn execute(&self, ctx: &AgentContext, _args: &Value) -> Result<String> {
         let meta = list_skills_meta(&ctx.profile.root);
-        ctx.audit.record("list_skills", "list", &format!("{}", meta.len()));
+        ctx.audit
+            .record("list_skills", "list", &format!("{}", meta.len()));
         Ok(if meta.is_empty() {
             "(no skills)".into()
         } else {

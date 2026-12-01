@@ -27,7 +27,9 @@ pub fn ssh_allowed(
     let mode = ssh.mode.to_ascii_lowercase();
     match mode.as_str() {
         "off" | "disabled" | "0" | "false" => {
-            bail!("refused: SSH is disabled (set ssh.mode to ask or allow in ~/.tester/tester.toml)")
+            bail!(
+                "refused: SSH is disabled (set ssh.mode to ask or allow in ~/.tester/tester.toml)"
+            )
         }
         "allow" | "on" | "true" | "yes" => Ok(()),
         _ => {
@@ -266,7 +268,10 @@ pub fn sftp_transfer(req: &SftpTransferRequest<'_>) -> Result<String> {
     } else {
         "sftp_download"
     };
-    let preview = format!("sftp {verb} {} {target}:{}", req.local_path, req.remote_path);
+    let preview = format!(
+        "sftp {verb} {} {target}:{}",
+        req.local_path, req.remote_path
+    );
     ssh_allowed(req.ssh, tool, &preview, req.permit)?;
     if req.dry_run {
         return Ok(format!("dry-run: {preview}"));

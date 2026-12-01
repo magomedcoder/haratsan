@@ -1,10 +1,10 @@
-use tester_agent::{
-    handle_mcp_slash, list_agents_for_slash, list_skills_for_slash, AgentContext, AgentOutcome,
-    RestoreError,
-};
 use anyhow::{Result, bail};
 use std::fs;
 use std::path::Path;
+use tester_agent::{
+    AgentContext, AgentOutcome, RestoreError, handle_mcp_slash, list_agents_for_slash,
+    list_skills_for_slash,
+};
 use tester_core::config::tester_home;
 use tester_core::i18n::{self, Msg};
 
@@ -52,10 +52,7 @@ pub fn handle(ctx: &mut AgentContext, cmd: &str) -> Result<Option<String>> {
                         )],
                     )))
                 }
-                Some(other) => Ok(Some(i18n::tr(
-                    Msg::PlanModeUnknownArg,
-                    &[("arg", other)],
-                ))),
+                Some(other) => Ok(Some(i18n::tr(Msg::PlanModeUnknownArg, &[("arg", other)]))),
             }
         }
         "pending" => {
@@ -85,9 +82,15 @@ pub fn handle(ctx: &mut AgentContext, cmd: &str) -> Result<Option<String>> {
                         .ok_or_else(|| anyhow::anyhow!("{}", i18n::t(Msg::UsagePendingDelete)))?
                         .parse()?;
                     if ctx.pending.delete(n) {
-                        Ok(Some(i18n::tr(Msg::PendingDeleted, &[("n", &n.to_string())])))
+                        Ok(Some(i18n::tr(
+                            Msg::PendingDeleted,
+                            &[("n", &n.to_string())],
+                        )))
                     } else {
-                        Ok(Some(i18n::tr(Msg::PendingNotFound, &[("n", &n.to_string())])))
+                        Ok(Some(i18n::tr(
+                            Msg::PendingNotFound,
+                            &[("n", &n.to_string())],
+                        )))
                     }
                 }
                 "clear" => {
@@ -113,15 +116,16 @@ pub fn handle(ctx: &mut AgentContext, cmd: &str) -> Result<Option<String>> {
             let args = serde_json::json!({"extra_args": parts.collect::<Vec<_>>().join(" ")});
             let out = tester_agent::tools::default_registry(ctx)
                 .get("build_project")
-                .ok_or_else(|| anyhow::anyhow!("{}", i18n::tr(Msg::ToolMissing, &[("name", "build_project")])))?
+                .ok_or_else(|| {
+                    anyhow::anyhow!(
+                        "{}",
+                        i18n::tr(Msg::ToolMissing, &[("name", "build_project")])
+                    )
+                })?
                 .execute(ctx, &args)?;
             Ok(Some(i18n::tr(
                 Msg::BuildDetected,
-                &[
-                    ("bin", &bin),
-                    ("argv", &argv.join(" ")),
-                    ("out", &out),
-                ],
+                &[("bin", &bin), ("argv", &argv.join(" ")), ("out", &out)],
             )))
         }
         "shell" => {
@@ -132,7 +136,12 @@ pub fn handle(ctx: &mut AgentContext, cmd: &str) -> Result<Option<String>> {
             let args = serde_json::json!({"command": command});
             let out = tester_agent::tools::default_registry(ctx)
                 .get("run_shell_command")
-                .ok_or_else(|| anyhow::anyhow!("{}", i18n::tr(Msg::ToolMissing, &[("name", "run_shell_command")])))?
+                .ok_or_else(|| {
+                    anyhow::anyhow!(
+                        "{}",
+                        i18n::tr(Msg::ToolMissing, &[("name", "run_shell_command")])
+                    )
+                })?
                 .execute(ctx, &args)?;
             Ok(Some(out))
         }
@@ -156,7 +165,9 @@ pub fn handle(ctx: &mut AgentContext, cmd: &str) -> Result<Option<String>> {
             let args = serde_json::json!({"query": q});
             let out = tester_agent::tools::default_registry(ctx)
                 .get("web_search")
-                .ok_or_else(|| anyhow::anyhow!("{}", i18n::tr(Msg::ToolMissing, &[("name", "web_search")])))?
+                .ok_or_else(|| {
+                    anyhow::anyhow!("{}", i18n::tr(Msg::ToolMissing, &[("name", "web_search")]))
+                })?
                 .execute(ctx, &args)?;
             Ok(Some(out))
         }
@@ -168,7 +179,9 @@ pub fn handle(ctx: &mut AgentContext, cmd: &str) -> Result<Option<String>> {
             let args = serde_json::json!({"url": url});
             let out = tester_agent::tools::default_registry(ctx)
                 .get("browse")
-                .ok_or_else(|| anyhow::anyhow!("{}", i18n::tr(Msg::ToolMissing, &[("name", "browse")])))?
+                .ok_or_else(|| {
+                    anyhow::anyhow!("{}", i18n::tr(Msg::ToolMissing, &[("name", "browse")]))
+                })?
                 .execute(ctx, &args)?;
             Ok(Some(out))
         }
@@ -180,7 +193,9 @@ pub fn handle(ctx: &mut AgentContext, cmd: &str) -> Result<Option<String>> {
             let args = serde_json::json!({"message": message});
             let out = tester_agent::tools::default_registry(ctx)
                 .get("git_commit")
-                .ok_or_else(|| anyhow::anyhow!("{}", i18n::tr(Msg::ToolMissing, &[("name", "git_commit")])))?
+                .ok_or_else(|| {
+                    anyhow::anyhow!("{}", i18n::tr(Msg::ToolMissing, &[("name", "git_commit")]))
+                })?
                 .execute(ctx, &args)?;
             Ok(Some(out))
         }
@@ -188,7 +203,9 @@ pub fn handle(ctx: &mut AgentContext, cmd: &str) -> Result<Option<String>> {
             let args = serde_json::json!({});
             let out = tester_agent::tools::default_registry(ctx)
                 .get("git_push")
-                .ok_or_else(|| anyhow::anyhow!("{}", i18n::tr(Msg::ToolMissing, &[("name", "git_push")])))?
+                .ok_or_else(|| {
+                    anyhow::anyhow!("{}", i18n::tr(Msg::ToolMissing, &[("name", "git_push")]))
+                })?
                 .execute(ctx, &args)?;
             Ok(Some(out))
         }
@@ -196,21 +213,27 @@ pub fn handle(ctx: &mut AgentContext, cmd: &str) -> Result<Option<String>> {
             let args = serde_json::json!({});
             let out = tester_agent::tools::default_registry(ctx)
                 .get("git_pull")
-                .ok_or_else(|| anyhow::anyhow!("{}", i18n::tr(Msg::ToolMissing, &[("name", "git_pull")])))?
+                .ok_or_else(|| {
+                    anyhow::anyhow!("{}", i18n::tr(Msg::ToolMissing, &[("name", "git_pull")]))
+                })?
                 .execute(ctx, &args)?;
             Ok(Some(out))
         }
         "status" => {
             let out = tester_agent::tools::default_registry(ctx)
                 .get("git_status")
-                .ok_or_else(|| anyhow::anyhow!("{}", i18n::tr(Msg::ToolMissing, &[("name", "git_status")])))?
+                .ok_or_else(|| {
+                    anyhow::anyhow!("{}", i18n::tr(Msg::ToolMissing, &[("name", "git_status")]))
+                })?
                 .execute(ctx, &serde_json::json!({}))?;
             Ok(Some(out))
         }
         "log" => {
             let out = tester_agent::tools::default_registry(ctx)
                 .get("git_log")
-                .ok_or_else(|| anyhow::anyhow!("{}", i18n::tr(Msg::ToolMissing, &[("name", "git_log")])))?
+                .ok_or_else(|| {
+                    anyhow::anyhow!("{}", i18n::tr(Msg::ToolMissing, &[("name", "git_log")]))
+                })?
                 .execute(ctx, &serde_json::json!({}))?;
             Ok(Some(out))
         }
@@ -224,7 +247,11 @@ pub fn handle(ctx: &mut AgentContext, cmd: &str) -> Result<Option<String>> {
             if branch.is_empty() {
                 return Ok(Some(i18n::t(Msg::UsageMerge).into()));
             }
-            Ok(Some(exec_tool(ctx, "git_merge", serde_json::json!({"branch": branch}))?))
+            Ok(Some(exec_tool(
+                ctx,
+                "git_merge",
+                serde_json::json!({"branch": branch}),
+            )?))
         }
         "rebase" => {
             let target = parts.next();
@@ -322,7 +349,11 @@ pub fn handle(ctx: &mut AgentContext, cmd: &str) -> Result<Option<String>> {
             if paths.is_empty() {
                 return Ok(Some(i18n::t(Msg::UsageAdd).into()));
             }
-            Ok(Some(exec_tool(ctx, "git_add", serde_json::json!({"paths": paths}))?))
+            Ok(Some(exec_tool(
+                ctx,
+                "git_add",
+                serde_json::json!({"paths": paths}),
+            )?))
         }
         "branch" => {
             let first = parts.next().unwrap_or("");
@@ -347,7 +378,10 @@ pub fn handle(ctx: &mut AgentContext, cmd: &str) -> Result<Option<String>> {
             } else {
                 serde_json::json!({})
             };
-            if tester_agent::tools::default_registry(ctx).get("git_diff").is_some() {
+            if tester_agent::tools::default_registry(ctx)
+                .get("git_diff")
+                .is_some()
+            {
                 Ok(Some(exec_tool(ctx, "git_diff", args)?))
             } else {
                 Ok(Some(i18n::t(Msg::GitDiffUnavailable).into()))
@@ -434,7 +468,9 @@ pub fn handle(ctx: &mut AgentContext, cmd: &str) -> Result<Option<String>> {
             let args = serde_json::json!({"auto": false});
             let out = tester_agent::tools::default_registry(ctx)
                 .get("review_diff")
-                .ok_or_else(|| anyhow::anyhow!("{}", i18n::tr(Msg::ToolMissing, &[("name", "review_diff")])))?
+                .ok_or_else(|| {
+                    anyhow::anyhow!("{}", i18n::tr(Msg::ToolMissing, &[("name", "review_diff")]))
+                })?
                 .execute(ctx, &args)?;
             Ok(Some(out))
         }
@@ -442,7 +478,9 @@ pub fn handle(ctx: &mut AgentContext, cmd: &str) -> Result<Option<String>> {
             let args = serde_json::json!({"auto": true});
             let out = tester_agent::tools::default_registry(ctx)
                 .get("review_diff")
-                .ok_or_else(|| anyhow::anyhow!("{}", i18n::tr(Msg::ToolMissing, &[("name", "review_diff")])))?
+                .ok_or_else(|| {
+                    anyhow::anyhow!("{}", i18n::tr(Msg::ToolMissing, &[("name", "review_diff")]))
+                })?
                 .execute(ctx, &args)?;
             Ok(Some(out))
         }
@@ -451,7 +489,12 @@ pub fn handle(ctx: &mut AgentContext, cmd: &str) -> Result<Option<String>> {
             let args = serde_json::json!({"tests_only": tests_only});
             let out = tester_agent::tools::default_registry(ctx)
                 .get("create_patch")
-                .ok_or_else(|| anyhow::anyhow!("{}", i18n::tr(Msg::ToolMissing, &[("name", "create_patch")])))?
+                .ok_or_else(|| {
+                    anyhow::anyhow!(
+                        "{}",
+                        i18n::tr(Msg::ToolMissing, &[("name", "create_patch")])
+                    )
+                })?
                 .execute(ctx, &args)?;
             Ok(Some(out))
         }
@@ -468,7 +511,9 @@ pub fn handle(ctx: &mut AgentContext, cmd: &str) -> Result<Option<String>> {
             let args = serde_json::json!({"action": action, "query": parts.next().unwrap_or("")});
             let out = tester_agent::tools::default_registry(ctx)
                 .get("knowledge")
-                .ok_or_else(|| anyhow::anyhow!("{}", i18n::tr(Msg::ToolMissing, &[("name", "knowledge")])))?
+                .ok_or_else(|| {
+                    anyhow::anyhow!("{}", i18n::tr(Msg::ToolMissing, &[("name", "knowledge")]))
+                })?
                 .execute(ctx, &args)?;
             Ok(Some(out))
         }
@@ -505,7 +550,9 @@ pub fn handle(ctx: &mut AgentContext, cmd: &str) -> Result<Option<String>> {
             let args = serde_json::json!({"agent": "explore", "task": prompt});
             let out = tester_agent::tools::default_registry(ctx)
                 .get("run_agent")
-                .ok_or_else(|| anyhow::anyhow!("{}", i18n::tr(Msg::ToolMissing, &[("name", "run_agent")])))?
+                .ok_or_else(|| {
+                    anyhow::anyhow!("{}", i18n::tr(Msg::ToolMissing, &[("name", "run_agent")]))
+                })?
                 .execute(ctx, &args)?;
             Ok(Some(out))
         }
@@ -517,14 +564,24 @@ pub fn handle(ctx: &mut AgentContext, cmd: &str) -> Result<Option<String>> {
             let args = serde_json::json!({"name": name});
             let out = tester_agent::tools::default_registry(ctx)
                 .get("graph_lookup")
-                .ok_or_else(|| anyhow::anyhow!("{}", i18n::tr(Msg::ToolMissing, &[("name", "graph_lookup")])))?
+                .ok_or_else(|| {
+                    anyhow::anyhow!(
+                        "{}",
+                        i18n::tr(Msg::ToolMissing, &[("name", "graph_lookup")])
+                    )
+                })?
                 .execute(ctx, &args)?;
             Ok(Some(out))
         }
         "duplicates" => {
             let out = tester_agent::tools::default_registry(ctx)
                 .get("find_duplicates")
-                .ok_or_else(|| anyhow::anyhow!("{}", i18n::tr(Msg::ToolMissing, &[("name", "find_duplicates")])))?
+                .ok_or_else(|| {
+                    anyhow::anyhow!(
+                        "{}",
+                        i18n::tr(Msg::ToolMissing, &[("name", "find_duplicates")])
+                    )
+                })?
                 .execute(ctx, &serde_json::json!({}))?;
             Ok(Some(out))
         }
@@ -534,7 +591,6 @@ pub fn handle(ctx: &mut AgentContext, cmd: &str) -> Result<Option<String>> {
             Ok(Some(i18n::t(Msg::ModeDeveloper).into()))
         }
         "committer" => {
-
             ctx.audit.record("role", "committer", "on");
             Ok(Some(i18n::t(Msg::CommitterRole).into()))
         }
@@ -548,20 +604,23 @@ pub fn handle(ctx: &mut AgentContext, cmd: &str) -> Result<Option<String>> {
             let args = serde_json::json!({"command": cmd});
             let out = tester_agent::tools::default_registry(ctx)
                 .get("run_shell_command")
-                .ok_or_else(|| anyhow::anyhow!("{}", i18n::tr(Msg::ToolMissing, &[("name", "run_shell_command")])))?
+                .ok_or_else(|| {
+                    anyhow::anyhow!(
+                        "{}",
+                        i18n::tr(Msg::ToolMissing, &[("name", "run_shell_command")])
+                    )
+                })?
                 .execute(ctx, &args)?;
             Ok(Some(out))
         }
         "statistics" | "stats" => Ok(Some(render_stats(ctx))),
-        "usage" => {
-            Ok(Some(i18n::tr(
-                Msg::UsageSlashAudit,
-                &[
-                    ("audit", &ctx.audit.summary()),
-                    ("n", &ctx.checkpoints.list().len().to_string()),
-                ],
-            )))
-        }
+        "usage" => Ok(Some(i18n::tr(
+            Msg::UsageSlashAudit,
+            &[
+                ("audit", &ctx.audit.summary()),
+                ("n", &ctx.checkpoints.list().len().to_string()),
+            ],
+        ))),
         "schedule" => Ok(Some(schedule_help(ctx))),
         "workflow" | "workflows" => {
             let sub = parts.next().unwrap_or("list");
@@ -600,7 +659,12 @@ pub fn handle(ctx: &mut AgentContext, cmd: &str) -> Result<Option<String>> {
             let args = serde_json::json!({"number": number, "body": body, "kind": "pr"});
             let out = tester_agent::tools::default_registry(ctx)
                 .get("comment_issue")
-                .ok_or_else(|| anyhow::anyhow!("{}", i18n::tr(Msg::ToolMissing, &[("name", "comment_issue")])))?
+                .ok_or_else(|| {
+                    anyhow::anyhow!(
+                        "{}",
+                        i18n::tr(Msg::ToolMissing, &[("name", "comment_issue")])
+                    )
+                })?
                 .execute(ctx, &args)?;
             Ok(Some(out))
         }
@@ -612,7 +676,9 @@ pub fn handle(ctx: &mut AgentContext, cmd: &str) -> Result<Option<String>> {
             let args = serde_json::json!({"number": number, "kind": "pr"});
             let out = tester_agent::tools::default_registry(ctx)
                 .get("close_issue")
-                .ok_or_else(|| anyhow::anyhow!("{}", i18n::tr(Msg::ToolMissing, &[("name", "close_issue")])))?
+                .ok_or_else(|| {
+                    anyhow::anyhow!("{}", i18n::tr(Msg::ToolMissing, &[("name", "close_issue")]))
+                })?
                 .execute(ctx, &args)?;
             Ok(Some(out))
         }
@@ -639,9 +705,9 @@ pub fn handle(ctx: &mut AgentContext, cmd: &str) -> Result<Option<String>> {
                     Ok(Some(create_workspace(name)?))
                 }
                 "delete" => {
-                    let name = parts.next().ok_or_else(|| {
-                        anyhow::anyhow!("{}", i18n::t(Msg::UsageWorkspaceDelete))
-                    })?;
+                    let name = parts
+                        .next()
+                        .ok_or_else(|| anyhow::anyhow!("{}", i18n::t(Msg::UsageWorkspaceDelete)))?;
                     Ok(Some(delete_workspace(name)?))
                 }
                 _ => Ok(Some(i18n::t(Msg::UsageWorkspace).into())),
@@ -705,10 +771,7 @@ fn list_workflows(_ctx: &AgentContext) -> Result<String> {
     }
     names.sort();
     Ok(if names.is_empty() {
-        i18n::tr(
-            Msg::NoWorkflowsIn,
-            &[("dir", &dir.display().to_string())],
-        )
+        i18n::tr(Msg::NoWorkflowsIn, &[("dir", &dir.display().to_string())])
     } else {
         i18n::tr(
             Msg::WorkflowsInDir,

@@ -52,7 +52,6 @@ pub struct ExtractedPdf {
 }
 
 impl ExtractedPdf {
-
     pub fn context_for_query(&self, query: &str) -> Result<String> {
         if let Some(number) = requested_page(query) {
             let Some(page) = self.pages.iter().find(|page| page.number == number) else {
@@ -301,7 +300,6 @@ fn extract_with_window(
             };
             match recognized {
                 Ok(recognized) if !recognized.text.trim().is_empty() => {
-
                     let recognized_text = recognized.text.trim();
                     body_text = recognized.body_text;
                     tables = recognized.tables;

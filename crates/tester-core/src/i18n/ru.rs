@@ -396,9 +396,7 @@ y/N для write/shell; approve/reject плана через /propose_plan
         Msg::ErrNoMutationApplied => "не удалось применить ни одну мутацию",
         Msg::ErrNoFixturesDir => "нет каталога fixtures: {path}",
         Msg::ErrNoAdapterForLang => "нет адаптера для {lang}",
-        Msg::ErrProjectManifestNotFound => {
-            "манифест проекта не найден в {path}"
-        }
+        Msg::ErrProjectManifestNotFound => "манифест проекта не найден в {path}",
         Msg::ErrProjectManifestAmbiguous => {
             "несколько проектов в {path}: {candidates} - укажите путь явно"
         }
@@ -484,9 +482,7 @@ y/N для write/shell; approve/reject плана через /propose_plan
         Msg::WikiSyncEmptySkipped => "wiki sync: пропущено пустых страниц: {n}",
         Msg::WikiSourceLine => "источник: {src}",
         Msg::WikiCacheLine => "кэш: {path}",
-        Msg::NoteWikiHeuristicAnalyze => {
-            "wiki analyze: без LLM - только эвристические сценарии"
-        }
+        Msg::NoteWikiHeuristicAnalyze => "wiki analyze: без LLM - только эвристические сценарии",
         Msg::WarnWikiLlmPartial => "wiki LLM analyze частично: {err}",
         Msg::WikiAnalyzeOk => {
             "wiki analyze ок: versions={versions} scenarios={scenarios} entities={entities} hubs={hubs} toc={toc} edges={edges}"
@@ -500,13 +496,13 @@ y/N для write/shell; approve/reject плана через /propose_plan
         Msg::WikiPlaywrightOk => "  playwright ок: {path}",
         Msg::WikiPlaywrightFail => "  playwright FAIL: {path} ({cmd})",
         Msg::WikiPlaywrightError => "  playwright ошибка: {err}",
-        Msg::WikiDraftPreview => "  draft {path} ({bytes} байт) - передайте --write чтобы сохранить",
+        Msg::WikiDraftPreview => {
+            "  draft {path} ({bytes} байт) - передайте --write чтобы сохранить"
+        }
         Msg::WikiRunDone => {
             "wiki run готово: items={items} written={written} playwright_ok={ok} playwright_fail={fail}"
         }
-        Msg::ErrWikiNoScenarios => {
-            "нет UI-сценариев wiki - сначала `tester wiki analyze`"
-        }
+        Msg::ErrWikiNoScenarios => "нет UI-сценариев wiki - сначала `tester wiki analyze`",
         Msg::ErrWikiRunNoItems => "wiki run: нет UI plan items после analyze",
         Msg::ErrWikiRunNeedsWrite => "--run требует --write",
         Msg::ErrWikiCacheEmpty => "кэш wiki пуст - сначала sync (--url или --path)",
@@ -546,12 +542,12 @@ y/N для write/shell; approve/reject плана через /propose_plan
         Msg::ErrDocsOcr => "OCR не удался для {path}: {err}",
         Msg::ErrDocsConvert => "конвертация не удалась для {path}: {err}",
         Msg::ErrDocsUnsupportedConvert => "нельзя конвертировать {kind} в {to}",
-        Msg::DocsShowOk => "show {path} kind={kind} source={source} engine={engine} cache_hit={hit} chars={chars}",
+        Msg::DocsShowOk => {
+            "show {path} kind={kind} source={source} engine={engine} cache_hit={hit} chars={chars}"
+        }
         Msg::DocsConvertOk => "сконвертировано {path} -> {out} через {engine}",
 
-        Msg::PlanModeOn => {
-            "режим плана ВКЛ (запись заблокирована до одобрения propose_plan)"
-        }
+        Msg::PlanModeOn => "режим плана ВКЛ (запись заблокирована до одобрения propose_plan)",
         Msg::PlanModeOff => "режим плана ВЫКЛ",
         Msg::PlanApproved => "план одобрен; режим плана выключен",
         Msg::PlanRejected => "план отклонён",
@@ -585,9 +581,7 @@ y/N для write/shell; approve/reject плана через /propose_plan
         Msg::GitDiffUnavailable => "(инструмент git_diff недоступен)",
         Msg::CheckpointLine => "  #{id}  {prompt}  ({n} files)\n",
         Msg::UsageRewindTurn => "usage: /rewind <turn-id> [force]",
-        Msg::RewindDone => {
-            "откат к #{id}; ходов: {turns}; записано {written}, удалено {removed}"
-        }
+        Msg::RewindDone => "откат к #{id}; ходов: {turns}; записано {written}, удалено {removed}",
         Msg::NoSkills => "(нет skills)",
         Msg::ParenNone => "(нет)",
         Msg::AgentsSlashList => {
@@ -598,9 +592,7 @@ y/N для write/shell; approve/reject плана через /propose_plan
         Msg::UsageGraph => "usage: /graph <symbol>",
         Msg::InfillHint => "используйте infill с prefix/suffix (или спросите агента)",
         Msg::ModeDeveloper => "режим=coding (developer)",
-        Msg::CommitterRole => {
-            "роль committer: git_status/diff/commit; без force-push main"
-        }
+        Msg::CommitterRole => "роль committer: git_status/diff/commit; без force-push main",
         Msg::StatsReport => {
             "# statistics\nmode={mode}\nplan_mode={plan}\npending={pending}\ncheckpoint_turns={turns}\n{audit}"
         }
@@ -693,7 +685,9 @@ y/N для write/shell; approve/reject плана через /propose_plan
         Msg::SysFeatureI8mm => "I8MM",
         Msg::SysFeatureFp16 => "FP16",
         Msg::SysFeatureBf16 => "BF16",
-        Msg::PermUnknownMode => "неизвестный режим разрешений: {mode} (auto|prompt|readonly|dry-run)",
+        Msg::PermUnknownMode => {
+            "неизвестный режим разрешений: {mode} (auto|prompt|readonly|dry-run)"
+        }
         Msg::PermShowMode => "режим={mode}",
         Msg::PermModeSet => "режим разрешений -> {mode}",
         Msg::PermUsageRevoke => "использование: /permissions revoke TOOL",
@@ -734,7 +728,9 @@ y/N для write/shell; approve/reject плана через /propose_plan
         Msg::McpRemovedMemory => "'{name}' удалён в памяти; сохранить не удалось: {err}",
         Msg::McpNoServer => "нет mcp-сервера '{name}'",
         Msg::McpUnknownSub => "неизвестная подкоманда /mcp: {sub} (list|refresh|add|remove)",
-        Msg::AgentPlanModeDenied => "инструмент '{name}' недоступен в режиме плана: изучите код читающими инструментами, затем вызовите propose_plan",
+        Msg::AgentPlanModeDenied => {
+            "инструмент '{name}' недоступен в режиме плана: изучите код читающими инструментами, затем вызовите propose_plan"
+        }
         Msg::AgentUserDenied => "отклонено пользователем",
         Msg::AgentToolError => "ошибка инструмента: {err}",
         Msg::AgentResultTruncated => "... обрезано",
@@ -753,7 +749,9 @@ y/N для write/shell; approve/reject плана через /propose_plan
         Msg::ToolDryRunRmdir => "dry_run: удаление каталога {rel}",
         Msg::ToolDeletedDir => "удалён каталог {rel}",
         Msg::ToolShellDryRun => "dry-run: {cmd}",
-        Msg::ToolShellSummary => "cmd: {cmd}\nstatus: {status}\nstdout:\n{stdout}\nstderr:\n{stderr}",
+        Msg::ToolShellSummary => {
+            "cmd: {cmd}\nstatus: {status}\nstdout:\n{stdout}\nstderr:\n{stderr}"
+        }
         Msg::ToolDockerOk => "docker ок, версия={ver}",
 
         Msg::DoctorNone => "(нет)",
@@ -781,9 +779,7 @@ y/N для write/shell; approve/reject плана через /propose_plan
         Msg::ProposePlanRecorded => {
             "План записан ({n} символов). Ожидание одобрения: оверлей /propose_plan или /plan_mode approve.\n\n{plan}"
         }
-        Msg::ErrProposePlanPlanMode => {
-            "propose_plan доступен только в режиме плана (/plan_mode)"
-        }
+        Msg::ErrProposePlanPlanMode => "propose_plan доступен только в режиме плана (/plan_mode)",
         Msg::AskpassTitle => " учётные данные ",
         Msg::AskpassHint => "  askpass: Enter - отправить Esc - отмена",
     }

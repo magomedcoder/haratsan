@@ -106,7 +106,8 @@ fn cmd_patch(
     let draft = draft_patch(
         &profile,
         &f,
-        llm.as_ref().map(|l| l.as_ref() as &dyn tester_providers::Llm),
+        llm.as_ref()
+            .map(|l| l.as_ref() as &dyn tester_providers::Llm),
         apply,
     )?;
     println!(

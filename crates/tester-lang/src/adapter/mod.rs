@@ -333,7 +333,12 @@ mod tests {
     fn empty_dir_becomes_blank_workspace() {
         let home = tempfile::tempdir().unwrap();
         let root = find_project_root(home.path()).unwrap();
-        assert_eq!(root, home.path().canonicalize().unwrap_or(home.path().to_path_buf()));
+        assert_eq!(
+            root,
+            home.path()
+                .canonicalize()
+                .unwrap_or(home.path().to_path_buf())
+        );
         let profile = discover(&root).unwrap();
         assert_eq!(profile.language, Language::Blank);
         assert!(profile.supported);

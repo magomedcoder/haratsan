@@ -109,7 +109,11 @@ pub fn call_tool(
     if let Some(err) = v.get("error") {
         bail!("MCP error: {err}");
     }
-    let cap = if max_chars == 0 { RESULT_CAP } else { max_chars };
+    let cap = if max_chars == 0 {
+        RESULT_CAP
+    } else {
+        max_chars
+    };
     Ok(truncate_chars(&v["result"].to_string(), cap))
 }
 

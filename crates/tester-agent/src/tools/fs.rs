@@ -16,10 +16,12 @@ fn workspace_fs(ctx: &AgentContext) -> WorkspaceFs {
 
 fn resolve(ctx: &AgentContext, rel: &str) -> Result<PathBuf> {
     match workspace_fs(ctx).resolve(rel) {
-        Err(_) if path_escapes_root(&ctx.profile.root, Path::new(rel)) => Err(AppError::PathEscapesRoot {
-            path: rel.to_string(),
+        Err(_) if path_escapes_root(&ctx.profile.root, Path::new(rel)) => {
+            Err(AppError::PathEscapesRoot {
+                path: rel.to_string(),
+            }
+            .into())
         }
-        .into()),
         other => other,
     }
 }
@@ -28,12 +30,7 @@ fn ensure_write_path(ctx: &AgentContext, rel: &str) -> Result<PathBuf> {
     use tester_core::model::TestKind;
     use tester_pipeline::apply::ensure_path_write_allowed;
     let abs = resolve(ctx, rel)?;
-    ensure_path_write_allowed(
-        &ctx.profile,
-        Path::new(rel),
-        TestKind::Unit,
-        ctx.mode,
-    )?;
+    ensure_path_write_allowed(&ctx.profile, Path::new(rel), TestKind::Unit, ctx.mode)?;
     Ok(abs)
 }
 
@@ -462,7 +459,12 @@ fn join_lines(lines: &[String], trailing_newline: bool) -> String {
     out
 }
 
-fn apply_line_range(text: &str, start_line: usize, end_line: usize, replacement: &str) -> Result<String> {
+fn apply_line_range(
+    text: &str,
+    start_line: usize,
+    end_line: usize,
+    replacement: &str,
+) -> Result<String> {
     if start_line == 0 {
         bail!("start_line must be >= 1");
     }
@@ -698,7 +700,10 @@ impl Tool for MoveFile {
         if ctx.dry_run {
             ctx.audit
                 .record("move_file", &format!("{from_rel}->{to_rel}"), "dry_run");
-            return Ok(i18n::tr(Msg::ToolDryRunMove, &[("from", &from_rel), ("to", &to_rel)]));
+            return Ok(i18n::tr(
+                Msg::ToolDryRunMove,
+                &[("from", &from_rel), ("to", &to_rel)],
+            ));
         }
         prepare_parent(&to, parents)?;
         if overwrite && to.exists() {
@@ -707,7 +712,10 @@ impl Tool for MoveFile {
         std::fs::rename(&from, &to)?;
         ctx.audit
             .record("move_file", &format!("{from_rel}->{to_rel}"), "ok");
-        Ok(i18n::tr(Msg::ToolMoved, &[("from", &from_rel), ("to", &to_rel)]))
+        Ok(i18n::tr(
+            Msg::ToolMoved,
+            &[("from", &from_rel), ("to", &to_rel)],
+        ))
     }
 }
 
@@ -844,13 +852,19 @@ impl Tool for MoveDirectory {
                 &format!("{from_rel}->{to_rel}"),
                 "dry_run",
             );
-            return Ok(i18n::tr(Msg::ToolDryRunMoveDir, &[("from", &from_rel), ("to", &to_rel)]));
+            return Ok(i18n::tr(
+                Msg::ToolDryRunMoveDir,
+                &[("from", &from_rel), ("to", &to_rel)],
+            ));
         }
         prepare_parent(&to, parents)?;
         std::fs::rename(&from, &to)?;
         ctx.audit
             .record("move_directory", &format!("{from_rel}->{to_rel}"), "ok");
-        Ok(i18n::tr(Msg::ToolMovedDir, &[("from", &from_rel), ("to", &to_rel)]))
+        Ok(i18n::tr(
+            Msg::ToolMovedDir,
+            &[("from", &from_rel), ("to", &to_rel)],
+        ))
     }
 }
 

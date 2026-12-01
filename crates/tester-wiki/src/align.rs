@@ -109,7 +109,11 @@ fn collect_ui_corpus(project_root: &Path) -> String {
         if !dir.is_dir() {
             continue;
         }
-        for entry in WalkDir::new(&dir).max_depth(6).into_iter().filter_map(|e| e.ok()) {
+        for entry in WalkDir::new(&dir)
+            .max_depth(6)
+            .into_iter()
+            .filter_map(|e| e.ok())
+        {
             let path = entry.path();
             if !path.is_file() {
                 continue;

@@ -37,7 +37,6 @@ pub fn convert(input: &[u8], from: &str, to: &str, base: &Path) -> Result<Vec<u8
         input
     };
     let result = match (from.as_str(), to.as_str()) {
-
         ("outline", _) => libreoffice_pure::impress_convert_bytes(input, "txt", &to),
 
         ("csv", "odb") => libreoffice_pure::base_convert_bytes(input, "csv", "odb"),
@@ -108,7 +107,6 @@ pub fn strip_html_comments(markdown: &str) -> String {
 }
 
 fn markdown_to_pdf(markdown: &str, base: &Path) -> Result<Vec<u8>> {
-
     libreoffice_pure::markdown_to_pdf_bytes(base.join("document.md"), markdown.as_bytes())
         .map_err(|err| anyhow!("md to pdf: {err}"))
 }
@@ -149,7 +147,6 @@ fn contains(haystack: &[u8], needle: &[u8]) -> bool {
 
 pub fn extract_text(bytes: &[u8], format: &str) -> Result<String> {
     let read = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| match format {
-
         "ods" | "xlsx" | "xls" => {
             spreadsheet_markdown(bytes).or_else(|_| to_markdown(bytes, format))
         }
@@ -301,7 +298,6 @@ fn page_text(xml: &str) -> Result<String> {
 
 #[derive(Debug, Deserialize)]
 pub struct ConvertRequest {
-
     pub target: String,
 
     pub source: Option<String>,

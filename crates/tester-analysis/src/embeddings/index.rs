@@ -317,10 +317,7 @@ impl EmbeddingIndex {
                         if let Some(&nidx) = id_to_index.get(edge.node_id.as_str()) {
                             let n = &self.chunks[nidx];
                             let boosted = score * EXPANSION_DECAY;
-                            insert_hit(
-                                &mut best,
-                                hit_from(n, boosted, Some(chunk.symbol.clone())),
-                            );
+                            insert_hit(&mut best, hit_from(n, boosted, Some(chunk.symbol.clone())));
                         }
                     }
                 }

@@ -1,5 +1,5 @@
-use crate::tools::{Tool, ToolKind};
 use crate::AgentContext;
+use crate::tools::{Tool, ToolKind};
 use anyhow::Result;
 use serde_json::Value;
 use std::collections::BTreeMap;

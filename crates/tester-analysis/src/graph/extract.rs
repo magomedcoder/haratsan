@@ -6,7 +6,6 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Confidence {
-
     Extracted,
 
     Inferred,
@@ -660,7 +659,6 @@ impl LanguageQueries {
 }
 
 const LANGUAGE_BUILTIN_GLOBALS: &[&str] = &[
-
     "String",
     "Number",
     "Boolean",
@@ -695,7 +693,6 @@ const LANGUAGE_BUILTIN_GLOBALS: &[&str] = &[
     "decodeURIComponent",
     "encodeURI",
     "decodeURI",
-
     "URL",
     "URLSearchParams",
     "FormData",
@@ -709,7 +706,6 @@ const LANGUAGE_BUILTIN_GLOBALS: &[&str] = &[
     "TextEncoder",
     "TextDecoder",
     "console",
-
     "str",
     "int",
     "float",
@@ -751,7 +747,6 @@ const LANGUAGE_BUILTIN_GLOBALS: &[&str] = &[
     "delattr",
     "vars",
     "dir",
-
     "String",
     "Vec",
     "Option",
@@ -779,7 +774,6 @@ const LANGUAGE_BUILTIN_GLOBALS: &[&str] = &[
     "unreachable!",
     "todo!",
     "unimplemented!",
-
     "make",
     "new",
     "append",
@@ -793,7 +787,6 @@ const LANGUAGE_BUILTIN_GLOBALS: &[&str] = &[
     "print",
     "println",
     "error",
-
     "System",
     "String",
     "Integer",
@@ -812,7 +805,6 @@ const LANGUAGE_BUILTIN_GLOBALS: &[&str] = &[
     "IllegalArgumentException",
     "Override",
     "SuppressWarnings",
-
     "printf",
     "scanf",
     "malloc",
@@ -835,7 +827,6 @@ const LANGUAGE_BUILTIN_GLOBALS: &[&str] = &[
     "endl",
     "nullptr",
     "NULL",
-
     "puts",
     "require",
     "require_relative",
@@ -847,7 +838,6 @@ const LANGUAGE_BUILTIN_GLOBALS: &[&str] = &[
     "proc",
     "p",
     "pp",
-
     "echo",
     "read",
     "test",
@@ -860,11 +850,8 @@ const LANGUAGE_BUILTIN_GLOBALS: &[&str] = &[
     "return",
     "eval",
     "exec",
-
     "require",
-
     "typeof",
-
     "print",
     "type",
     "tostring",
@@ -883,7 +870,6 @@ const LANGUAGE_BUILTIN_GLOBALS: &[&str] = &[
     "unpack",
     "dofile",
     "loadfile",
-
     "library",
     "cat",
     "paste",
@@ -902,7 +888,6 @@ const LANGUAGE_BUILTIN_GLOBALS: &[&str] = &[
     "dim",
     "names",
     "data.frame",
-
     "print",
     "fatalError",
     "precondition",
@@ -911,10 +896,8 @@ const LANGUAGE_BUILTIN_GLOBALS: &[&str] = &[
     "assertionFailure",
     "debugPrint",
     "dump",
-
     "print",
     "debugPrint",
-
     "spawn",
     "register",
     "whereis",
@@ -929,7 +912,6 @@ const LANGUAGE_BUILTIN_GLOBALS: &[&str] = &[
     "nodes",
     "halt",
     "apply",
-
     "echo",
     "print",
     "isset",
@@ -952,7 +934,6 @@ const LANGUAGE_BUILTIN_GLOBALS: &[&str] = &[
     "print_r",
     "json_encode",
     "json_decode",
-
     "print_endline",
     "printf",
     "sprintf",
@@ -1188,7 +1169,6 @@ impl GraphExtractor {
         }
 
         for import in raw_imports {
-
             let import_id = format!("{}::import::{}", file_stem, import.import_text);
             nodes.push(ExtractedNode {
                 id: import_id.clone(),

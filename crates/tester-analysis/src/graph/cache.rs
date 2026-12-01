@@ -27,12 +27,10 @@ struct CacheFile {
 }
 
 pub struct GraphCache {
-
     pub file_hashes: HashMap<String, String>,
 }
 
 impl GraphCache {
-
     pub fn cache_path(workspace: &Path) -> std::path::PathBuf {
         crate::workspace_cache::workspace_cache_dir(workspace, "graph").join("cache.json")
     }

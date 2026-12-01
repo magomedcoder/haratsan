@@ -166,7 +166,6 @@ impl Drop for ActiveTerminal {
 }
 
 pub fn run(opts: TuiOptions) -> Result<()> {
-
     let askpass_rx = tester_agent::askpass_start();
     if !io::stdin().is_terminal() || !io::stdout().is_terminal() {
         bail!(

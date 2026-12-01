@@ -216,4 +216,3 @@ pub fn continue_agent_llm(
 ) -> Result<AgentTaskRecord> {
     continue_agent(root, &|sys, user| llm.complete(sys, user), task_id, message)
 }
-

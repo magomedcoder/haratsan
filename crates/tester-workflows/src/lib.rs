@@ -1,4 +1,4 @@
-use anyhow::{bail, Context, Result};
+use anyhow::{Context, Result, bail};
 use serde::Deserialize;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -85,10 +85,12 @@ where
     } else {
         parse_loose_yaml(&raw).context("parse workflow")?
     };
-    let name = wf
-        .name
-        .clone()
-        .unwrap_or_else(|| path.file_stem().unwrap_or_default().to_string_lossy().into());
+    let name = wf.name.clone().unwrap_or_else(|| {
+        path.file_stem()
+            .unwrap_or_default()
+            .to_string_lossy()
+            .into()
+    });
     let mut steps: Vec<&Step> = Vec::new();
     if !wf.jobs.is_empty() {
         for job in &wf.jobs {
@@ -227,4 +229,3 @@ fn parse_loose_yaml(raw: &str) -> Result<WorkflowFile> {
         steps,
     })
 }
-

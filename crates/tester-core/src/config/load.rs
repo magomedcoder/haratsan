@@ -1,8 +1,8 @@
+use super::llm::default_providers;
 use super::{
     AgentConfig, AnalysisConfig, Config, DocumentsConfig, GitConfig, LlmConfig, LlmProviderConfig,
     McpConfig, PermissionsConfig, RunConfig, SecurityConfig, SshConfig, TestsConfig, WebConfig,
 };
-use super::llm::default_providers;
 use crate::i18n::{self, Msg};
 use anyhow::{Context, Result};
 use serde::Deserialize;

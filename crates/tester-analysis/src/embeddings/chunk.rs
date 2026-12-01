@@ -2,7 +2,6 @@ use crate::graph::extract::GraphExtractor;
 
 #[derive(Debug, Clone)]
 pub struct Chunk {
-
     pub id: String,
 
     pub symbol: String,
@@ -95,7 +94,6 @@ mod tests {
 
     #[test]
     fn truncate_on_char_boundary_never_splits_a_code_point() {
-
         let mut text = "a".repeat(1_599) + "é" + "tail";
         truncate_on_char_boundary(&mut text, 1_600);
         assert_eq!(text.len(), 1_599);

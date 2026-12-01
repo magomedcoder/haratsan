@@ -199,7 +199,11 @@ fn slash_args(cmd: &str) -> Option<&'static [(&'static str, &'static str)]> {
             ("clear", "clear queue"),
             ("delete", "delete #n"),
         ],
-        "stash" => &[("push", "stash push"), ("pop", "stash pop"), ("list", "stash list")],
+        "stash" => &[
+            ("push", "stash push"),
+            ("pop", "stash pop"),
+            ("list", "stash list"),
+        ],
         "wiki" => &[
             ("sync", "download"),
             ("analyze", "analyze cache"),
@@ -228,11 +232,7 @@ fn slash_arg_needs_more(cmd: &str, arg: &str) -> bool {
 fn slash_cmd_name(text: &str) -> Option<&str> {
     let t = text.strip_prefix('/')?;
     let cmd = t.split_whitespace().next().unwrap_or("");
-    if cmd.is_empty() {
-        None
-    } else {
-        Some(cmd)
-    }
+    if cmd.is_empty() { None } else { Some(cmd) }
 }
 
 fn slash_arg_query(text: &str) -> Option<(&str, &str)> {
@@ -333,12 +333,7 @@ impl SessionScreen {
         self.mode
     }
 
-    pub fn open(
-        path: PathBuf,
-        dry_run: bool,
-        session_id: Option<String>,
-        mode: AgentMode,
-    ) -> Self {
+    pub fn open(path: PathBuf, dry_run: bool, session_id: Option<String>, mode: AgentMode) -> Self {
         let ctx_limit = Config::load()
             .map(|c| (c.run.max_context_chars / 4).max(1) as u32)
             .unwrap_or(6000);
@@ -1311,55 +1306,50 @@ impl SessionScreen {
                     },
                 }
             }
-            "permissions" => {
-                match parts.next() {
-                    None => {
-                        let mode = self
-                            .perm_mode
-                            .map(|m| m.as_str())
-                            .unwrap_or(if self.auto_approve {
-                                "auto"
-                            } else if self.dry_run {
-                                "dry-run"
-                            } else {
-                                "prompt"
-                            });
-                        self.push_system(i18n::tr(Msg::PermissionsCurrent, &[("mode", mode)]));
-                    }
-                    Some("show") => {
-                        let mode = self
-                            .perm_mode
-                            .map(|m| m.as_str())
-                            .unwrap_or(if self.auto_approve {
-                                "auto"
-                            } else if self.dry_run {
-                                "dry-run"
-                            } else {
-                                "prompt"
-                            });
-                        self.push_system(i18n::tr(Msg::PermissionsCurrent, &[("mode", mode)]));
-                    }
-                    Some(raw) => match raw.parse::<PermissionMode>() {
-                        Ok(next) => {
-                            self.perm_mode = Some(next);
-                            self.auto_approve = matches!(next, PermissionMode::AutoYes);
-                            if matches!(next, PermissionMode::DryRun) {
-                                self.dry_run = true;
-                            }
-                            self.push_system(i18n::tr(
-                                Msg::PermissionsSwitched,
-                                &[("mode", next.as_str())],
-                            ));
-                        }
-                        Err(err) => {
-                            self.push_system(format!(
-                                "{err}; {}",
-                                i18n::t(Msg::UsagePermissions)
-                            ));
-                        }
-                    },
+            "permissions" => match parts.next() {
+                None => {
+                    let mode = self
+                        .perm_mode
+                        .map(|m| m.as_str())
+                        .unwrap_or(if self.auto_approve {
+                            "auto"
+                        } else if self.dry_run {
+                            "dry-run"
+                        } else {
+                            "prompt"
+                        });
+                    self.push_system(i18n::tr(Msg::PermissionsCurrent, &[("mode", mode)]));
                 }
-            }
+                Some("show") => {
+                    let mode = self
+                        .perm_mode
+                        .map(|m| m.as_str())
+                        .unwrap_or(if self.auto_approve {
+                            "auto"
+                        } else if self.dry_run {
+                            "dry-run"
+                        } else {
+                            "prompt"
+                        });
+                    self.push_system(i18n::tr(Msg::PermissionsCurrent, &[("mode", mode)]));
+                }
+                Some(raw) => match raw.parse::<PermissionMode>() {
+                    Ok(next) => {
+                        self.perm_mode = Some(next);
+                        self.auto_approve = matches!(next, PermissionMode::AutoYes);
+                        if matches!(next, PermissionMode::DryRun) {
+                            self.dry_run = true;
+                        }
+                        self.push_system(i18n::tr(
+                            Msg::PermissionsSwitched,
+                            &[("mode", next.as_str())],
+                        ));
+                    }
+                    Err(err) => {
+                        self.push_system(format!("{err}; {}", i18n::t(Msg::UsagePermissions)));
+                    }
+                },
+            },
             "compact" => {
                 if !self.require_model() {
                     return SessionAction::None;
@@ -1381,14 +1371,9 @@ impl SessionScreen {
                                     let before = session.messages.len();
                                     match force_compact(ctx.llm.as_ref(), &mut session) {
                                         Ok(()) => {
-                                            let _ = session_store::save(
-                                                &self.session_id,
-                                                &session,
-                                            );
+                                            let _ = session_store::save(&self.session_id, &session);
                                             if session.messages.len() < before {
-                                                self.push_system(
-                                                    i18n::t(Msg::CompactDone).into(),
-                                                );
+                                                self.push_system(i18n::t(Msg::CompactDone).into());
                                             } else {
                                                 self.push_system(
                                                     i18n::t(Msg::CompactSkipped).into(),
@@ -1416,43 +1401,31 @@ impl SessionScreen {
             }
             "undo" => {
                 let force = parts.next() == Some("force");
-                match open_context_ex(
-                &self.path,
-                self.dry_run,
-                false,
-                true,
-                None,
-                Some(self.mode),
-            ) {
-                Ok(ctx) => match ctx.checkpoints.undo(force) {
-                    Ok(restored) => self.push_system(i18n::tr(
-                        Msg::UndoDone,
-                        &[
-                            ("turns", &restored.turns.len().to_string()),
-                            ("written", &restored.written.len().to_string()),
-                            ("removed", &restored.removed.len().to_string()),
-                        ],
+                match open_context_ex(&self.path, self.dry_run, false, true, None, Some(self.mode))
+                {
+                    Ok(ctx) => match ctx.checkpoints.undo(force) {
+                        Ok(restored) => self.push_system(i18n::tr(
+                            Msg::UndoDone,
+                            &[
+                                ("turns", &restored.turns.len().to_string()),
+                                ("written", &restored.written.len().to_string()),
+                                ("removed", &restored.removed.len().to_string()),
+                            ],
+                        )),
+                        Err(tester_agent::RestoreError::Nothing) => {
+                            self.push_system(i18n::t(Msg::UndoNothing).into())
+                        }
+                        Err(err) => self.push_system(format!("{err}")),
+                    },
+                    Err(e) => self.push_system(i18n::tr(
+                        Msg::ToolFailed,
+                        &[("name", "undo"), ("err", &format!("{e:#}"))],
                     )),
-                    Err(tester_agent::RestoreError::Nothing) => {
-                        self.push_system(i18n::t(Msg::UndoNothing).into())
-                    }
-                    Err(err) => self.push_system(format!("{err}")),
-                },
-                Err(e) => self.push_system(i18n::tr(
-                    Msg::ToolFailed,
-                    &[("name", "undo"), ("err", &format!("{e:#}"))],
-                )),
-            }
+                }
             }
             "rewind" => {
-                match open_context_ex(
-                    &self.path,
-                    self.dry_run,
-                    false,
-                    true,
-                    None,
-                    Some(self.mode),
-                ) {
+                match open_context_ex(&self.path, self.dry_run, false, true, None, Some(self.mode))
+                {
                     Ok(ctx) => match parts.next() {
                         None => {
                             let turns = ctx.checkpoints.list();
@@ -1475,22 +1448,22 @@ impl SessionScreen {
                         Some(id_raw) => {
                             let force = parts.next() == Some("force");
                             match id_raw.parse::<u64>() {
-                            Ok(id) => match ctx.checkpoints.rewind(id, force) {
-                                Ok(restored) => self.push_system(i18n::tr(
-                                    Msg::UndoDone,
-                                    &[
-                                        ("turns", &restored.turns.len().to_string()),
-                                        ("written", &restored.written.len().to_string()),
-                                        ("removed", &restored.removed.len().to_string()),
-                                    ],
-                                )),
-                                Err(tester_agent::RestoreError::Nothing) => {
-                                    self.push_system(i18n::t(Msg::UndoNothing).into())
-                                }
-                                Err(err) => self.push_system(format!("{err}")),
-                            },
-                            Err(_) => self.push_system(i18n::t(Msg::UsageRewind).into()),
-                        }
+                                Ok(id) => match ctx.checkpoints.rewind(id, force) {
+                                    Ok(restored) => self.push_system(i18n::tr(
+                                        Msg::UndoDone,
+                                        &[
+                                            ("turns", &restored.turns.len().to_string()),
+                                            ("written", &restored.written.len().to_string()),
+                                            ("removed", &restored.removed.len().to_string()),
+                                        ],
+                                    )),
+                                    Err(tester_agent::RestoreError::Nothing) => {
+                                        self.push_system(i18n::t(Msg::UndoNothing).into())
+                                    }
+                                    Err(err) => self.push_system(format!("{err}")),
+                                },
+                                Err(_) => self.push_system(i18n::t(Msg::UsageRewind).into()),
+                            }
                         }
                     },
                     Err(e) => self.push_system(i18n::tr(
@@ -1507,19 +1480,14 @@ impl SessionScreen {
                 self.status = i18n::t(Msg::SessionCleared).into();
                 self.status_error = false;
             }
-            "audit" => match open_context_ex(
-                &self.path,
-                self.dry_run,
-                false,
-                true,
-                None,
-                Some(self.mode),
-            ) {
-                Ok(ctx) => self.push_system(ctx.audit.summary()),
-                Err(err) => {
-                    self.push_system(i18n::tr(Msg::AuditFailed, &[("err", &format!("{err:#}"))]))
+            "audit" => {
+                match open_context_ex(&self.path, self.dry_run, false, true, None, Some(self.mode))
+                {
+                    Ok(ctx) => self.push_system(ctx.audit.summary()),
+                    Err(err) => self
+                        .push_system(i18n::tr(Msg::AuditFailed, &[("err", &format!("{err:#}"))])),
                 }
-            },
+            }
             "scan" => match tester_lang::discover::discover(&self.path) {
                 Ok(profile) => self.push_system(i18n::tr(
                     Msg::ScanSummary,
@@ -1537,14 +1505,7 @@ impl SessionScreen {
                 let kind_str = parts.next().unwrap_or("unit");
                 match (
                     kind_str.parse::<TestKind>(),
-                    open_context_ex(
-                        &self.path,
-                        self.dry_run,
-                        false,
-                        true,
-                        None,
-                        Some(self.mode),
-                    ),
+                    open_context_ex(&self.path, self.dry_run, false, true, None, Some(self.mode)),
                 ) {
                     (Ok(kind), Ok(ctx)) => match build_and_save_plan(&ctx, kind) {
                         Ok(plan) => {
@@ -1580,14 +1541,7 @@ impl SessionScreen {
                 let kind_str = parts.next().unwrap_or("unit");
                 match (
                     kind_str.parse::<TestKind>(),
-                    open_context_ex(
-                        &self.path,
-                        self.dry_run,
-                        false,
-                        true,
-                        None,
-                        Some(self.mode),
-                    ),
+                    open_context_ex(&self.path, self.dry_run, false, true, None, Some(self.mode)),
                 ) {
                     (Ok(kind), Ok(ctx)) => match build_plan(&ctx, kind) {
                         Ok(plan) => {
@@ -1638,14 +1592,7 @@ impl SessionScreen {
                 if pattern.is_empty() {
                     self.push_system(i18n::t(Msg::UsageGrep).into());
                 } else {
-                    match open_context_ex(
-                        &self.path,
-                        true,
-                        false,
-                        true,
-                        None,
-                        Some(self.mode),
-                    ) {
+                    match open_context_ex(&self.path, true, false, true, None, Some(self.mode)) {
                         Ok(ctx) => {
                             let args = serde_json::json!({"pattern": pattern});
                             match tester_agent::tools::default_registry(&ctx)
@@ -1754,10 +1701,7 @@ impl SessionScreen {
                 if from.is_empty() || to.is_empty() {
                     self.push_system(i18n::t(Msg::UsageMoveFile).into());
                 } else {
-                    self.run_write_tool(
-                        "move_file",
-                        serde_json::json!({"from": from, "to": to}),
-                    );
+                    self.run_write_tool("move_file", serde_json::json!({"from": from, "to": to}));
                 }
             }
             "delete_file" => {
@@ -1942,10 +1886,9 @@ impl SessionScreen {
                         };
                         self.push_system(i18n::tr(Msg::PlanModeToggle, &[("state", state)]));
                     }
-                    Some(other) => self.push_system(i18n::tr(
-                        Msg::PlanModeUnknownArg,
-                        &[("arg", other)],
-                    )),
+                    Some(other) => {
+                        self.push_system(i18n::tr(Msg::PlanModeUnknownArg, &[("arg", other)]))
+                    }
                 }
             }
             other => {
@@ -2055,10 +1998,9 @@ impl SessionScreen {
                             let extra = if do_run {
                                 match analyze_res {
                                     Ok(_) => {
-                                        let items = tester_wiki::plan_items_from_wiki(
-                                            &root, None, 20,
-                                        )
-                                        .unwrap_or_default();
+                                        let items =
+                                            tester_wiki::plan_items_from_wiki(&root, None, 20)
+                                                .unwrap_or_default();
                                         i18n::tr(
                                             Msg::WikiExtraPlanItems,
                                             &[("n", &items.len().to_string())],
@@ -2070,15 +2012,9 @@ impl SessionScreen {
                                     ),
                                 }
                             } else if let Err(e) = analyze_res {
-                                i18n::tr(
-                                    Msg::WikiExtraAnalyzeError,
-                                    &[("err", &format!("{e:#}"))],
-                                )
+                                i18n::tr(Msg::WikiExtraAnalyzeError, &[("err", &format!("{e:#}"))])
                             } else {
-                                i18n::tr(
-                                    Msg::WikiExtraScenarios,
-                                    &[("n", &sc_n.to_string())],
-                                )
+                                i18n::tr(Msg::WikiExtraScenarios, &[("n", &sc_n.to_string())])
                             };
                             i18n::tr(
                                 Msg::WikiOpOk,
@@ -2118,10 +2054,7 @@ impl SessionScreen {
                                 ("edges", &a.graph_edges.len().to_string()),
                             ],
                         ),
-                        Err(e) => i18n::tr(
-                            Msg::WikiAnalyzeFailed,
-                            &[("err", &format!("{e:#}"))],
-                        ),
+                        Err(e) => i18n::tr(Msg::WikiAnalyzeFailed, &[("err", &format!("{e:#}"))]),
                     };
                     let _ = tx.send(msg);
                 });
@@ -2183,7 +2116,6 @@ impl SessionScreen {
     }
 
     fn run_local_tool(&mut self, name: &str, args: serde_json::Value) {
-
         self.run_tool_ex(name, args, true);
     }
 
@@ -2198,14 +2130,7 @@ impl SessionScreen {
         } else {
             Some(model.as_str())
         };
-        match open_context_ex(
-            &self.path,
-            dry_run,
-            false,
-            true,
-            model_opt,
-            Some(self.mode),
-        ) {
+        match open_context_ex(&self.path, dry_run, false, true, model_opt, Some(self.mode)) {
             Ok(ctx) => match tester_agent::tools::default_registry(&ctx)
                 .get(name)
                 .map(|t| t.execute(&ctx, &args))
@@ -2490,11 +2415,10 @@ impl SessionScreen {
             .display_lines(theme, composer_inner.width)
             .style(theme.base());
         if self.pending_askpass.is_some() {
-            composer = composer.block(
-                Block::default()
-                    .borders(Borders::NONE)
-                    .title(Span::styled(i18n::t(Msg::AskpassTitle), theme.warning_style())),
-            );
+            composer = composer.block(Block::default().borders(Borders::NONE).title(Span::styled(
+                i18n::t(Msg::AskpassTitle),
+                theme.warning_style(),
+            )));
         }
         frame.render_widget(composer, composer_inner);
 
@@ -2714,7 +2638,10 @@ mod slash_tests {
         assert!(slash_args("permissions").is_some());
         assert!(slash_args("help").is_none());
         let filtered = slash_args_filtered("mode", "t");
-        assert_eq!(filtered.iter().map(|(v, _)| *v).collect::<Vec<_>>(), vec!["tests"]);
+        assert_eq!(
+            filtered.iter().map(|(v, _)| *v).collect::<Vec<_>>(),
+            vec!["tests"]
+        );
     }
 
     #[test]

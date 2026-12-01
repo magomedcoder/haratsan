@@ -26,35 +26,21 @@ impl ExitCode {
 pub enum AppError {
     NoGoals,
     LlmUnavailable,
-    PathEscapesRoot {
-        path: String,
-    },
-    PathForbidden {
-        detail: String,
-    },
+    PathEscapesRoot { path: String },
+    PathForbidden { detail: String },
     PathNeedsUpdate,
-    ManifestWriteRefused {
-        name: String,
-    },
+    ManifestWriteRefused { name: String },
     GateNoAssertion,
     GateWeakTest,
     GateForbiddenNetwork,
     GateUnitNetwork,
     PlainNeedsPath,
     PruneNeedsArg,
-    PlanItemNotFound {
-        symbol: String,
-    },
-    FindingNotFound {
-        id: String,
-    },
-    UnsupportedLanguage {
-        lang: String,
-    },
+    PlanItemNotFound { symbol: String },
+    FindingNotFound { id: String },
+    UnsupportedLanguage { lang: String },
     NoModels,
-    ModelNeedsSelection {
-        count: usize,
-    },
+    ModelNeedsSelection { count: usize },
 }
 
 impl fmt::Display for AppError {

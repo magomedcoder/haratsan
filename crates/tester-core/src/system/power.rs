@@ -93,8 +93,8 @@ fn detect_battery() -> (PowerSource, Option<u8>) {
 }
 
 pub(crate) fn format_section(power: &PowerInfo) -> String {
-    use crate::i18n::{self, Msg};
     use super::field_line;
+    use crate::i18n::{self, Msg};
 
     let mut out = format!("\n{}\n", i18n::t(Msg::SysSectionPower));
     let source = match power.source {

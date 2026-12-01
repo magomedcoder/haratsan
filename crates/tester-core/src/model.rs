@@ -46,7 +46,6 @@ impl Language {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Hash, Default)]
 #[serde(rename_all = "snake_case")]
 pub enum AgentMode {
-
     #[default]
     Coding,
 

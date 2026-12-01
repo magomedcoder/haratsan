@@ -11,19 +11,13 @@ pub fn ocr_image(path: &Path, cfg: &DocumentsConfig) -> Result<ExtractOutcome> {
     let bin = cli::tesseract_bin(cfg)?;
     let lang = cfg.ocr_lang.trim();
     let lang = if lang.is_empty() { "eng" } else { lang };
-    let (ok, stdout, stderr) = run_capture(
-        &bin,
-        &[&path.to_string_lossy(), "stdout", "-l", lang],
-    )?;
+    let (ok, stdout, stderr) = run_capture(&bin, &[&path.to_string_lossy(), "stdout", "-l", lang])?;
     if !ok {
         anyhow::bail!(
             "{}",
             i18n::tr(
                 Msg::ErrDocsOcr,
-                &[
-                    ("path", &path.display().to_string()),
-                    ("err", &stderr)
-                ]
+                &[("path", &path.display().to_string()), ("err", &stderr)]
             )
         );
     }
@@ -42,7 +36,10 @@ pub fn ocr_pdf(path: &Path, cfg: &DocumentsConfig) -> Result<ExtractOutcome> {
     let tmp = tempdir().map_err(|e| {
         anyhow::anyhow!(
             "{}",
-            i18n::tr(Msg::ErrDocsBinFailed, &[("bin", "tempdir"), ("err", &e.to_string())])
+            i18n::tr(
+                Msg::ErrDocsBinFailed,
+                &[("bin", "tempdir"), ("err", &e.to_string())]
+            )
         )
     })?;
     let prefix = tmp.path().join("page");
@@ -77,7 +74,10 @@ pub fn ocr_pdf(path: &Path, cfg: &DocumentsConfig) -> Result<ExtractOutcome> {
         .map_err(|e| {
             anyhow::anyhow!(
                 "{}",
-                i18n::tr(Msg::ErrDocsBinFailed, &[("bin", "readdir"), ("err", &e.to_string())])
+                i18n::tr(
+                    Msg::ErrDocsBinFailed,
+                    &[("bin", "readdir"), ("err", &e.to_string())]
+                )
             )
         })?
         .filter_map(|e| e.ok())

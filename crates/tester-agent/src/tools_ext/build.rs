@@ -1,7 +1,7 @@
-use crate::tools::{Tool, ToolKind};
 use crate::AgentContext;
+use crate::tools::{Tool, ToolKind};
 use anyhow::Result;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 pub struct BuildProject;
 impl Tool for BuildProject {
@@ -39,8 +39,7 @@ impl Tool for BuildProject {
             .find(|l| l.starts_with("status:"))
             .map(|l| l.trim_start_matches("status:").trim())
             .unwrap_or("unknown");
-        ctx.audit
-            .record("build_project", "build", status);
+        ctx.audit.record("build_project", "build", status);
         Ok(summary)
     }
 }

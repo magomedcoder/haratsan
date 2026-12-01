@@ -64,10 +64,7 @@ pub fn convert_document(
     if path_escapes_root(project_root, &abs) {
         anyhow::bail!(
             "{}",
-            i18n::tr(
-                Msg::ErrPathEscapes,
-                &[("path", &abs.display().to_string())]
-            )
+            i18n::tr(Msg::ErrPathEscapes, &[("path", &abs.display().to_string())])
         );
     }
 
@@ -81,10 +78,7 @@ pub fn convert_document(
             if path_escapes_root(project_root, &o) {
                 anyhow::bail!(
                     "{}",
-                    i18n::tr(
-                        Msg::ErrPathEscapes,
-                        &[("path", &o.display().to_string())]
-                    )
+                    i18n::tr(Msg::ErrPathEscapes, &[("path", &o.display().to_string())])
                 );
             }
             o
@@ -114,7 +108,9 @@ pub fn convert_document(
                 engine: "copy".into(),
             })
         }
-        (DocKind::Text, ConvertTo::Md) if abs.extension().and_then(|e| e.to_str()) == Some("md") => {
+        (DocKind::Text, ConvertTo::Md)
+            if abs.extension().and_then(|e| e.to_str()) == Some("md") =>
+        {
             fs::copy(&abs, &out_path).with_context(|| i18n::io_ctx(Msg::IoWrite, &out_path))?;
             Ok(ConvertResult {
                 out_path,
@@ -123,8 +119,7 @@ pub fn convert_document(
         }
         (DocKind::Text, ConvertTo::Md) => convert_via_pandoc(&abs, &out_path, "markdown", cfg)
             .or_else(|_| {
-                fs::copy(&abs, &out_path)
-                    .with_context(|| i18n::io_ctx(Msg::IoWrite, &out_path))?;
+                fs::copy(&abs, &out_path).with_context(|| i18n::io_ctx(Msg::IoWrite, &out_path))?;
                 Ok(ConvertResult {
                     out_path: out_path.clone(),
                     engine: "copy".into(),
@@ -134,10 +129,7 @@ pub fn convert_document(
             "{}",
             i18n::tr(
                 Msg::ErrDocsUnsupportedConvert,
-                &[
-                    ("kind", kind.as_str()),
-                    ("to", to.ext())
-                ]
+                &[("kind", kind.as_str()), ("to", to.ext())]
             )
         ),
         _ => {
@@ -217,10 +209,7 @@ fn convert_via_pandoc(
             "{}",
             i18n::tr(
                 Msg::ErrDocsConvert,
-                &[
-                    ("path", &input.display().to_string()),
-                    ("err", &stderr)
-                ]
+                &[("path", &input.display().to_string()), ("err", &stderr)]
             )
         );
     }
@@ -250,7 +239,10 @@ fn convert_via_soffice(
     let tmp = tempdir().map_err(|e| {
         anyhow::anyhow!(
             "{}",
-            i18n::tr(Msg::ErrDocsBinFailed, &[("bin", "tempdir"), ("err", &e.to_string())])
+            i18n::tr(
+                Msg::ErrDocsBinFailed,
+                &[("bin", "tempdir"), ("err", &e.to_string())]
+            )
         )
     })?;
     let (ok, _stdout, stderr) = run_capture(
@@ -269,22 +261,12 @@ fn convert_via_soffice(
             "{}",
             i18n::tr(
                 Msg::ErrDocsConvert,
-                &[
-                    ("path", &input.display().to_string()),
-                    ("err", &stderr)
-                ]
+                &[("path", &input.display().to_string()), ("err", &stderr)]
             )
         );
     }
-    let stem = input
-        .file_stem()
-        .and_then(|s| s.to_str())
-        .unwrap_or("out");
-    let produced_ext = if to == ConvertTo::Md {
-        "txt"
-    } else {
-        to.ext()
-    };
+    let stem = input.file_stem().and_then(|s| s.to_str()).unwrap_or("out");
+    let produced_ext = if to == ConvertTo::Md { "txt" } else { to.ext() };
     let produced = tmp.path().join(format!("{stem}.{produced_ext}"));
     if !produced.is_file() {
         let mut found = None;

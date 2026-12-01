@@ -396,9 +396,7 @@ Commands:
         Msg::ErrNoMutationApplied => "could not apply any mutation",
         Msg::ErrNoFixturesDir => "no fixtures directory: {path}",
         Msg::ErrNoAdapterForLang => "no adapter for {lang}",
-        Msg::ErrProjectManifestNotFound => {
-            "project manifest not found under {path}"
-        }
+        Msg::ErrProjectManifestNotFound => "project manifest not found under {path}",
         Msg::ErrProjectManifestAmbiguous => {
             "several projects under {path}: {candidates} - pass an explicit path"
         }
@@ -486,9 +484,7 @@ Commands:
         Msg::WikiSyncEmptySkipped => "wiki sync: skipped {n} empty page(s)",
         Msg::WikiSourceLine => "source: {src}",
         Msg::WikiCacheLine => "cache: {path}",
-        Msg::NoteWikiHeuristicAnalyze => {
-            "wiki analyze: no LLM - heuristic scenarios only"
-        }
+        Msg::NoteWikiHeuristicAnalyze => "wiki analyze: no LLM - heuristic scenarios only",
         Msg::WarnWikiLlmPartial => "wiki LLM analyze partial: {err}",
         Msg::WikiAnalyzeOk => {
             "wiki analyze ok: versions={versions} scenarios={scenarios} entities={entities} hubs={hubs} toc={toc} edges={edges}"
@@ -539,19 +535,21 @@ Commands:
         Msg::ToolConvertDocument => {
             "Convert a document to txt, md, or pdf (LibreOffice/pandoc); writes under .tester/docs/converted by default"
         }
-        Msg::ErrDocsMissingBin => "document tool needs `{bin}` on PATH (or set [documents] path in tester.toml)",
+        Msg::ErrDocsMissingBin => {
+            "document tool needs `{bin}` on PATH (or set [documents] path in tester.toml)"
+        }
         Msg::ErrDocsBinFailed => "document tool `{bin}` failed: {err}",
         Msg::ErrDocsNotFound => "document not found: {path}",
         Msg::ErrDocsExtract => "failed to extract text from {path}: {err}",
         Msg::ErrDocsOcr => "OCR failed for {path}: {err}",
         Msg::ErrDocsConvert => "convert failed for {path}: {err}",
         Msg::ErrDocsUnsupportedConvert => "cannot convert {kind} to {to}",
-        Msg::DocsShowOk => "show {path} kind={kind} source={source} engine={engine} cache_hit={hit} chars={chars}",
+        Msg::DocsShowOk => {
+            "show {path} kind={kind} source={source} engine={engine} cache_hit={hit} chars={chars}"
+        }
         Msg::DocsConvertOk => "converted {path} -> {out} via {engine}",
 
-        Msg::PlanModeOn => {
-            "plan mode ON (writes blocked until propose_plan approved)"
-        }
+        Msg::PlanModeOn => "plan mode ON (writes blocked until propose_plan approved)",
         Msg::PlanModeOff => "plan mode OFF",
         Msg::PlanApproved => "plan approved; plan mode off",
         Msg::PlanRejected => "plan rejected",
@@ -590,7 +588,9 @@ Commands:
         }
         Msg::NoSkills => "(no skills)",
         Msg::ParenNone => "(none)",
-        Msg::AgentsSlashList => "builtin: explore, tests, docs\ncustom: {custom}\nuse tool run_agent",
+        Msg::AgentsSlashList => {
+            "builtin: explore, tests, docs\ncustom: {custom}\nuse tool run_agent"
+        }
         Msg::NoTasks => "(no tasks)",
         Msg::UsageFork => "usage: /fork <prompt>",
         Msg::UsageGraph => "usage: /graph <symbol>",
@@ -732,7 +732,9 @@ Commands:
         Msg::McpRemovedMemory => "removed '{name}' in memory; persist failed: {err}",
         Msg::McpNoServer => "no mcp server '{name}'",
         Msg::McpUnknownSub => "unknown /mcp subcommand: {sub} (list|refresh|add|remove)",
-        Msg::AgentPlanModeDenied => "tool '{name}' is not available in plan mode: explore with reading tools, then call propose_plan",
+        Msg::AgentPlanModeDenied => {
+            "tool '{name}' is not available in plan mode: explore with reading tools, then call propose_plan"
+        }
         Msg::AgentUserDenied => "denied by user",
         Msg::AgentToolError => "tool error: {err}",
         Msg::AgentResultTruncated => "... truncated",
@@ -751,7 +753,9 @@ Commands:
         Msg::ToolDryRunRmdir => "dry_run: rmdir {rel}",
         Msg::ToolDeletedDir => "deleted directory {rel}",
         Msg::ToolShellDryRun => "dry-run: {cmd}",
-        Msg::ToolShellSummary => "cmd: {cmd}\nstatus: {status}\nstdout:\n{stdout}\nstderr:\n{stderr}",
+        Msg::ToolShellSummary => {
+            "cmd: {cmd}\nstatus: {status}\nstdout:\n{stdout}\nstderr:\n{stderr}"
+        }
         Msg::ToolDockerOk => "docker ok, version={ver}",
 
         Msg::DoctorNone => "(none)",
@@ -779,9 +783,7 @@ Commands:
         Msg::ProposePlanRecorded => {
             "Plan recorded ({n} chars). Waiting for user approval via /propose_plan overlay or /plan_mode approve.\n\n{plan}"
         }
-        Msg::ErrProposePlanPlanMode => {
-            "propose_plan is only available in plan mode (/plan_mode)"
-        }
+        Msg::ErrProposePlanPlanMode => "propose_plan is only available in plan mode (/plan_mode)",
         Msg::AskpassTitle => " credential ",
         Msg::AskpassHint => "  askpass: Enter submit Esc cancel",
     }

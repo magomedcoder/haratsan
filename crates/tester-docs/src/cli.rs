@@ -38,25 +38,19 @@ pub fn require_bin(configured: &Option<String>, default_name: &str) -> anyhow::R
     if which(&name).is_some() {
         return Ok(name);
     }
-    anyhow::bail!(
-        "{}",
-        i18n::tr(Msg::ErrDocsMissingBin, &[("bin", &name)])
-    )
+    anyhow::bail!("{}", i18n::tr(Msg::ErrDocsMissingBin, &[("bin", &name)]))
 }
 
 pub fn run_capture(bin: &str, args: &[&str]) -> anyhow::Result<(bool, String, String)> {
-    let out = Command::new(bin)
-        .args(args)
-        .output()
-        .map_err(|e| {
-            anyhow::anyhow!(
-                "{}",
-                i18n::tr(
-                    Msg::ErrDocsBinFailed,
-                    &[("bin", bin), ("err", &e.to_string())]
-                )
+    let out = Command::new(bin).args(args).output().map_err(|e| {
+        anyhow::anyhow!(
+            "{}",
+            i18n::tr(
+                Msg::ErrDocsBinFailed,
+                &[("bin", bin), ("err", &e.to_string())]
             )
-        })?;
+        )
+    })?;
     let stdout = String::from_utf8_lossy(&out.stdout).into_owned();
     let stderr = String::from_utf8_lossy(&out.stderr).into_owned();
     Ok((out.status.success(), stdout, stderr))
@@ -75,7 +69,11 @@ pub fn tesseract_bin(cfg: &DocumentsConfig) -> anyhow::Result<String> {
 }
 
 pub fn soffice_bin(cfg: &DocumentsConfig) -> anyhow::Result<String> {
-    if let Some(c) = cfg.soffice.as_deref().map(str::trim).filter(|s| !s.is_empty())
+    if let Some(c) = cfg
+        .soffice
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
         && which(c).is_some()
     {
         return Ok(c.to_string());

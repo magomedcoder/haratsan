@@ -217,7 +217,12 @@ fn join_lines(lines: &[String], trailing_newline: bool) -> String {
     out
 }
 
-fn apply_line_range(text: &str, start_line: usize, end_line: usize, replacement: &str) -> Result<String> {
+fn apply_line_range(
+    text: &str,
+    start_line: usize,
+    end_line: usize,
+    replacement: &str,
+) -> Result<String> {
     if start_line == 0 {
         bail!("start_line must be >= 1");
     }

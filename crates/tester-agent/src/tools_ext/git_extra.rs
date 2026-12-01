@@ -1,7 +1,7 @@
-use crate::tools::{Tool, ToolKind, arg_str, arg_str_opt, truncate};
 use crate::AgentContext;
+use crate::tools::{Tool, ToolKind, arg_str, arg_str_opt, truncate};
 use anyhow::Result;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 fn platform_root(ctx: &AgentContext) -> &std::path::Path {
     &ctx.profile.root
@@ -33,15 +33,25 @@ macro_rules! git_ro {
     };
 }
 
-git_ro!(GitLog, "git_log", "git log --oneline", |ctx: &AgentContext, args: &Value| {
-    let n = args.get("n").and_then(|v| v.as_u64()).unwrap_or(20);
-    tester_git::log(platform_root(ctx), n)
-});
+git_ro!(
+    GitLog,
+    "git_log",
+    "git log --oneline",
+    |ctx: &AgentContext, args: &Value| {
+        let n = args.get("n").and_then(|v| v.as_u64()).unwrap_or(20);
+        tester_git::log(platform_root(ctx), n)
+    }
+);
 
-git_ro!(GitShow, "git_show", "git show <ref>", |ctx: &AgentContext, args: &Value| {
-    let r = arg_str_opt(args, "ref").unwrap_or_else(|| "HEAD".into());
-    tester_git::show(platform_root(ctx), &r)
-});
+git_ro!(
+    GitShow,
+    "git_show",
+    "git show <ref>",
+    |ctx: &AgentContext, args: &Value| {
+        let r = arg_str_opt(args, "ref").unwrap_or_else(|| "HEAD".into());
+        tester_git::show(platform_root(ctx), &r)
+    }
+);
 
 pub struct GitAdd;
 impl Tool for GitAdd {
@@ -141,12 +151,7 @@ impl Tool for GitPush {
         if ctx.dry_run {
             return Ok(format!("dry-run: git push {remote}"));
         }
-        let out = tester_git::push(
-            platform_root(ctx),
-            &remote,
-            branch.as_deref(),
-            lease,
-        )?;
+        let out = tester_git::push(platform_root(ctx), &remote, branch.as_deref(), lease)?;
         ctx.audit.record("git_push", ".", "ok");
         Ok(out)
     }
@@ -168,7 +173,10 @@ impl Tool for GitPull {
     }
     fn execute(&self, ctx: &AgentContext, args: &Value) -> Result<String> {
         let remote = arg_str_opt(args, "remote").unwrap_or_else(|| "origin".into());
-        let rebase = args.get("rebase").and_then(|v| v.as_bool()).unwrap_or(ctx.config.git.auto_rebase);
+        let rebase = args
+            .get("rebase")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(ctx.config.git.auto_rebase);
         if ctx.dry_run {
             return Ok(format!("dry-run: git pull {remote}"));
         }
@@ -258,7 +266,10 @@ impl Tool for GitBranchCreate {
     }
     fn execute(&self, ctx: &AgentContext, args: &Value) -> Result<String> {
         let branch = arg_str(args, "branch")?;
-        let create = args.get("create").and_then(|v| v.as_bool()).unwrap_or(false);
+        let create = args
+            .get("create")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(false);
         if ctx.dry_run {
             return Ok(format!("dry-run: checkout {branch}"));
         }
@@ -462,7 +473,10 @@ impl Tool for GitRestore {
     }
     fn execute(&self, ctx: &AgentContext, args: &Value) -> Result<String> {
         let path = arg_str(args, "path")?;
-        let staged = args.get("staged").and_then(|v| v.as_bool()).unwrap_or(false);
+        let staged = args
+            .get("staged")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(false);
         if ctx.dry_run {
             return Ok(format!("dry-run: git restore {path}"));
         }
@@ -501,7 +515,10 @@ impl Tool for GitInit {
         let out = tester_git::init(platform_root(ctx))?;
         ctx.audit.record("git_init", ".", "ok");
         Ok(if out.trim().is_empty() {
-            format!("initialized repository under {}", ctx.profile.root.display())
+            format!(
+                "initialized repository under {}",
+                ctx.profile.root.display()
+            )
         } else {
             out
         })
@@ -537,12 +554,7 @@ impl Tool for GitBisect {
         if ctx.dry_run && action != "reset" {
             return Ok(format!("dry-run: git bisect {action}"));
         }
-        let out = tester_git::bisect(
-            platform_root(ctx),
-            &action,
-            rev.as_deref(),
-            cmd.as_deref(),
-        )?;
+        let out = tester_git::bisect(platform_root(ctx), &action, rev.as_deref(), cmd.as_deref())?;
         ctx.audit.record("git_bisect", &action, "ok");
         Ok(truncate(&out, 20_000))
     }

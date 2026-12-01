@@ -1,6 +1,4 @@
-use crate::types::{
-    WikiAnalysis, WikiIndex, WikiPage, WikiPageMeta, WikiScenarios, WikiSource,
-};
+use crate::types::{WikiAnalysis, WikiIndex, WikiPage, WikiPageMeta, WikiScenarios, WikiSource};
 use anyhow::{Context, Result};
 use std::fs;
 use std::path::{Path, PathBuf};

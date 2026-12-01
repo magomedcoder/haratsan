@@ -25,10 +25,15 @@ pub fn wikitext_to_text(src: &str) -> String {
     static H1: OnceLock<Regex> = OnceLock::new();
 
     let mut s = src.to_string();
-    s = re(&COMMENT, r"(?s)<!--.*?-->").replace_all(&s, "").into_owned();
-    s = re(&NOINCLUDE, r"(?is)<\s*/?\s*(noinclude|includeonly|onlyinclude)[^>]*>")
+    s = re(&COMMENT, r"(?s)<!--.*?-->")
         .replace_all(&s, "")
         .into_owned();
+    s = re(
+        &NOINCLUDE,
+        r"(?is)<\s*/?\s*(noinclude|includeonly|onlyinclude)[^>]*>",
+    )
+    .replace_all(&s, "")
+    .into_owned();
     s = re(&NOWIKI, r"(?is)<nowiki>.*?</nowiki>")
         .replace_all(&s, "")
         .into_owned();
@@ -36,15 +41,20 @@ pub fn wikitext_to_text(src: &str) -> String {
         .replace_all(&s, "")
         .into_owned();
     for _ in 0..8 {
-        let next = re(&TEMPLATE, r"\{\{[^{}]*\}\}").replace_all(&s, "").into_owned();
+        let next = re(&TEMPLATE, r"\{\{[^{}]*\}\}")
+            .replace_all(&s, "")
+            .into_owned();
         if next == s {
             break;
         }
         s = next;
     }
-    s = re(&TABLE, r"(?m)^\s*\{\|.*$|^\s*\|\}.*$|^\s*\|-.*$|^\s*[|!].*$")
-        .replace_all(&s, "")
-        .into_owned();
+    s = re(
+        &TABLE,
+        r"(?m)^\s*\{\|.*$|^\s*\|\}.*$|^\s*\|-.*$|^\s*[|!].*$",
+    )
+    .replace_all(&s, "")
+    .into_owned();
     s = re(&FILE, r"\[\[(?:File|Image|Файл|Изображение):[^\]]*\]\]")
         .replace_all(&s, "")
         .into_owned();
@@ -81,8 +91,12 @@ pub fn wikitext_to_text(src: &str) -> String {
     s = re(&H1, r"(?m)^=\s*(.*?)\s*=\s*$")
         .replace_all(&s, "# $1")
         .into_owned();
-    s = re(&BOLD, r"'''([^']+)'''").replace_all(&s, "**$1**").into_owned();
-    s = re(&ITALIC, r"''([^']+)''").replace_all(&s, "*$1*").into_owned();
+    s = re(&BOLD, r"'''([^']+)'''")
+        .replace_all(&s, "**$1**")
+        .into_owned();
+    s = re(&ITALIC, r"''([^']+)''")
+        .replace_all(&s, "*$1*")
+        .into_owned();
     s = s.replace("&nbsp;", " ");
     collapse_blank_lines(&s)
 }
@@ -111,7 +125,9 @@ pub fn html_to_text(html: &str) -> String {
         .into_owned();
     s = re(&BR, r"(?i)<br\s*/?>").replace_all(&s, "\n").into_owned();
     s = re(&P, r"(?i)</p\s*>").replace_all(&s, "\n\n").into_owned();
-    s = re(&LI, r"(?i)<li[^>]*>").replace_all(&s, "\n- ").into_owned();
+    s = re(&LI, r"(?i)<li[^>]*>")
+        .replace_all(&s, "\n- ")
+        .into_owned();
     for (slot, pat, hashes) in [
         (&HH1, r"(?is)<h1[^>]*>(.*?)</h1>", "#"),
         (&HH2, r"(?is)<h2[^>]*>(.*?)</h2>", "##"),
@@ -129,7 +145,10 @@ pub fn html_to_text(html: &str) -> String {
     }
     s = re(&TAG, r"<[^>]+>").replace_all(&s, " ").into_owned();
     s = re(&ENT, r"&nbsp;").replace_all(&s, " ").into_owned();
-    s = s.replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">");
+    s = s
+        .replace("&amp;", "&")
+        .replace("&lt;", "<")
+        .replace("&gt;", ">");
     s = s.replace("&quot;", "\"").replace("&#39;", "'");
     collapse_blank_lines(&s)
 }

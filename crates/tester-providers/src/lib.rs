@@ -6,14 +6,14 @@
     clippy::collapsible_if
 )]
 
+mod models;
 mod openai_compat;
 #[cfg(test)]
 mod openai_compat_tests;
-mod models;
 mod types;
 
-pub(crate) use openai_compat::OpenaiCompatClient;
 pub use models::{ensure_llm_config, list_models};
+pub(crate) use openai_compat::OpenaiCompatClient;
 pub use types::{AssistantToolCall, ChatMessage, ChatResult, FunctionCall, ToolSpec, Usage};
 
 use anyhow::{Result, bail};

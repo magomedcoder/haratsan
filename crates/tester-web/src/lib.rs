@@ -57,21 +57,14 @@ pub fn browse_part(url: &str, part: usize, chunk_chars: usize) -> Result<String>
 pub fn web_search(query: &str, search_url_opt: Option<&str>, max_chars: usize) -> Result<String> {
     let engine = search_url_opt.unwrap_or(DEFAULT_SEARCH);
     let client = http_client()?;
-    let resp = client
-        .post(engine)
-        .form(&[("q", query)])
-        .send()?
-        .text()?;
+    let resp = client.post(engine).form(&[("q", query)]).send()?.text()?;
     let results = parse_ddg_results(&resp);
     if results.is_empty() {
         return Ok(format!("(no results for {query})"));
     }
     let mut out = String::new();
     for (i, (title, url, snippet)) in results.iter().take(10).enumerate() {
-        out.push_str(&format!(
-            "{}. {title}\n   {url}\n   {snippet}\n",
-            i + 1
-        ));
+        out.push_str(&format!("{}. {title}\n   {url}\n   {snippet}\n", i + 1));
     }
     Ok(truncate_chars(&out, max_chars))
 }
@@ -128,12 +121,7 @@ fn extract_links(html: &str, base: &str) -> Vec<(String, String)> {
             format!("https:{href}")
         } else if href.starts_with('/') {
             if let Ok(u) = url::Url::parse(base) {
-                format!(
-                    "{}://{}{}",
-                    u.scheme(),
-                    u.host_str().unwrap_or(""),
-                    href
-                )
+                format!("{}://{}{}", u.scheme(), u.host_str().unwrap_or(""), href)
             } else {
                 href.to_string()
             }

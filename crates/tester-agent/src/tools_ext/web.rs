@@ -1,7 +1,7 @@
-use crate::tools::{Tool, ToolKind, arg_str};
 use crate::AgentContext;
+use crate::tools::{Tool, ToolKind, arg_str};
 use anyhow::Result;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 pub struct FetchUrl;
 impl Tool for FetchUrl {

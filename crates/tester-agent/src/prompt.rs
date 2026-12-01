@@ -18,17 +18,21 @@ pub fn system_prompt(profile: &ProjectProfile, config: &Config, mode: AgentMode)
     };
 
     let policy = match mode {
-        AgentMode::Coding => r#"# Политика (mode=coding)
+        AgentMode::Coding => {
+            r#"# Политика (mode=coding)
 - Ты полноценный coding-агент: можешь менять продакшен-код и тесты через write_file / apply_patch.
 - Пути с .. запрещены. Манифесты пакетов (Cargo.toml, package.json, ...) не переписывай без явной просьбы.
 - Shell: run_argv (и шире - когда доступно). Docker только если allow_docker=true.
-- Не коммить в git сам, пока нет явной команды пользователя."#,
-        AgentMode::Tests => r#"# Политика (mode=tests)
+- Не коммить в git сам, пока нет явной команды пользователя."#
+        }
+        AgentMode::Tests => {
+            r#"# Политика (mode=tests)
 - Не меняй продакшен-код. Пиши только тестовые файлы через write_test / write_file / apply_patch.
 - Уважай write policy адаптера языка. Пути с .. запрещены.
 - Команды запускай только через run_tests / run_argv (whitelist адаптера).
 - Docker только если allow_docker=true и tool docker_info доступен.
-- Комментарии в тестах - на русском."#,
+- Комментарии в тестах - на русском."#
+        }
     };
 
     let workflow = match mode {

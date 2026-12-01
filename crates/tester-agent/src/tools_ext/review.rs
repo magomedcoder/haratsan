@@ -1,7 +1,7 @@
-use crate::tools::{Tool, ToolKind, arg_str_opt};
 use crate::AgentContext;
+use crate::tools::{Tool, ToolKind, arg_str_opt};
 use anyhow::Result;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 pub struct CreatePatch;
 impl Tool for CreatePatch {
@@ -60,7 +60,8 @@ impl Tool for ReviewDiff {
         let auto = args.get("auto").and_then(|v| v.as_bool()).unwrap_or(false);
         let out =
             tester_review::review_diff(&ctx.profile.root, ctx.llm.as_ref(), base.as_deref(), auto)?;
-        ctx.audit.record("review_diff", if auto { "auto" } else { "full" }, "ok");
+        ctx.audit
+            .record("review_diff", if auto { "auto" } else { "full" }, "ok");
         Ok(out)
     }
 }

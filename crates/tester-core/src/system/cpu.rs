@@ -92,8 +92,8 @@ pub fn detect_cpu() -> CpuInfo {
 }
 
 pub(crate) fn format_section(cpu: &CpuInfo) -> String {
-    use crate::i18n::{self, Msg};
     use super::field_line;
+    use crate::i18n::{self, Msg};
 
     let mut out = format!("{}\n", i18n::t(Msg::SysSectionCpu));
     field_line(&mut out, Msg::SysLabelModel, &cpu.brand);

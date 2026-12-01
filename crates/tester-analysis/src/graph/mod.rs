@@ -12,7 +12,9 @@ use tester_core::model::Symbol;
 
 use crate::workspace_scan;
 
-pub use legacy::{callers, callees, lookup, neighbors, shortest_path, CodeGraph, GraphEdge, GraphNode};
+pub use legacy::{
+    CodeGraph, GraphEdge, GraphNode, callees, callers, lookup, neighbors, shortest_path,
+};
 
 fn parse_location_lines(loc: &str) -> (usize, usize) {
     let (a, b) = loc.split_once('-').unwrap_or((loc, loc));
@@ -95,12 +97,7 @@ pub fn ensure_graph_store(root: &std::path::Path, enabled: bool) -> Result<Graph
         return Ok(GraphStore::new());
     };
 
-    for old in cache
-        .file_hashes
-        .keys()
-        .cloned()
-        .collect::<Vec<_>>()
-    {
+    for old in cache.file_hashes.keys().cloned().collect::<Vec<_>>() {
         if !current.contains(old.as_str()) {
             store.remove_nodes_for_file(&old);
         }
@@ -116,7 +113,8 @@ pub fn ensure_graph_store(root: &std::path::Path, enabled: bool) -> Result<Graph
         let Ok(content) = std::fs::read_to_string(&file.path) else {
             continue;
         };
-        let Ok((nodes, edges)) = extractor.extract_from_file(&file.path, &file.rel, &content) else {
+        let Ok((nodes, edges)) = extractor.extract_from_file(&file.path, &file.rel, &content)
+        else {
             continue;
         };
         for n in nodes {
@@ -133,7 +131,11 @@ pub fn ensure_graph_store(root: &std::path::Path, enabled: bool) -> Result<Graph
     Ok(store)
 }
 
-pub fn ensure_graph(root: &std::path::Path, symbols: &[Symbol], enabled: bool) -> Result<CodeGraph> {
+pub fn ensure_graph(
+    root: &std::path::Path,
+    symbols: &[Symbol],
+    enabled: bool,
+) -> Result<CodeGraph> {
     if !enabled {
         return Ok(CodeGraph::default());
     }

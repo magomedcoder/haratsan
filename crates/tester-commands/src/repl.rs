@@ -1,16 +1,16 @@
-use crate::slash_ext;
 use crate::nl;
-use tester_agent::{
-    clear_session, force_compact, load_session, run_one_shot, save_session, system_prompt,
-    tools, AgentContext, AgentSession, RestoreError,
-};
+use crate::slash_ext;
 use anyhow::Result;
 use std::io::{self, Write};
+use tester_agent::{
+    AgentContext, AgentSession, RestoreError, clear_session, force_compact, load_session,
+    run_one_shot, save_session, system_prompt, tools,
+};
 use tester_core::i18n::{self, Msg};
 use tester_core::model::{AgentMode, TestKind};
-use tester_providers::ChatMessage;
 use tester_pipeline::plan::{PlanOptions, build_plan_with};
 use tester_pipeline::plan_store::save_plan;
+use tester_providers::ChatMessage;
 
 pub fn run_repl(ctx: &mut AgentContext) -> Result<()> {
     eprintln!("{}", i18n::t(Msg::ReplBanner));
@@ -20,13 +20,11 @@ pub fn run_repl(ctx: &mut AgentContext) -> Result<()> {
     );
     let mut session = load_session(&ctx.profile.root).unwrap_or_else(|_| AgentSession::new());
     if session.messages.is_empty() {
-        session
-            .messages
-            .push(ChatMessage::system(system_prompt(
-                &ctx.profile,
-                &ctx.config,
-                ctx.mode,
-            )));
+        session.messages.push(ChatMessage::system(system_prompt(
+            &ctx.profile,
+            &ctx.config,
+            ctx.mode,
+        )));
     }
 
     loop {
@@ -138,7 +136,10 @@ fn handle_slash(
         }
         "permissions" => {
             let rest = cmd.strip_prefix("permissions").unwrap_or("").trim();
-            eprintln!("{}", tester_agent::handle_permissions(rest, &mut ctx.permissions));
+            eprintln!(
+                "{}",
+                tester_agent::handle_permissions(rest, &mut ctx.permissions)
+            );
             Ok(SlashAction::Continue)
         }
         "compact" => {
@@ -155,25 +156,25 @@ fn handle_slash(
         "undo" => {
             let force = parts.next() == Some("force");
             match ctx.checkpoints.undo(force) {
-            Ok(restored) => {
-                eprintln!(
-                    "{}",
-                    i18n::tr(
-                        Msg::UndoDone,
-                        &[
-                            ("turns", &restored.turns.len().to_string()),
-                            ("written", &restored.written.len().to_string()),
-                            ("removed", &restored.removed.len().to_string()),
-                        ],
-                    )
-                );
-                Ok(SlashAction::Continue)
-            }
-            Err(RestoreError::Nothing) => {
-                eprintln!("{}", i18n::t(Msg::UndoNothing));
-                Ok(SlashAction::Continue)
-            }
-            Err(err) => Err(anyhow::anyhow!("{err}")),
+                Ok(restored) => {
+                    eprintln!(
+                        "{}",
+                        i18n::tr(
+                            Msg::UndoDone,
+                            &[
+                                ("turns", &restored.turns.len().to_string()),
+                                ("written", &restored.written.len().to_string()),
+                                ("removed", &restored.removed.len().to_string()),
+                            ],
+                        )
+                    );
+                    Ok(SlashAction::Continue)
+                }
+                Err(RestoreError::Nothing) => {
+                    eprintln!("{}", i18n::t(Msg::UndoNothing));
+                    Ok(SlashAction::Continue)
+                }
+                Err(err) => Err(anyhow::anyhow!("{err}")),
             }
         }
         "rewind" => {
@@ -224,13 +225,11 @@ fn handle_slash(
         }
         "clear" => {
             session.messages.clear();
-            session
-                .messages
-                .push(ChatMessage::system(system_prompt(
-                    &ctx.profile,
-                    &ctx.config,
-                    ctx.mode,
-                )));
+            session.messages.push(ChatMessage::system(system_prompt(
+                &ctx.profile,
+                &ctx.config,
+                ctx.mode,
+            )));
             clear_session(&ctx.profile.root)?;
             eprintln!("{}", i18n::t(Msg::SessionCleared));
             Ok(SlashAction::Continue)

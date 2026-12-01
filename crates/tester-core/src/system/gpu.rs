@@ -107,8 +107,8 @@ fn detect_linux_drm_names(total_memory_bytes: u64) -> Vec<GpuInfo> {
 }
 
 pub(crate) fn format_section(gpus: &[GpuInfo]) -> String {
-    use crate::i18n::{self, Msg};
     use super::field_line;
+    use crate::i18n::{self, Msg};
 
     if gpus.is_empty() {
         return String::new();

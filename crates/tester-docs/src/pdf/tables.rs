@@ -8,7 +8,6 @@ const MAX_CELLS: usize = 4096;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PdfTableCell {
-
     pub row: usize,
     pub column: usize,
     pub row_span: usize,
@@ -201,7 +200,6 @@ fn validate(raw: &pdfni::Table, part: &PagePart) -> Option<PdfTable> {
         .data
         .iter()
         .flatten()
-
         .filter(|cell| valid_bounds(&cell.bbox) && (ruled || !cell.text.trim().is_empty()))
         .collect();
     if geometric.len() < 4 {

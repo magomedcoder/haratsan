@@ -5,9 +5,7 @@ mod tables;
 
 pub use tables::{PdfTable, PdfTableCell};
 
-pub use extract::{
-    ExtractedPdf, PageSource, PdfPageText, PdfReadOptions, extract_document,
-};
+pub use extract::{ExtractedPdf, PageSource, PdfPageText, PdfReadOptions, extract_document};
 
 use anyhow::{Context, Result, anyhow};
 use printpdf::{
@@ -38,7 +36,6 @@ pub fn decode_text(path: &Path, bytes: &[u8]) -> Result<String> {
     if is_pdf(path, bytes) {
         extract_text(bytes).map_err(|err| anyhow!("{}: {err:#}", path.display()))
     } else if let Some(format) = crate::office::readable_format(path, bytes) {
-
         crate::office::extract_text(bytes, &format)
             .map_err(|err| anyhow!("{}: {err:#}", path.display()))
     } else {
@@ -71,7 +68,6 @@ pub fn encode_text(title: &str, text: &str) -> Result<Vec<u8>> {
         .replace('\r', "\n")
         .replace('\t', "    ");
     for paragraph in normalized.split('\n') {
-
         let mut lines = Vec::new();
         let mut line = String::new();
         let mut width = 0.0;

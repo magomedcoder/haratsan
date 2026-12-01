@@ -1,7 +1,7 @@
-use crate::tools::{Tool, ToolKind, arg_str, arg_str_opt};
 use crate::AgentContext;
+use crate::tools::{Tool, ToolKind, arg_str, arg_str_opt};
 use anyhow::Result;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 fn ssh_permit(ctx: &AgentContext) -> impl Fn(&str, &str) -> bool + '_ {
     |tool, preview| ctx.permissions.allow(ToolKind::Shell, tool, preview)
@@ -237,7 +237,11 @@ fn sftp_tool(ctx: &AgentContext, args: &Value, upload: bool) -> Result<String> {
         upload,
         permit: &permit,
     })?;
-    let tool = if upload { "sftp_upload" } else { "sftp_download" };
+    let tool = if upload {
+        "sftp_upload"
+    } else {
+        "sftp_download"
+    };
     ctx.audit.record(tool, &host, "ok");
     Ok(out)
 }

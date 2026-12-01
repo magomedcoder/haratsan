@@ -34,9 +34,7 @@ pub fn detect_kind(path: &Path) -> DocKind {
         | "go" | "java" | "kt" | "c" | "h" | "cpp" | "hpp" | "cs" | "rb" | "php" | "swift"
         | "toml" | "yaml" | "yml" | "json" | "html" | "css" | "xml" | "sh" | "bash" | "zsh"
         | "sql" | "graphql" | "vue" | "svelte" | "zig" => DocKind::Text,
-        _ => {
-            DocKind::Text
-        }
+        _ => DocKind::Text,
     }
 }
 

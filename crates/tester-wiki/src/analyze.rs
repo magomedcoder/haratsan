@@ -11,7 +11,10 @@ use tester_core::i18n::{self, Msg};
 use tester_providers::Llm;
 use tracing::warn;
 
-pub fn analyze(project_root: &Path, llm: Option<&dyn Llm>) -> Result<(WikiAnalysis, WikiScenarios)> {
+pub fn analyze(
+    project_root: &Path,
+    llm: Option<&dyn Llm>,
+) -> Result<(WikiAnalysis, WikiScenarios)> {
     let index = cache::load_index(project_root)?;
     if index.pages.is_empty() {
         anyhow::bail!("{}", i18n::t(Msg::ErrWikiCacheEmpty));
@@ -147,7 +150,8 @@ pub fn analyze(project_root: &Path, llm: Option<&dyn Llm>) -> Result<(WikiAnalys
                     entities.push(e);
                 }
                 for pc in extra.page_classes {
-                    if let Some(existing) = page_classes.iter_mut().find(|p| p.page_id == pc.page_id)
+                    if let Some(existing) =
+                        page_classes.iter_mut().find(|p| p.page_id == pc.page_id)
                     {
                         existing.class = pc.class;
                     } else {
@@ -238,7 +242,8 @@ fn normalize_link(s: &str) -> String {
 
 fn classify_step_action(line: &str) -> String {
     let l = line.to_ascii_lowercase();
-    if l.contains("open") || l.contains("открой") || l.contains("перейд") || l.contains("go to") {
+    if l.contains("open") || l.contains("открой") || l.contains("перейд") || l.contains("go to")
+    {
         "open".into()
     } else if l.contains("click") || l.contains("нажм") || l.contains("press") {
         "click".into()
@@ -339,7 +344,10 @@ Reply with ONE JSON object only (no markdown):
 Prefer UI scenarios with >=2 concrete steps. Skip pure API pages (kind non_ui)."#;
         let user = format!(
             "Already known scenario ids: {:?}\n\nPages:\n{corpus}\nReturn up to 6 scenarios for these pages.",
-            existing_ids.iter().chain(extra.scenarios.iter().map(|s| &s.id)).collect::<Vec<_>>()
+            existing_ids
+                .iter()
+                .chain(extra.scenarios.iter().map(|s| &s.id))
+                .collect::<Vec<_>>()
         );
         let raw = match llm.complete(system, &user) {
             Ok(r) => r,
@@ -501,7 +509,10 @@ This guide explains the full login flow for operators.
         );
         let (_a, scenarios) = analyze(&project, Some(&mock)).unwrap();
         assert!(
-            scenarios.scenarios.iter().any(|s| s.id == "llm-login-happy"),
+            scenarios
+                .scenarios
+                .iter()
+                .any(|s| s.id == "llm-login-happy"),
             "expected LLM scenario id in {:?}",
             scenarios
                 .scenarios

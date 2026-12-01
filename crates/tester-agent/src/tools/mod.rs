@@ -110,7 +110,10 @@ pub fn default_registry(ctx: &AgentContext) -> ToolRegistry {
     crate::tools_ext::register_extra(&mut tools, ctx);
     if ctx.plan.enabled() {
         tools.retain(|t| crate::plan_mode::plan_mode_allows(t.name()));
-        if !tools.iter().any(|t| t.name() == crate::plan_mode::PROPOSE_PLAN) {
+        if !tools
+            .iter()
+            .any(|t| t.name() == crate::plan_mode::PROPOSE_PLAN)
+        {
             tools.push(Arc::new(plan::ProposePlan));
         }
     }

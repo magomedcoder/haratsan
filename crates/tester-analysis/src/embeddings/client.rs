@@ -76,9 +76,8 @@ impl EmbeddingClient {
                 last_err = Some(anyhow!("status {status}: {body}"));
                 continue;
             }
-            let parsed: EmbeddingResponse = resp
-                .json()
-                .context("failed to parse embeddings response")?;
+            let parsed: EmbeddingResponse =
+                resp.json().context("failed to parse embeddings response")?;
             let mut rows = parsed.data;
             rows.sort_by_key(|d| d.index);
             if rows.len() != inputs.len() {
@@ -95,6 +94,7 @@ impl EmbeddingClient {
 
     pub fn embed_one(&self, input: &str) -> Result<Vec<f32>> {
         let mut v = self.embed(&[input.to_string()])?;
-        v.pop().ok_or_else(|| anyhow!("embeddings response was empty"))
+        v.pop()
+            .ok_or_else(|| anyhow!("embeddings response was empty"))
     }
 }

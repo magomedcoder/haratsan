@@ -41,16 +41,7 @@ pub(crate) fn dispatch_wiki(
             write,
             run_tests,
         } => cmd_wiki_run(
-            &path,
-            url,
-            wiki_path,
-            version,
-            max_pages,
-            max_items,
-            write,
-            run_tests,
-            model,
-            format,
+            &path, url, wiki_path, version, max_pages, max_items, write, run_tests, model, format,
         ),
     }
 }
@@ -144,7 +135,8 @@ pub(crate) fn cmd_wiki_analyze(
     };
     let (analysis, scenarios) = analyze(
         &profile.root,
-        llm.as_ref().map(|l| l.as_ref() as &dyn tester_providers::Llm),
+        llm.as_ref()
+            .map(|l| l.as_ref() as &dyn tester_providers::Llm),
     )?;
     match format {
         OutputFormat::Json => println!(

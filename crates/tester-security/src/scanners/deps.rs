@@ -85,9 +85,7 @@ pub fn scan(
             Err(e) => notes.push(format!("advisory fetch skipped: {e}")),
         }
     } else {
-        notes.push(
-            "dependency advisories: skipped (enable fetch_advisories for OSV query)".into(),
-        );
+        notes.push("dependency advisories: skipped (enable fetch_advisories for OSV query)".into());
     }
 
     Ok(out)

@@ -26,17 +26,17 @@ mod tests;
 
 pub(crate) use agent_loop::AgentLoop;
 pub use agent_loop::{AgentOptions, AgentOutcome, OnDelta};
-pub use audit::AuditLog;
-pub use checkpoints::{Checkpoints, Restored, RestoreError, TurnSummary};
-pub use compact::force_compact;
 pub use askpass::{
-    apply as askpass_apply, is_secret as askpass_is_secret, run_helper as askpass_run_helper,
-    start as askpass_start, AskpassRequest,
+    AskpassRequest, apply as askpass_apply, is_secret as askpass_is_secret,
+    run_helper as askpass_run_helper, start as askpass_start,
 };
-pub use permissions::{handle_permissions, PermissionMode, PermissionPolicy};
-pub use plan_mode::{PendingQueue, PlanState, PROPOSE_PLAN};
+pub use audit::AuditLog;
+pub use checkpoints::{Checkpoints, RestoreError, Restored, TurnSummary};
+pub use compact::force_compact;
+pub use permissions::{PermissionMode, PermissionPolicy, handle_permissions};
+pub use plan_mode::{PROPOSE_PLAN, PendingQueue, PlanState};
 pub use prompt::system_prompt;
-pub use session::{clear_session, load_session, save_session, AgentSession};
+pub use session::{AgentSession, clear_session, load_session, save_session};
 pub use tools_ext::mcp::{handle_mcp_slash, status_report as mcp_status_report};
 pub use tools_ext::skills::{list_agents_for_slash, list_skills_for_slash};
 
@@ -172,15 +172,13 @@ pub fn run_one_shot_ex(
         AgentSession::new()
     };
     if session.messages.is_empty() {
-        session
-            .messages
-            .push(tester_providers::ChatMessage::system(prompt::system_prompt(
-                &ctx.profile,
-                &ctx.config,
-                ctx.mode,
-            )));
+        session.messages.push(tester_providers::ChatMessage::system(
+            prompt::system_prompt(&ctx.profile, &ctx.config, ctx.mode),
+        ));
     }
-    session.messages.push(tester_providers::ChatMessage::user(prompt));
+    session
+        .messages
+        .push(tester_providers::ChatMessage::user(prompt));
 
     let opts = AgentOptions {
         deadline_secs: ctx.config.run.agent_deadline_secs,
