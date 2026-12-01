@@ -1,10 +1,16 @@
 # Config `tester.toml`
 
 Single file: **`~/.tester/tester.toml`** (or `$TESTER_HOME/tester.toml`).  
-Created automatically on first run if missing. There is no per-project overlay.
+Created on first run if missing. **No** per-project overlay (a `tester.toml` in the repo is ignored).
 
-Choose with `/model`, `--model`, `/provider` (planned), `--provider`.
-Persist: `~/.tester/model`, `~/.tester/provider`.
+Model and active provider are **not** stored in toml:
+
+- `~/.tester/model` - last `--model` / `/model`
+- `~/.tester/provider` - active `[[providers]].id`
+
+Workflows live only in **`~/.tester/workflows/`** (no `[workflows]` section).
+
+## Minimal example
 
 ```toml
 locale = "en"
@@ -13,11 +19,14 @@ locale = "en"
 id = "llamacpp"
 kind = "openai_compat"
 base_url = "http://127.0.0.1:8080/v1"
-# api_key = "" # only if the server was started with --api-key
+# api_key = ""
 
 [run]
 agent_auto_approve = true
 allow_docker = false
+
+[agent]
+mode = "coding"
 
 [analysis]
 embeddings = false
@@ -28,18 +37,104 @@ deep = false
 fetch_advisories = false
 ```
 
-| Section / key               | Default        | Description                                                                                       |
-| --------------------------- | -------------- | ------------------------------------------------------------------------------------------------- |
-| `locale`                    | `en`           | UI language: `en` or `ru`                                                                         |
-| `[[providers]]`             | one `llamacpp` | Provider entries: `id`, `kind` (`openai_compat`), `base_url`, optional `api_key`                  |
-| `run.agent_auto_approve`    | `true`         | Auto-approve write/shell in project root (`false` -> y/N); path escape / write policy still block |
-| `run.allow_docker`          | `false`        | Enable agent `docker_info` tool                                                                   |
-| `analysis.embeddings`       | `false`        | Opt-in semantic `/search` (calls `/embeddings`)                                                   |
-| `security.enabled`          | `true`         | Enable `tester security scan`                                                                     |
-| `security.deep`             | `false`        | Intra-file taint pass                                                                             |
-| `security.fetch_advisories` | `false`        | Opt-in OSV HTTPS queries                                                                          |
+## Full reference (defaults)
 
-Optional UI: `[tests.ui]`.
+```toml
+locale = "en"                    # en | ru
 
-Needed for LLM work: selected model (+ active provider).  
-Not needed for: `test scan`, `test plan`, `test eval`, `security scan`, `ui init`, `sessions`, `models`.
+[[providers]]
+id = "llamacpp"
+kind = "openai_compat"
+base_url = "http://127.0.0.1:8080/v1"
+# api_key = ""
+
+[llm]
+max_tokens = 4096
+timeout_secs = 120
+
+[tests.ui]
+framework = "playwright"
+base_url = "http://127.0.0.1:3000"
+# start = "npm run dev"
+
+[run]
+repair_attempts = 3
+timeout_secs = 120
+allow_docker = false
+max_context_chars = 24000
+android_opt_in = false
+agent_deadline_secs = 600
+concurrency = 1
+max_items = 50
+agent_auto_approve = true
+
+[analysis]
+index = true
+graph = true
+embeddings = false
+embeddings_model = ""
+max_map_tokens = 2000
+semantic_top_k = 8
+grep_max_hits = 50
+
+[security]
+enabled = true
+deep = false
+fetch_advisories = false
+severities = ["critical", "high", "medium", "low", "info"]
+auto_patch = false
+disabled_rules = []
+max_files = 4000
+
+[documents]
+# optional binary paths (otherwise PATH)
+ocr_lang = "eng+rus"
+cache = true
+
+[agent]
+mode = "coding"                  # coding | tests
+
+[git]
+platform = "github"
+auto_stage = false
+auto_rebase = false
+squash_prefs = false
+
+[mcp]
+enabled = false
+required = []
+disabled = []
+# [mcp.servers.example]
+# url = "http://127.0.0.1:3000/mcp"
+# approval_mode = "once"         # once | always | never
+
+[web]
+# search_url = "https://..."
+
+[ssh]
+mode = "ask"                     # ask | allow | off
+
+[permissions]
+tool_allowlist = []
+tool_denylist = []
+```
+
+Unknown keys in these sections fail loading (`deny_unknown_fields`).
+
+## Section notes
+
+| Section                 | Notes                                                                           |
+| ----------------------- | ------------------------------------------------------------------------------- |
+| `[[providers]]`         | OpenAI-compat only today. Switch with `tester providers` / `~/.tester/provider` |
+| `[run]`                 | Agent limits + `agent_auto_approve` (Write/Shell without confirm)               |
+| `[agent].mode`          | See [modes.md](modes.md)                                                        |
+| `[analysis].embeddings` | Opt-in `/search` semantic (needs embeddings API)                                |
+| `[mcp]`                 | Enable + `servers` map; slash `/mcp`                                            |
+| `[documents]`           | PDF/office/OCR for `/show_file` / `/convert`                                    |
+| `[permissions]`         | Tool allow/deny lists                                                           |
+
+## When LLM is required
+
+**Needed:** agent/chat/TUI prompts, `test generate` / `run` / `repair`, wiki analyze (default), security `--llm` patch.
+
+**Not needed:** `test scan`, `test plan`, `test eval`, `security scan` (without LLM patch), `ui init`, `sessions`, `models`, `providers`, `doctor` toolchain/host parts.

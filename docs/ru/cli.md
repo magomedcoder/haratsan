@@ -1,23 +1,30 @@
 # CLI-команды
 
 Внешние команды терминала (`tester test ...`, `agent`, `security`, ...).  
-Slash и клавиши интерфейса: [ui.md](ui.md).
+Гайды: [быстрый старт](getting-started.md) [coding](coding.md) [тестирование](testing.md) [режимы](modes.md).  
+Slash / клавиши: [ui.md](ui.md).
 
-Общий аргумент у большинства команд: `<PATH>` - путь к проекту или любому файлу внутри него (корень ищется по манифесту).
+Общий аргумент: `<PATH>` - корень проекта или любой файл внутри (discover по манифесту).
 
 ## Глобальные опции
 
-| Опция                 | Описание                                                        |
-| --------------------- | --------------------------------------------------------------- |
-| `--format text\|json` | Формат вывода (`text` по умолчанию)                             |
-| `--debug`             | Подробный лог (промпты, HTTP к модели)                          |
-| `--locale en\|ru`     | Язык UI (перебивает `TESTER_LOCALE` / `LANG` / `locale` в toml) |
-| `--model <ID>`        | Выбрать model на этот запуск                                    |
-| `-h`, `--help`        | Справка                                                         |
-| `-V`, `--version`     | Версия                                                          |
+| Опция                  | Описание                                                           |
+| ---------------------- | ------------------------------------------------------------------ |
+| `--format text\|json`  | Формат вывода (`text` по умолчанию)                                |
+| `--debug`              | Подробный лог                                                      |
+| `--locale en\|ru`      | Язык UI                                                            |
+| `--model <ID>`         | Модель (persist в `~/.tester/model`)                               |
+| `--mode coding\|tests` | Политика записи ([режимы](modes.md))                               |
+| `-w <PATH>`            | Workspace                                                          |
+| `-c` / `--config`      | Ставит `TESTER_CONFIG` (load всё равно из `~/.tester/tester.toml`) |
+| `--dry-run`            | Без записи где поддерживается                                      |
+| `--session <ID>`       | Named chat                                                         |
+| `--plain`              | REPL вместо TUI                                                    |
+| `-h`, `--help`         | Справка                                                            |
+| `-V`, `--version`      | Версия                                                             |
 
-`[[providers]]` и `agent_auto_approve` - в `~/.tester/tester.toml` (`[[providers]]` / `[run]`).
-Model `--model`, `tester models` или TUI `/model` (auto, если на endpoint ровно одна модель; последний выбор в `~/.tester/model`).
+`[[providers]]` и `agent_auto_approve` - в `~/.tester/tester.toml`.  
+Model: `--model` / `tester models` / `/model`. Provider: `tester providers` / `~/.tester/provider`.  
 Локаль: `--locale` -> `TESTER_LOCALE` -> `LANG` -> `locale` в toml -> `en`.
 
 ## Тестовый пайплайн (`tester test ...`)
@@ -123,14 +130,26 @@ tester doctor /проект
 tester ui doctor /web-app
 ```
 
-## `models`
-
-Список id моделей с `GET {base_url}/models`. Текущая модель (если задана) помечена `*`.
+## `models` / `providers`
 
 ```bash
 tester models
 tester models /путь-проекту
+tester providers
 ```
+
+`models` - id с `GET {base_url}/models` (`*` = текущая).  
+`providers` - список `[[providers]]`.
+
+## `init` / `completions` / `workflow`
+
+```bash
+tester init /путь-проекту
+tester completions bash|zsh|fish
+tester workflow /путь-проекту smoke.yml
+```
+
+Workflows из **`~/.tester/workflows/`** (или абсолютный путь к файлу).
 
 ## `agent` / `chat`
 
@@ -243,3 +262,5 @@ tester wiki analyze /project # LLM-батчи по умолчанию
 tester wiki analyze /project --no-llm # только эвристики
 tester wiki plan /project [--version 1.2]
 ```
+
+См. также [testing.md](testing.md#wiki--ui).

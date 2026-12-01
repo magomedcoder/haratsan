@@ -1,97 +1,186 @@
-# Interactive UI
+# Interactive UI (TUI)
 
-Slash commands, keybinds, and attachments inside the interactive UI.
+Slash commands, keybinds, and attachments.
 
 ```bash
 tester
 tester /path/to/project
 tester /path/to/project --dry-run
 tester /path/to/project --session <id>
-tester /path/to/project --plain
+tester /path/to/project --mode tests
+tester /path/to/project --plain          # classic chat REPL
 ```
 
-| Flag        | Description                                            |
-| ----------- | ------------------------------------------------------ |
-| `PATH`      | Optional project root (or any file inside it)          |
-| `--dry-run` | Agent tools do not write / do not run write shell cmds |
-| `--session` | Open a stored chat by id (or unique prefix)            |
-| `--plain`   | Use classic `chat` REPL instead of TUI                 |
+| Flag        | Description                                 |
+| ----------- | ------------------------------------------- |
+| `PATH`      | Project root (or any file inside it)        |
+| `--dry-run` | Tools do not write / do not run write shell |
+| `--session` | Open stored chat by id / prefix             |
+| `--mode`    | `coding` \| `tests`                         |
+| `--plain`   | REPL instead of TUI                         |
+| `--locale`  | `en` \| `ru`                                |
+
+Guides: [coding](coding.md) [testing](testing.md) [modes](modes.md).
 
 ## Session keys
 
-| Key                                     | Action                                |
-| --------------------------------------- | ------------------------------------- |
-| `Up` / `Down`                           | Navigate the list                     |
-| `Enter`                                 | Enter folder                          |
-| `Right`                                 | Worktrees of the current repo         |
-| `Left`                                  | Back to folders (from worktrees)      |
-| `Ctrl+Enter` / `Ctrl+S`                 | Open selected project                 |
-| `Esc`                                   | Back / cancel                         |
-| `Ctrl+O` (from session)                 | Open picker again                     |
-| `Enter`                                 | Send message                          |
-| `Shift+Enter` / `Ctrl+Enter` / `Ctrl+J` | Newline in the composer               |
-| `Esc` `Esc`                             | Cancel job / close overlay            |
-| `Ctrl+C` `Ctrl+C`                       | Quit                                  |
-| `Ctrl+O`                                | Open project (picker)                 |
-| `Ctrl+R`                                | Search input history                  |
-| `Ctrl+X` `Ctrl+E`                       | External editor                       |
-| `Up` / `Down` / `PgUp` / `PgDn`         | Scroll the transcript                 |
-| `y` / `Enter`                           | Allow tool (when confirm is required) |
-| `n` / `Esc`                             | Deny tool                             |
-| `Ctrl+A` / `Ctrl+E`                     | Start / end of line                   |
-| `Ctrl+Home` / `Ctrl+End`                | Start / end of text                   |
-| `Ctrl+W` / `Ctrl+U` / `Ctrl+K`          | Delete word / to start / to end       |
-| `Ctrl+Y`                                | Yank deleted text                     |
-| `Ctrl+P` / `Ctrl+N`                     | Input history                         |
-| `Ctrl+←` / `Ctrl+→`                     | Move by word                          |
-| `Ctrl+V` / `Shift+Insert`               | Paste from clipboard                  |
+| Key                                     | Action                                   |
+| --------------------------------------- | ---------------------------------------- |
+| `Enter`                                 | Send                                     |
+| `Shift+Enter` / `Ctrl+Enter` / `Ctrl+J` | Newline                                  |
+| `Esc` `Esc`                             | Cancel job / close overlay               |
+| `Ctrl+C` `Ctrl+C`                       | Quit                                     |
+| `Ctrl+O`                                | Project picker                           |
+| `Ctrl+R`                                | Search input history                     |
+| `Ctrl+X` `Ctrl+E`                       | External editor                          |
+| Mouse                                   | Select / copy / paste as in the terminal |
+| Mouse wheel                             | Scroll chat messages                     |
+| `Up` / `Down` / `PgUp` / `PgDn`         | Scroll chat messages                     |
+| `y` / `Enter`                           | Allow tool (confirm)                     |
+| `n` / `Esc`                             | Deny tool                                |
+| `Ctrl+A` / `Ctrl+E`                     | Line start / end                         |
+| `Ctrl+W` / `Ctrl+U` / `Ctrl+K`          | Delete word / to start / to end          |
+| `Ctrl+Y`                                | Yank                                     |
+| `Ctrl+P` / `Ctrl+N`                     | History                                  |
+| `Ctrl+←` / `Ctrl+→`                     | Word move                                |
+| `Ctrl+V` / `Shift+Insert`               | Paste                                    |
+
+Picker: `Up`/`Down`, `Enter` folder, `Right` worktrees, `Ctrl+Enter`/`Ctrl+S` open.
 
 ## Attachments
 
 | Syntax         | Description             |
 | -------------- | ----------------------- |
-| `@path`        | Attach a file or folder |
+| `@path`        | File or folder          |
 | `@path#L10-40` | Line range              |
 | `@Symbol`      | Jump / attach by symbol |
 
-`Tab` - completion in the `@` / `/` palette.
+`Tab` - completion in `@` / `/` palette.
 
-## Slash commands
+## Slash palette
 
-Typing `/` opens the palette (`↑↓` `Tab` `Enter`). Full list:
+Type `/` to open the command palette (`↑↓` `Tab` `Enter`).
 
-| Command                | Description                                                   |
-| ---------------------- | ------------------------------------------------------------- |
-| `/help`                | Help: commands and keybinds                                   |
-| `/scan`                | Project language, package, test command                       |
-| `/plan [kind]`         | Build and save a test plan (`unit`, `integration`, `ui`, ...) |
-| `/propose_plan [kind]` | Plan preview overlay (a approve / r reject / e edit)          |
-| `/run <prompt>`        | Run the agent with a prompt                                   |
-| `/clear`               | Clear messages in the current chat session                    |
-| `/audit`               | Audit log / capabilities summary                              |
-| `/grep <pattern>`      | Regex search across the repo                                  |
-| `/symbol <name>`       | Symbol definition                                             |
-| `/refs <name>`         | References to a symbol                                        |
-| `/search <query>`      | Semantic search (needs `analysis.embeddings=true`)            |
-| `/index`               | Index status                                                  |
-| `/index rebuild`       | Rebuild the symbol index                                      |
-| `/map`                 | Project structure map                                         |
-| `/list_files`          | Project file list (deeper map)                                |
-| `/show_file <path>`    | Source outline or PDF/office/image text (OCR cached)          |
-| `/convert <path> [to]` | Convert document to txt/md/pdf                                |
-| `/wiki ...`            | Wiki sync/analyze/run/status                                  |
-| `/manual`              | Built-in manual (overlay)                                     |
-| `/recent`              | Recent projects                                               |
-| `/session`             | List / switch chat sessions (overlay)                         |
-| `/session new`         | New chat session                                              |
-| `/session <id>`        | Switch to a session by id / prefix                            |
-| `/prune <id>`          | Delete a stored session by id                                 |
-| `/prune -w`            | Delete sessions for the current workspace                     |
-| `/prune -o <days>`     | Delete sessions older than N days (default 30)                |
-| `/prune all`           | Delete all stored sessions                                    |
-| `/diff`                | View `git diff`                                               |
-| `/branch`              | Switch git branch                                             |
-| `/model` [filter]      | Pick LLM model                                                |
-| `/security`            | Security scan (overlay)                                       |
-| `/security deep`       | Deep scan (taint)                                             |
-| `/exit`                | Leave the session                                             |
+For commands with discrete parameters (`mode`, `permissions`, `plan_mode`, `plan`, ...), after you pick the command a second **args** palette appears - choose the value with `↑↓` / `Enter` instead of typing it. Esc returns to the command line.
+
+There is **no** `/theme` - one fixed palette.
+
+### Session & agent
+
+| Command                    | Description                                                               |
+| -------------------------- | ------------------------------------------------------------------------- |
+| `/help`                    | Commands and keybinds                                                     |
+| `/mode`                    | Agent mode (`coding` \| `tests`)                                          |
+| `/plan_mode`               | Plan mode (`on` \| `off` \| `toggle` \| `approve` \| `reject`)            |
+| `/permissions`             | Write approvals (`auto` \| `prompt` \| `readonly` \| `dry-run` \| `show`) |
+| `/pending`                 | Queued prompts while busy (`list` \| `clear` \| `delete`)                 |
+| `/run <prompt>`            | Run agent with prompt                                                     |
+| `/clear`                   | Clear current chat messages                                               |
+| `/compact`                 | Compress chat history                                                     |
+| `/undo` [`force`]          | Undo last agent edits                                                     |
+| `/rewind` [`id`] [`force`] | List or restore a checkpoint turn                                         |
+| `/developer`               | Force coding mode                                                         |
+| `/committer`               | Committer role hint                                                       |
+| `/information`             | Session / project info                                                    |
+| `/verbosity`               | Log level note (`show` \| `info` \| `debug`)                              |
+| `/stats`                   | Session statistics                                                        |
+| `/usage`                   | Token usage                                                               |
+| `/exit`                    | Leave session                                                             |
+
+### Project & analysis
+
+| Command              | Description                                                                   |
+| -------------------- | ----------------------------------------------------------------------------- |
+| `/scan`              | Language, package, test command                                               |
+| `/plan`              | Build/save test plan (`unit` \| `integration` \| `ui` \| `contract` \| `all`) |
+| `/propose_plan`      | Plan overlay before run (same kinds)                                          |
+| `/test`              | Run project tests                                                             |
+| `/grep`              | Regex search in the repo                                                      |
+| `/symbol`            | Symbol definition                                                             |
+| `/refs`              | References to a symbol                                                        |
+| `/search`            | Semantic search (needs embeddings)                                            |
+| `/index` [`rebuild`] | Index status / rebuild                                                        |
+| `/map`               | Project structure map                                                         |
+| `/list_files`        | List project files                                                            |
+| `/graph`             | Code graph                                                                    |
+| `/duplicates`        | Find duplicates                                                               |
+| `/audit`             | Capabilities / audit summary                                                  |
+| `/tools`             | List agent tools                                                              |
+| `/init`              | Seed `.tester/` skills, knowledge, agents, tasks                              |
+| `/workspace`         | Workspaces (`list` \| `create` \| `delete`)                                   |
+| `/skills`            | List skills                                                                   |
+| `/knowledge`         | Knowledge base                                                                |
+| `/agents`            | Built-in agents                                                               |
+| `/tasks`             | Tasks                                                                         |
+| `/fork`              | Fork session context                                                          |
+
+### Files & documents
+
+| Command             | Description                                  |
+| ------------------- | -------------------------------------------- |
+| `/show_file`        | Source outline, or PDF / office / image text |
+| `/modify_file`      | Edit a file                                  |
+| `/convert`          | Convert document (`txt` \| `md` \| `pdf`)    |
+| `/move_file`        | Move or rename a file                        |
+| `/delete_file`      | Delete a file                                |
+| `/create_directory` | Create a directory                           |
+| `/move_directory`   | Move a directory                             |
+| `/delete_directory` | Delete an empty directory                    |
+
+Bins on `PATH` or `[documents]` in [config.md](config.md). Converted output under `.tester/docs/converted/`.
+
+### Git & forge
+
+| Command         | Description                       |
+| --------------- | --------------------------------- |
+| `/status`       | `git status`                      |
+| `/log`          | `git log`                         |
+| `/diff`         | Diff overlay (TUI)                |
+| `/branch`       | Switch branch (overlay)           |
+| `/add`          | `git add`                         |
+| `/commit`       | Create commit                     |
+| `/amend`        | Amend last commit                 |
+| `/push`         | `git push`                        |
+| `/pull`         | `git pull`                        |
+| `/stash`        | Stash (`push` \| `pop` \| `list`) |
+| `/merge`        | `git merge`                       |
+| `/rebase`       | `git rebase`                      |
+| `/squash`       | Squash commits                    |
+| `/cherry_pick`  | Cherry-pick                       |
+| `/revert`       | Revert commit                     |
+| `/restore`      | Restore files                     |
+| `/show`         | `git show`                        |
+| `/init_repo`    | `git init`                        |
+| `/bisect`       | `git bisect`                      |
+| `/pr`           | Pull request                      |
+| `/issue`        | Issue                             |
+| `/comment`      | Comment on forge item             |
+| `/close`        | Close issue / PR                  |
+| `/review`       | Code review                       |
+| `/auto_review`  | Auto review                       |
+| `/create_patch` | Create patch                      |
+
+### Build, shell, web
+
+| Command       | Description         |
+| ------------- | ------------------- |
+| `/build`      | Build the project   |
+| `/shell`      | Run a shell command |
+| `/fetch`      | Fetch a URL         |
+| `/browse`     | Open / read a page  |
+| `/web_search` | Web search          |
+
+### Security, wiki, MCP, workflows, sessions
+
+| Command                    | Description                                               |
+| -------------------------- | --------------------------------------------------------- |
+| `/security` [`deep`]       | Security scan overlay                                     |
+| `/wiki`                    | Wiki (`sync` \| `analyze` \| `run` \| `status` \| `help`) |
+| `/mcp`                     | MCP servers (if configured)                               |
+| `/workflow` / `/workflows` | List / run workflows from `~/.tester/workflows`           |
+| `/schedule`                | Schedule help / list                                      |
+| `/manual`                  | Built-in manual overlay                                   |
+| `/recent`                  | Recent **projects**                                       |
+| `/session` [`new`\|`<id>`] | Chat sessions                                             |
+| `/prune`                   | Delete stored sessions                                    |
+| `/model`                   | Select LLM model                                          |

@@ -1,23 +1,30 @@
 # CLI commands
 
 External terminal commands (`tester test ...`, `agent`, `security`, ...).  
-In-UI slash commands and keybinds: [ui.md](ui.md).
+Guides: [getting started](getting-started.md) [coding](coding.md) [testing](testing.md) [modes](modes.md).  
+In-UI slash / keybinds: [ui.md](ui.md).
 
-Most commands take `<PATH>` - path to the project or any file inside it (root is detected via the manifest).
+Most commands take `<PATH>` - project root or any file inside it (manifest discovery).
 
 ## Global options
 
-| Option                | Description                                                             |
-| --------------------- | ----------------------------------------------------------------------- |
-| `--format text\|json` | Output format (`text` by default)                                       |
-| `--debug`             | Verbose log (prompts, HTTP to the model)                                |
-| `--locale en\|ru`     | UI language (overrides `TESTER_LOCALE` / `LANG` / `tester.toml` locale) |
-| `--model <ID>`        | Select model for this run                                               |
-| `-h`, `--help`        | Help                                                                    |
-| `-V`, `--version`     | Version                                                                 |
+| Option                 | Description                                                    |
+| ---------------------- | -------------------------------------------------------------- |
+| `--format text\|json`  | Output format (`text` by default)                              |
+| `--debug`              | Verbose log (prompts, HTTP to the model)                       |
+| `--locale en\|ru`      | UI language                                                    |
+| `--model <ID>`         | Select model (persisted to `~/.tester/model`)                  |
+| `--mode coding\|tests` | Agent write policy ([modes](modes.md))                         |
+| `-w <PATH>`            | Workspace path                                                 |
+| `-c` / `--config`      | Sets `TESTER_CONFIG` (load still uses `~/.tester/tester.toml`) |
+| `--dry-run`            | No write side effects where supported                          |
+| `--session <ID>`       | Named chat session                                             |
+| `--plain`              | REPL instead of TUI (default entry)                            |
+| `-h`, `--help`         | Help                                                           |
+| `-V`, `--version`      | Version                                                        |
 
-`[[providers]]` and `agent_auto_approve` come from `~/.tester/tester.toml` (`[[providers]]` / `[run]`).
-Model `--model`, `tester models`, or TUI `/model` (auto-pick when exactly one model is listed; last choice in `~/.tester/model`).
+`[[providers]]` and `agent_auto_approve` come from `~/.tester/tester.toml`.  
+Model: `--model`, `tester models`, or TUI `/model`. Provider: `tester providers` / `~/.tester/provider`.  
 Locale: `--locale` -> `TESTER_LOCALE` -> `LANG` -> `locale` in toml -> `en`.
 
 ## Test pipeline (`tester test ...`)
@@ -123,14 +130,27 @@ tester doctor /project
 tester ui doctor /web-app
 ```
 
-## `models`
-
-List model ids from `GET {base_url}/models`. Current model (if set) is marked with `*`.
+## `models` / `providers`
 
 ```bash
 tester models
 tester models /path/to/project
+tester providers
 ```
+
+`models` - ids from `GET {base_url}/models` (`*` = current).  
+`providers` - `[[providers]]` from config.
+
+## `init` / `completions` / `workflow`
+
+```bash
+tester init /path/to/project
+tester completions bash|zsh|fish
+tester workflow /path/to/project smoke.yml
+tester workflow /path/to/project smoke --dry-run
+```
+
+Workflows are resolved from **`~/.tester/workflows/`** (or an absolute file path).
 
 ## `agent` / `chat`
 
@@ -243,3 +263,5 @@ tester wiki analyze /project # LLM batches by default
 tester wiki analyze /project --no-llm # heuristics only
 tester wiki plan /project [--version 1.2]
 ```
+
+See also [testing.md](testing.md#wiki--ui-scenarios).

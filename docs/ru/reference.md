@@ -2,19 +2,34 @@
 
 ## Коды выхода
 
-| Код | Значение                                              |
-| --- | ----------------------------------------------------- |
-| `0` | успех                                                 |
-| `2` | нет целей в плане / security findings ≥ `--fail-on`   |
-| `3` | модель недоступна                                     |
-| `4` | тест не исправлен за бюджет repair (`unfixed`)        |
-| `5` | отказ записи из-за пути / политики / нужен `--update` |
+| Код | Смысл                                                     |
+| --- | --------------------------------------------------------- |
+| `0` | Успех                                                     |
+| `1` | Общая ошибка                                              |
+| `2` | Нет целей в плане **или** security findings ≥ `--fail-on` |
+| `3` | Модель / LLM недоступна                                   |
+| `4` | Тест не починен за budget repair                          |
+| `5` | Path / write policy / нужен `--update`                    |
 
-## Угрозы и меры
+## Угрозы и защиты
 
-| Угроза               | Мера                                                 |
-| -------------------- | ---------------------------------------------------- |
-| Запись вне тестов    | Write policy адаптера языка; код `5`                 |
-| Путь с `..`          | Нормализация относительно корня проекта              |
-| Бесконечный repair   | `run.repair_attempts`                                |
-| Произвольные команды | Только argv адаптера + опциональный `tests.ui.start` |
+| Угроза                       | Защита                          |
+| ---------------------------- | ------------------------------- |
+| Запись вне разрешённых путей | Adapter `path_allowed`, код `5` |
+| `..` / вне корня             | `path_escapes_root`             |
+| Бесконечный repair           | `run.repair_attempts`           |
+| Произвольный shell           | Whitelist argv                  |
+| Docker                       | Только `run.allow_docker`       |
+| Security auto-apply          | Только явный `--apply`          |
+
+## Локаль
+
+`--locale` -> `TESTER_LOCALE` -> `LC_*`/`LANG` -> `en` -> иначе `locale` в toml.
+
+## Пути
+
+**Home** (`~/.tester/`): `tester.toml`, `model`, `provider`, `sessions/`, `workflows/`, `logs/tui.log`.
+
+**Workspace** (`.tester/`): `session_id`, `plan.json`, `audit.jsonl`, `checkpoints/`, `wiki/`, `docs/`, `traces/`, repair-файлы.
+
+Гайды: [getting-started](getting-started.md) [modes](modes.md) [coding](coding.md) [testing](testing.md) [config](config.md).

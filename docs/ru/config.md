@@ -1,10 +1,16 @@
 # Конфиг `tester.toml`
 
 Один файл: **`~/.tester/tester.toml`** (или `$TESTER_HOME/tester.toml`).  
-Создаётся автоматически при первом запуске, если файла нет. Per-project overlay нет.
+Создаётся при первом запуске. **Нет** per-project overlay.
 
-Выбор: `/model`, `--model`, `/provider` (план), `--provider`.
-Persist: `~/.tester/model`, `~/.tester/provider`.
+Model / active provider **не** в toml:
+
+- `~/.tester/model`
+- `~/.tester/provider`
+
+Workflows только в **`~/.tester/workflows/`** (секции `[workflows]` нет).
+
+## Минимальный пример
 
 ```toml
 locale = "ru"
@@ -13,11 +19,13 @@ locale = "ru"
 id = "llamacpp"
 kind = "openai_compat"
 base_url = "http://127.0.0.1:8080/v1"
-# api_key = "" # только если сервер запущен с --api-key
 
 [run]
 agent_auto_approve = true
 allow_docker = false
+
+[agent]
+mode = "coding"
 
 [analysis]
 embeddings = false
@@ -28,18 +36,93 @@ deep = false
 fetch_advisories = false
 ```
 
-| Секция / ключ               | По умолчанию    | Описание                                                                                                 |
-| --------------------------- | --------------- | -------------------------------------------------------------------------------------------------------- |
-| `locale`                    | `en`            | Язык UI: `en` или `ru`                                                                                   |
-| `[[providers]]`             | один `llamacpp` | Провайдеры: `id`, `kind` (`openai_compat`), `base_url`, опционально `api_key`                            |
-| `run.agent_auto_approve`    | `true`          | Auto-approve write/shell в корне проекта (`false` -> y/N); выход за папку / write policy всё равно режут |
-| `run.allow_docker`          | `false`         | Tool `docker_info` у агента                                                                              |
-| `analysis.embeddings`       | `false`         | Opt-in semantic `/search` (вызов `/embeddings`)                                                          |
-| `security.enabled`          | `true`          | Включить `tester security scan`                                                                          |
-| `security.deep`             | `false`         | Intra-file taint                                                                                         |
-| `security.fetch_advisories` | `false`         | Opt-in запросы OSV                                                                                       |
+## Полный справочник (дефолты)
 
-Опционально UI: `[tests.ui]`.
+```toml
+locale = "en"
 
-Нужен для LLM-работы: выбранная model (+ active provider).  
-Не нужен для: `test scan`, `test plan`, `test eval`, `security scan`, `ui init`, `sessions`, `models`.
+[[providers]]
+id = "llamacpp"
+kind = "openai_compat"
+base_url = "http://127.0.0.1:8080/v1"
+# api_key = ""
+
+[llm]
+max_tokens = 4096
+timeout_secs = 120
+
+[tests.ui]
+framework = "playwright"
+base_url = "http://127.0.0.1:3000"
+# start = "npm run dev"
+
+[run]
+repair_attempts = 3
+timeout_secs = 120
+allow_docker = false
+max_context_chars = 24000
+android_opt_in = false
+agent_deadline_secs = 600
+concurrency = 1
+max_items = 50
+agent_auto_approve = true
+
+[analysis]
+index = true
+graph = true
+embeddings = false
+embeddings_model = ""
+max_map_tokens = 2000
+semantic_top_k = 8
+grep_max_hits = 50
+
+[security]
+enabled = true
+deep = false
+fetch_advisories = false
+severities = ["critical", "high", "medium", "low", "info"]
+auto_patch = false
+disabled_rules = []
+max_files = 4000
+
+[documents]
+ocr_lang = "eng+rus"
+cache = true
+
+[agent]
+mode = "coding"                  # coding | tests
+
+[git]
+platform = "github"
+auto_stage = false
+auto_rebase = false
+squash_prefs = false
+
+[mcp]
+enabled = false
+required = []
+disabled = []
+# [mcp.servers.example]
+# url = "http://127.0.0.1:3000/mcp"
+# approval_mode = "once"
+
+[web]
+# search_url = "https://..."
+
+[ssh]
+mode = "ask"
+
+[permissions]
+tool_allowlist = []
+tool_denylist = []
+```
+
+Неизвестные ключи в секциях -> ошибка загрузки.
+
+## Когда нужен LLM
+
+**Нужен:** agent/chat/TUI, `test generate`/`run`/`repair`, wiki analyze, security `--llm` patch.
+
+**Не нужен:** `test scan`/`plan`/`eval`, `security scan`, `ui init`, `sessions`, `models`, `providers`.
+
+См. [modes.md](modes.md) [getting-started.md](getting-started.md).
