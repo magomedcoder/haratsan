@@ -4,7 +4,6 @@ use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
-use tester_askpass;
 use tester_core::config::SshConfig;
 
 fn truncate_chars(s: &str, max: usize) -> String {
@@ -91,11 +90,11 @@ fn apply_ssh_env(cmd: &mut Command, ssh: &SshConfig) {
 
 fn ssh_base_args(ssh: &SshConfig) -> Vec<String> {
     let mut args = Vec::new();
-    if let Some(kh) = &ssh.known_hosts {
-        if !kh.is_empty() {
-            args.push("-o".into());
-            args.push(format!("UserKnownHostsFile={kh}"));
-        }
+    if let Some(kh) = &ssh.known_hosts
+        && !kh.is_empty()
+    {
+        args.push("-o".into());
+        args.push(format!("UserKnownHostsFile={kh}"));
     }
     let mode = ssh.mode.to_ascii_lowercase();
     if matches!(mode.as_str(), "allow" | "on" | "true" | "yes") {

@@ -98,10 +98,10 @@ pub fn export_markdown(root: &Path, out_path: &Path) -> Result<String> {
         sanitize_secrets(&raw)
     };
     let md = format!("# Export\n\n```diff\n{body}\n```\n");
-    if let Some(parent) = out_path.parent() {
-        if !parent.as_os_str().is_empty() {
-            std::fs::create_dir_all(parent)?;
-        }
+    if let Some(parent) = out_path.parent()
+        && !parent.as_os_str().is_empty()
+    {
+        std::fs::create_dir_all(parent)?;
     }
     std::fs::write(out_path, &md)?;
     Ok(md)

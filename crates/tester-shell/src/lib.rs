@@ -38,7 +38,7 @@ pub fn run_shell(
     let started = Instant::now();
     let mut out = String::new();
     if let Some(pipe) = stdout {
-        for line in BufReader::new(pipe).lines().flatten() {
+        for line in BufReader::new(pipe).lines().map_while(Result::ok) {
             out.push_str(&line);
             out.push('\n');
             if started.elapsed() > Duration::from_secs(timeout) {
@@ -55,7 +55,7 @@ pub fn run_shell(
         .map(|p| {
             BufReader::new(p)
                 .lines()
-                .flatten()
+                .map_while(Result::ok)
                 .collect::<Vec<_>>()
                 .join("\n")
         })

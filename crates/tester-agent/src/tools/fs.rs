@@ -530,7 +530,7 @@ impl Tool for ModifyFile {
         let old = arg_str_opt(args, "old");
         let written = !ctx.dry_run;
         if written {
-            ctx.checkpoints.record_rels(&[rel.clone()]);
+            ctx.checkpoints.record_rels(std::slice::from_ref(&rel));
         }
         let text = if abs.is_file() {
             std::fs::read_to_string(&abs)?

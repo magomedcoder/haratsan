@@ -168,7 +168,7 @@ fn check_llm(config: &Config) -> (String, bool, String) {
                 i18n::tr(
                     Msg::DoctorLlmLine,
                     &[
-                        ("url", &config.llm.base_url()),
+                        ("url", config.llm.base_url()),
                         ("id", &config.llm.active_provider().id),
                         ("model", &model),
                         ("n", &models.len().to_string()),
@@ -181,7 +181,7 @@ fn check_llm(config: &Config) -> (String, bool, String) {
             false,
             i18n::tr(
                 Msg::DoctorLlmErr,
-                &[("err", &format!("{e:#}")), ("url", &config.llm.base_url())],
+                &[("err", &format!("{e:#}")), ("url", config.llm.base_url())],
             ),
         ),
     }

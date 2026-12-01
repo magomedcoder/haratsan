@@ -162,4 +162,8 @@ impl PendingQueue {
     pub fn len(&self) -> usize {
         self.items.lock().map(|g| g.len()).unwrap_or(0)
     }
+
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
 }

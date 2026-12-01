@@ -23,13 +23,13 @@ pub fn agents_md(root: &Path) -> Option<String> {
 pub fn list_custom_agents(root: &Path) -> Vec<String> {
     let dir = root.join(".tester").join("agents");
     let mut out = Vec::new();
-    if dir.is_dir() {
-        if let Ok(rd) = fs::read_dir(&dir) {
-            for e in rd.flatten() {
-                let name = e.file_name().to_string_lossy().into_owned();
-                if name.ends_with(".md") {
-                    out.push(name.trim_end_matches(".md").to_string());
-                }
+    if dir.is_dir()
+        && let Ok(rd) = fs::read_dir(&dir)
+    {
+        for e in rd.flatten() {
+            let name = e.file_name().to_string_lossy().into_owned();
+            if name.ends_with(".md") {
+                out.push(name.trim_end_matches(".md").to_string());
             }
         }
     }

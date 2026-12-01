@@ -51,7 +51,11 @@ pub fn resolve_nl(input: &str) -> Option<String> {
         "помощь" | "help" => Some("help".into()),
         _ => {
             if lower.starts_with("найди ") || lower.starts_with("search ") {
-                let q = s.splitn(2, char::is_whitespace).nth(1).unwrap_or("").trim();
+                let q = s
+                    .split_once(char::is_whitespace)
+                    .map(|x| x.1)
+                    .unwrap_or("")
+                    .trim();
                 if !q.is_empty() {
                     return Some(format!("search {q}"));
                 }

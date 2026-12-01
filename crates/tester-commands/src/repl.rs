@@ -117,14 +117,14 @@ fn handle_slash(
                     let next: AgentMode = raw.parse().map_err(anyhow::Error::msg)?;
                     ctx.mode = next;
 
-                    if let Some(sys) = session.messages.first_mut() {
-                        if sys.role == "system" {
-                            *sys = ChatMessage::system(system_prompt(
-                                &ctx.profile,
-                                &ctx.config,
-                                ctx.mode,
-                            ));
-                        }
+                    if let Some(sys) = session.messages.first_mut()
+                        && sys.role == "system"
+                    {
+                        *sys = ChatMessage::system(system_prompt(
+                            &ctx.profile,
+                            &ctx.config,
+                            ctx.mode,
+                        ));
                     }
                     eprintln!(
                         "{}",

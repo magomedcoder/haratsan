@@ -36,16 +36,16 @@ pub fn knowledge_search(root: &Path, query: &str) -> Result<String> {
             if !entry.file_type().is_file() {
                 continue;
             }
-            if let Ok(text) = fs::read_to_string(entry.path()) {
-                if text.to_ascii_lowercase().contains(&q) {
-                    let rel = entry
-                        .path()
-                        .strip_prefix(&kbase)
-                        .unwrap_or(entry.path())
-                        .display()
-                        .to_string();
-                    hits.push(rel);
-                }
+            if let Ok(text) = fs::read_to_string(entry.path())
+                && text.to_ascii_lowercase().contains(&q)
+            {
+                let rel = entry
+                    .path()
+                    .strip_prefix(&kbase)
+                    .unwrap_or(entry.path())
+                    .display()
+                    .to_string();
+                hits.push(rel);
             }
         }
     }

@@ -51,25 +51,24 @@ fn extract_pdf(path: &Path, cfg: &DocumentsConfig) -> Result<ExtractOutcome> {
             )
         )
     })?;
-    if let Ok(doc) = crate::pdf::extract_document(&bytes, &crate::pdf::PdfReadOptions::default()) {
-        if let Ok(text) = doc.context_text() {
-            if text_substance(&text) >= 40 {
-                return Ok(ExtractOutcome {
-                    text,
-                    engine: "pdf-extract".into(),
-                    source: "extract",
-                });
-            }
-        }
+    if let Ok(doc) = crate::pdf::extract_document(&bytes, &crate::pdf::PdfReadOptions::default())
+        && let Ok(text) = doc.context_text()
+        && text_substance(&text) >= 40
+    {
+        return Ok(ExtractOutcome {
+            text,
+            engine: "pdf-extract".into(),
+            source: "extract",
+        });
     }
-    if let Ok(text) = crate::pdf::extract_text(&bytes) {
-        if text_substance(&text) >= 40 {
-            return Ok(ExtractOutcome {
-                text,
-                engine: "pdf-extract".into(),
-                source: "extract",
-            });
-        }
+    if let Ok(text) = crate::pdf::extract_text(&bytes)
+        && text_substance(&text) >= 40
+    {
+        return Ok(ExtractOutcome {
+            text,
+            engine: "pdf-extract".into(),
+            source: "extract",
+        });
     }
 
     let bin = cli::pdftotext_bin(cfg)?;
@@ -120,16 +119,15 @@ fn extract_office(path: &Path, cfg: &DocumentsConfig) -> Result<ExtractOutcome> 
             )
         )
     })?;
-    if let Some(format) = crate::office::readable_format(path, &bytes) {
-        if let Ok(text) = crate::office::extract_text(&bytes, &format) {
-            if !text.trim().is_empty() {
-                return Ok(ExtractOutcome {
-                    text,
-                    engine: "libreoffice-pure".into(),
-                    source: "extract",
-                });
-            }
-        }
+    if let Some(format) = crate::office::readable_format(path, &bytes)
+        && let Ok(text) = crate::office::extract_text(&bytes, &format)
+        && !text.trim().is_empty()
+    {
+        return Ok(ExtractOutcome {
+            text,
+            engine: "libreoffice-pure".into(),
+            source: "extract",
+        });
     }
 
     let bin = cli::soffice_bin(cfg)?;
