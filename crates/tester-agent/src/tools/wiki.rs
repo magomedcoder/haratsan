@@ -135,16 +135,11 @@ impl Tool for WikiScenarioList {
             .scenarios
             .iter()
             .filter(|s| {
-                if let Some(v) = &version
-                    && s.version != *v
-                    && s.version != "default"
-                {
-                    return false;
-                }
-                if uncovered_only && s.coverage == "covered" {
-                    return false;
-                }
-                true
+                let version_ok = version
+                    .as_ref()
+                    .is_none_or(|v| s.version == *v || s.version == "default");
+                let coverage_ok = !uncovered_only || s.coverage != "covered";
+                version_ok && coverage_ok
             })
             .map(|s| {
                 serde_json::json!({
