@@ -151,23 +151,6 @@ mod go_queries {
     "#;
 }
 
-mod java_queries {
-    pub const DEFS: &str = r#"
-      (method_declaration name: (identifier) @name) @method
-      (class_declaration  name: (identifier) @name) @class
-      (interface_declaration name: (identifier) @name) @interface
-      (enum_declaration name: (identifier) @name) @enum
-    "#;
-
-    pub const CALLS: &str = r#"
-      (method_invocation name: (identifier) @callee) @call
-    "#;
-
-    pub const IMPORTS: &str = r#"
-      (import_declaration (scoped_identifier) @import_path)
-    "#;
-}
-
 mod cpp_queries {
     pub const DEFS: &str = r#"
       (function_definition declarator: (function_declarator declarator: (identifier) @name)) @fn
@@ -187,96 +170,11 @@ mod cpp_queries {
     "#;
 }
 
-mod c_queries {
-    pub const DEFS: &str = r#"
-      (function_definition declarator: (function_declarator declarator: (identifier) @name)) @fn
-      (struct_specifier    name: (type_identifier) @name) @struct
-      (enum_specifier      name: (type_identifier) @name) @enum
-    "#;
-
-    pub const CALLS: &str = r#"
-      (call_expression function: (identifier) @callee) @call
-    "#;
-
-    pub const IMPORTS: &str = r#"
-      (preproc_include path: (string_literal) @import_path)
-      (preproc_include path: (system_lib_string) @import_path)
-    "#;
-}
-
-mod csharp_queries {
+mod kotlin_queries {
     pub const DEFS: &str = r#"
       (class_declaration name: (identifier) @name) @class
-      (struct_declaration name: (identifier) @name) @struct
-      (interface_declaration name: (identifier) @name) @interface
-      (enum_declaration name: (identifier) @name) @enum
-      (method_declaration name: (identifier) @name) @method
-      (namespace_declaration name: (identifier) @name) @module
-    "#;
-
-    pub const CALLS: &str = r#"
-      (invocation_expression function: (identifier) @callee) @call
-      (invocation_expression function: (member_access_expression name: (identifier) @callee)) @call
-    "#;
-
-    pub const IMPORTS: &str = r#"
-      (using_directive (identifier) @import_path)
-    "#;
-}
-
-mod ruby_queries {
-    pub const DEFS: &str = r#"
-      (class name: (constant) @name) @class
-      (module name: (constant) @name) @module
-      (method name: (identifier) @name) @fn
-      (singleton_method name: (identifier) @name) @fn
-    "#;
-
-    pub const CALLS: &str = r#"
-      (call method: (identifier) @callee) @call
-    "#;
-
-    pub const IMPORTS: &str = "";
-}
-
-mod bash_queries {
-    pub const DEFS: &str = r#"
-      (function_definition name: (word) @name) @fn
-    "#;
-
-    pub const CALLS: &str = r#"
-      (command name: (command_name (word) @callee)) @call
-    "#;
-
-    pub const IMPORTS: &str = "";
-}
-
-mod scala_queries {
-    pub const DEFS: &str = r#"
-      (class_definition name: (identifier) @name) @class
-      (object_definition name: (identifier) @name) @module
-      (trait_definition name: (identifier) @name) @trait
-      (function_definition name: (identifier) @name) @fn
+      (object_declaration name: (identifier) @name) @class
       (function_declaration name: (identifier) @name) @fn
-    "#;
-
-    pub const CALLS: &str = r#"
-      (call_expression function: (identifier) @callee) @call
-    "#;
-
-    pub const IMPORTS: &str = r#"
-      (import_declaration path: (identifier) @import_path)
-    "#;
-}
-
-mod julia_queries {
-    pub const DEFS: &str = r#"
-      (function_definition (signature (call_expression (identifier) @name))) @fn
-      (struct_definition (type_head (identifier) @name)) @struct
-      (struct_definition (type_head (binary_expression (identifier) @name))) @struct
-      (module_definition name: (identifier) @name) @module
-      (macro_definition (signature (call_expression (identifier) @name))) @macro
-      (abstract_definition (type_head (identifier) @name)) @type
     "#;
 
     pub const CALLS: &str = r#"
@@ -284,69 +182,8 @@ mod julia_queries {
     "#;
 
     pub const IMPORTS: &str = r#"
-      (using_statement (identifier) @import_path)
-      (import_statement (selected_import (identifier) @import_path))
-    "#;
-}
-
-mod lua_queries {
-    pub const DEFS: &str = r#"
-      (function_declaration name: (identifier) @name) @fn
-      (function_declaration name: (dot_index_expression field: (identifier) @name)) @fn
-      (function_declaration name: (method_index_expression method: (identifier) @name)) @method
-    "#;
-
-    pub const CALLS: &str = r#"
-      (function_call name: (identifier) @callee) @call
-      (function_call name: (dot_index_expression field: (identifier) @callee)) @call
-      (function_call name: (method_index_expression method: (identifier) @callee)) @call
-    "#;
-
-    pub const IMPORTS: &str = "";
-}
-
-mod r_queries {
-    pub const DEFS: &str = r#"
-      (binary_operator lhs: (identifier) @name rhs: (function_definition)) @fn
-    "#;
-
-    pub const CALLS: &str = r#"
-      (call function: (identifier) @callee) @call
-    "#;
-
-    pub const IMPORTS: &str = "";
-}
-
-mod zig_queries {
-    pub const DEFS: &str = r#"
-      (function_declaration name: (identifier) @name) @fn
-      (variable_declaration (identifier) @name (struct_declaration)) @struct
-      (variable_declaration (identifier) @name (enum_declaration)) @enum
-    "#;
-
-    pub const CALLS: &str = r#"
-      (call_expression function: (identifier) @callee) @call
-      (call_expression function: (field_expression member: (identifier) @callee)) @call
-    "#;
-
-    pub const IMPORTS: &str = r#"
-      (builtin_function (builtin_identifier) (arguments (string (string_content) @import_path)))
-    "#;
-}
-
-mod swift_queries {
-    pub const DEFS: &str = r#"
-      (function_declaration name: (simple_identifier) @name) @fn
-      (class_declaration name: (type_identifier) @name) @class
-      (protocol_declaration name: (type_identifier) @name) @interface
-    "#;
-
-    pub const CALLS: &str = r#"
-      (call_expression (simple_identifier) @callee) @call
-    "#;
-
-    pub const IMPORTS: &str = r#"
-      (import_declaration (identifier) @import_path)
+      (import (qualified_identifier) @import_path)
+      (import (identifier) @import_path)
     "#;
 }
 
@@ -367,18 +204,6 @@ mod dart_queries {
     pub const IMPORTS: &str = r#"
       (import_or_export (library_import (import_specification uri: (configurable_uri (uri (string_literal) @import_path)))))
     "#;
-}
-
-mod erlang_queries {
-    pub const DEFS: &str = r#"
-      (fun_decl clause: (function_clause name: (atom) @name)) @fn
-    "#;
-
-    pub const CALLS: &str = r#"
-      (call expr: (atom) @callee) @call
-    "#;
-
-    pub const IMPORTS: &str = "";
 }
 
 mod php_queries {
@@ -406,40 +231,6 @@ mod php_queries {
     "#;
 }
 
-mod ocaml_queries {
-    pub const DEFS: &str = r#"
-      (module_definition (module_binding (module_name) @name)) @module
-      (value_definition (let_binding pattern: (value_name) @name)) @fn
-      (type_definition (type_binding name: (type_constructor) @name)) @type
-      (exception_definition (constructor_declaration (constructor_name) @name)) @class
-      (class_definition (class_binding (class_name) @name)) @class
-      (method_definition (method_name) @name) @fn
-      (module_type_definition (module_type_name) @name) @interface
-    "#;
-    pub const CALLS: &str = r#"
-      (application_expression function: (value_path (value_name) @callee)) @call
-    "#;
-    pub const IMPORTS: &str = r#"
-      (open_module module: (module_path (module_name) @import_path))
-    "#;
-}
-
-mod ocaml_interface_queries {
-    pub const DEFS: &str = r#"
-      (module_definition (module_binding (module_name) @name)) @module
-      (value_specification (value_name) @name) @fn
-      (type_definition (type_binding name: (type_constructor) @name)) @type
-      (exception_definition (constructor_declaration (constructor_name) @name)) @class
-      (class_definition (class_binding (class_name) @name)) @class
-      (method_specification (method_name) @name) @fn
-      (module_type_definition (module_type_name) @name) @interface
-    "#;
-    pub const CALLS: &str = "";
-    pub const IMPORTS: &str = r#"
-      (open_module_signature module: (extended_module_path (module_name) @import_path))
-    "#;
-}
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SupportedLanguage {
     Rust,
@@ -448,23 +239,10 @@ pub enum SupportedLanguage {
     TypeScript,
     Tsx,
     Go,
-    Java,
     Cpp,
-    C,
-    CSharp,
-    Ruby,
-    Bash,
-    Scala,
-    Julia,
-    Lua,
-    R,
-    Zig,
-    Swift,
     Dart,
-    Erlang,
+    Kotlin,
     Php,
-    Ocaml,
-    OcamlInterface,
 }
 
 impl SupportedLanguage {
@@ -476,23 +254,10 @@ impl SupportedLanguage {
             "ts" => Some(Self::TypeScript),
             "tsx" => Some(Self::Tsx),
             "go" => Some(Self::Go),
-            "java" => Some(Self::Java),
-            "cpp" | "cc" | "cxx" | "hpp" | "hxx" => Some(Self::Cpp),
-            "c" | "h" => Some(Self::C),
-            "cs" => Some(Self::CSharp),
-            "rb" => Some(Self::Ruby),
-            "sh" | "bash" => Some(Self::Bash),
-            "scala" | "sc" => Some(Self::Scala),
-            "jl" => Some(Self::Julia),
-            "lua" => Some(Self::Lua),
-            "r" | "R" => Some(Self::R),
-            "zig" => Some(Self::Zig),
-            "swift" => Some(Self::Swift),
+            "cpp" | "cc" | "cxx" | "hpp" | "hxx" | "h" => Some(Self::Cpp),
             "dart" => Some(Self::Dart),
-            "erl" | "hrl" => Some(Self::Erlang),
+            "kt" | "kts" => Some(Self::Kotlin),
             "php" => Some(Self::Php),
-            "ml" => Some(Self::Ocaml),
-            "mli" => Some(Self::OcamlInterface),
             _ => None,
         }
     }
@@ -505,23 +270,10 @@ impl SupportedLanguage {
             Self::TypeScript => tree_sitter_typescript::LANGUAGE_TYPESCRIPT.into(),
             Self::Tsx => tree_sitter_typescript::LANGUAGE_TSX.into(),
             Self::Go => tree_sitter_go::LANGUAGE.into(),
-            Self::Java => tree_sitter_java::LANGUAGE.into(),
             Self::Cpp => tree_sitter_cpp::LANGUAGE.into(),
-            Self::C => tree_sitter_c::LANGUAGE.into(),
-            Self::CSharp => tree_sitter_c_sharp::LANGUAGE.into(),
-            Self::Ruby => tree_sitter_ruby::LANGUAGE.into(),
-            Self::Bash => tree_sitter_bash::LANGUAGE.into(),
-            Self::Scala => tree_sitter_scala::LANGUAGE.into(),
-            Self::Julia => tree_sitter_julia::LANGUAGE.into(),
-            Self::Lua => tree_sitter_lua::LANGUAGE.into(),
-            Self::R => tree_sitter_r::LANGUAGE.into(),
-            Self::Zig => tree_sitter_zig::LANGUAGE.into(),
-            Self::Swift => tree_sitter_swift::LANGUAGE.into(),
             Self::Dart => tree_sitter_dart::LANGUAGE.into(),
-            Self::Erlang => tree_sitter_erlang::LANGUAGE.into(),
+            Self::Kotlin => tree_sitter_kotlin_ng::LANGUAGE.into(),
             Self::Php => tree_sitter_php::LANGUAGE_PHP.into(),
-            Self::Ocaml => tree_sitter_ocaml::LANGUAGE_OCAML.into(),
-            Self::OcamlInterface => tree_sitter_ocaml::LANGUAGE_OCAML_INTERFACE.into(),
         }
     }
 
@@ -533,23 +285,10 @@ impl SupportedLanguage {
             Self::TypeScript => ts_queries::DEFS,
             Self::Tsx => tsx_queries::DEFS,
             Self::Go => go_queries::DEFS,
-            Self::Java => java_queries::DEFS,
             Self::Cpp => cpp_queries::DEFS,
-            Self::C => c_queries::DEFS,
-            Self::CSharp => csharp_queries::DEFS,
-            Self::Ruby => ruby_queries::DEFS,
-            Self::Bash => bash_queries::DEFS,
-            Self::Scala => scala_queries::DEFS,
-            Self::Julia => julia_queries::DEFS,
-            Self::Lua => lua_queries::DEFS,
-            Self::R => r_queries::DEFS,
-            Self::Zig => zig_queries::DEFS,
-            Self::Swift => swift_queries::DEFS,
             Self::Dart => dart_queries::DEFS,
-            Self::Erlang => erlang_queries::DEFS,
+            Self::Kotlin => kotlin_queries::DEFS,
             Self::Php => php_queries::DEFS,
-            Self::Ocaml => ocaml_queries::DEFS,
-            Self::OcamlInterface => ocaml_interface_queries::DEFS,
         }
     }
 
@@ -561,23 +300,10 @@ impl SupportedLanguage {
             Self::TypeScript => ts_queries::CALLS,
             Self::Tsx => tsx_queries::CALLS,
             Self::Go => go_queries::CALLS,
-            Self::Java => java_queries::CALLS,
             Self::Cpp => cpp_queries::CALLS,
-            Self::C => c_queries::CALLS,
-            Self::CSharp => csharp_queries::CALLS,
-            Self::Ruby => ruby_queries::CALLS,
-            Self::Bash => bash_queries::CALLS,
-            Self::Scala => scala_queries::CALLS,
-            Self::Julia => julia_queries::CALLS,
-            Self::Lua => lua_queries::CALLS,
-            Self::R => r_queries::CALLS,
-            Self::Zig => zig_queries::CALLS,
-            Self::Swift => swift_queries::CALLS,
             Self::Dart => dart_queries::CALLS,
-            Self::Erlang => erlang_queries::CALLS,
+            Self::Kotlin => kotlin_queries::CALLS,
             Self::Php => php_queries::CALLS,
-            Self::Ocaml => ocaml_queries::CALLS,
-            Self::OcamlInterface => ocaml_interface_queries::CALLS,
         }
     }
 
@@ -589,23 +315,10 @@ impl SupportedLanguage {
             Self::TypeScript => ts_queries::IMPORTS,
             Self::Tsx => tsx_queries::IMPORTS,
             Self::Go => go_queries::IMPORTS,
-            Self::Java => java_queries::IMPORTS,
             Self::Cpp => cpp_queries::IMPORTS,
-            Self::C => c_queries::IMPORTS,
-            Self::CSharp => csharp_queries::IMPORTS,
-            Self::Ruby => ruby_queries::IMPORTS,
-            Self::Bash => bash_queries::IMPORTS,
-            Self::Scala => scala_queries::IMPORTS,
-            Self::Julia => julia_queries::IMPORTS,
-            Self::Lua => lua_queries::IMPORTS,
-            Self::R => r_queries::IMPORTS,
-            Self::Zig => zig_queries::IMPORTS,
-            Self::Swift => swift_queries::IMPORTS,
             Self::Dart => dart_queries::IMPORTS,
-            Self::Erlang => erlang_queries::IMPORTS,
+            Self::Kotlin => kotlin_queries::IMPORTS,
             Self::Php => php_queries::IMPORTS,
-            Self::Ocaml => ocaml_queries::IMPORTS,
-            Self::OcamlInterface => ocaml_interface_queries::IMPORTS,
         }
     }
 
@@ -617,23 +330,10 @@ impl SupportedLanguage {
             Self::TypeScript => "typescript",
             Self::Tsx => "tsx",
             Self::Go => "go",
-            Self::Java => "java",
             Self::Cpp => "cpp",
-            Self::C => "c",
-            Self::CSharp => "csharp",
-            Self::Ruby => "ruby",
-            Self::Bash => "bash",
-            Self::Scala => "scala",
-            Self::Julia => "julia",
-            Self::Lua => "lua",
-            Self::R => "r",
-            Self::Zig => "zig",
-            Self::Swift => "swift",
             Self::Dart => "dart",
-            Self::Erlang => "erlang",
+            Self::Kotlin => "kotlin",
             Self::Php => "php",
-            Self::Ocaml => "ocaml",
-            Self::OcamlInterface => "ocaml_interface",
         }
     }
 }
@@ -968,23 +668,10 @@ pub struct GraphExtractor {
     typescript: LanguageQueries,
     tsx: LanguageQueries,
     go: LanguageQueries,
-    java: LanguageQueries,
     cpp: LanguageQueries,
-    c: LanguageQueries,
-    csharp: LanguageQueries,
-    ruby: LanguageQueries,
-    bash: LanguageQueries,
-    scala: LanguageQueries,
-    julia: LanguageQueries,
-    lua: LanguageQueries,
-    r: LanguageQueries,
-    zig: LanguageQueries,
-    swift: LanguageQueries,
     dart: LanguageQueries,
-    erlang: LanguageQueries,
+    kotlin: LanguageQueries,
     php: LanguageQueries,
-    ocaml: LanguageQueries,
-    ocaml_interface: LanguageQueries,
 }
 
 impl GraphExtractor {
@@ -996,26 +683,12 @@ impl GraphExtractor {
             typescript: LanguageQueries::compile(SupportedLanguage::TypeScript)?,
             tsx: LanguageQueries::compile(SupportedLanguage::Tsx)?,
             go: LanguageQueries::compile(SupportedLanguage::Go)?,
-            java: LanguageQueries::compile(SupportedLanguage::Java)?,
             cpp: LanguageQueries::compile(SupportedLanguage::Cpp)?,
-            c: LanguageQueries::compile(SupportedLanguage::C)?,
-            csharp: LanguageQueries::compile(SupportedLanguage::CSharp)?,
-            ruby: LanguageQueries::compile(SupportedLanguage::Ruby)?,
-            bash: LanguageQueries::compile(SupportedLanguage::Bash)?,
-            scala: LanguageQueries::compile(SupportedLanguage::Scala)?,
-            julia: LanguageQueries::compile(SupportedLanguage::Julia)?,
-            lua: LanguageQueries::compile(SupportedLanguage::Lua)?,
-            r: LanguageQueries::compile(SupportedLanguage::R)?,
-            zig: LanguageQueries::compile(SupportedLanguage::Zig)?,
-            swift: LanguageQueries::compile(SupportedLanguage::Swift)?,
             dart: LanguageQueries::compile(SupportedLanguage::Dart)?,
-            erlang: LanguageQueries::compile(SupportedLanguage::Erlang)?,
+            kotlin: LanguageQueries::compile(SupportedLanguage::Kotlin)?,
             php: LanguageQueries::compile(SupportedLanguage::Php)?,
-            ocaml: LanguageQueries::compile(SupportedLanguage::Ocaml)?,
-            ocaml_interface: LanguageQueries::compile(SupportedLanguage::OcamlInterface)?,
         })
     }
-
     pub fn extract_from_file(
         &self,
         path: &Path,
@@ -1197,23 +870,10 @@ impl GraphExtractor {
             SupportedLanguage::TypeScript => &self.typescript,
             SupportedLanguage::Tsx => &self.tsx,
             SupportedLanguage::Go => &self.go,
-            SupportedLanguage::Java => &self.java,
             SupportedLanguage::Cpp => &self.cpp,
-            SupportedLanguage::C => &self.c,
-            SupportedLanguage::CSharp => &self.csharp,
-            SupportedLanguage::Ruby => &self.ruby,
-            SupportedLanguage::Bash => &self.bash,
-            SupportedLanguage::Scala => &self.scala,
-            SupportedLanguage::Julia => &self.julia,
-            SupportedLanguage::Lua => &self.lua,
-            SupportedLanguage::R => &self.r,
-            SupportedLanguage::Zig => &self.zig,
-            SupportedLanguage::Swift => &self.swift,
             SupportedLanguage::Dart => &self.dart,
-            SupportedLanguage::Erlang => &self.erlang,
+            SupportedLanguage::Kotlin => &self.kotlin,
             SupportedLanguage::Php => &self.php,
-            SupportedLanguage::Ocaml => &self.ocaml,
-            SupportedLanguage::OcamlInterface => &self.ocaml_interface,
         }
     }
 }
@@ -1247,47 +907,14 @@ fn enclosing_function_or_method(
             ]
         }
         SupportedLanguage::Go => &["function_declaration", "method_declaration"],
-        SupportedLanguage::Java => &["method_declaration"],
-        SupportedLanguage::Cpp | SupportedLanguage::C => &["function_definition"],
-        SupportedLanguage::CSharp => &["method_declaration"],
-        SupportedLanguage::Ruby => &["method", "singleton_method"],
-        SupportedLanguage::Bash => &["function_definition"],
-        SupportedLanguage::Scala => &["function_definition"],
-        SupportedLanguage::Julia => &["function_definition"],
-        SupportedLanguage::Lua => &["function_declaration"],
-        SupportedLanguage::R => &["function_definition"],
-        SupportedLanguage::Zig => &["function_declaration"],
-        SupportedLanguage::Swift => &["function_declaration"],
+        SupportedLanguage::Cpp => &["function_definition"],
         SupportedLanguage::Dart => &["function_declaration", "method_declaration"],
-        SupportedLanguage::Erlang => &["function_clause"],
+        SupportedLanguage::Kotlin => &["function_declaration"],
         SupportedLanguage::Php => &["function_definition", "method_declaration"],
-        SupportedLanguage::Ocaml => &["let_binding"],
-        SupportedLanguage::OcamlInterface => &["value_specification"],
     };
     let name_field = match lang {
-        SupportedLanguage::Rust
-        | SupportedLanguage::Python
-        | SupportedLanguage::JavaScript
-        | SupportedLanguage::TypeScript
-        | SupportedLanguage::Tsx
-        | SupportedLanguage::Go
-        | SupportedLanguage::Java
-        | SupportedLanguage::CSharp
-        | SupportedLanguage::Ruby
-        | SupportedLanguage::Bash
-        | SupportedLanguage::Scala
-        | SupportedLanguage::Julia
-        | SupportedLanguage::Lua
-        | SupportedLanguage::R
-        | SupportedLanguage::Zig
-        | SupportedLanguage::Swift
-        | SupportedLanguage::Dart
-        | SupportedLanguage::Erlang
-        | SupportedLanguage::Php
-        | SupportedLanguage::OcamlInterface => "name",
-        SupportedLanguage::Ocaml => "pattern",
-
-        SupportedLanguage::Cpp | SupportedLanguage::C => "declarator",
+        SupportedLanguage::Cpp => "declarator",
+        _ => "name",
     };
     loop {
         node = node.parent()?;
@@ -1456,90 +1083,6 @@ function process(key) { return fetch(key); }
         );
     }
 
-    const OCAML_SAMPLE: &str = r#"
-    module M = struct
-      let x = 0
-      let my_func a = a + 1
-    end
-    open Core
-    let () = print_endline "hello"
-    let () = M.my_func 1
-    type my_type = int * string
-    exception MyError
-    class point = object
-      val mutable x = 0
-      method get_x = x
-    end
-    module type S = sig end
-    "#;
-
-    const OCAML_INTERFACE_SAMPLE: &str = r#"
-    module M : sig
-      val x : int
-      val my_func : int -> int
-    end
-    open Core
-    type my_type = int * string
-    exception MyError
-    class point : object
-      method get_x : int
-    end
-    module type S = sig end
-    "#;
-
-    #[test]
-    fn ocaml_extracts_module_and_functions_and_edge_cases() {
-        let ex = extractor();
-        let (nodes, _) = ex
-            .extract_from_file(&PathBuf::from("a.ml"), "a.ml", OCAML_SAMPLE)
-            .unwrap();
-        let kinds: Vec<&str> = nodes.iter().map(|n| n.kind.as_str()).collect();
-        assert!(kinds.contains(&"module"), "{kinds:?}");
-        assert!(kinds.contains(&"fn"), "{kinds:?}");
-        assert!(kinds.contains(&"type"), "{kinds:?}");
-        assert!(kinds.contains(&"class"), "{kinds:?}");
-        assert!(kinds.contains(&"interface"), "{kinds:?}");
-    }
-
-    #[test]
-    fn ocaml_extracts_call_and_import_edges() {
-        let ex = extractor();
-        let (_, edges) = ex
-            .extract_from_file(&PathBuf::from("a.ml"), "a.ml", OCAML_SAMPLE)
-            .unwrap();
-        assert!(edges.iter().any(|e| e.relation == "calls"), "no call edge");
-        assert!(
-            edges.iter().any(|e| e.relation == "imports"),
-            "no import edge"
-        );
-    }
-
-    #[test]
-    fn ocaml_interface_extracts_module_and_functions_and_edge_cases() {
-        let ex = extractor();
-        let (nodes, _) = ex
-            .extract_from_file(&PathBuf::from("a.mli"), "a.mli", OCAML_INTERFACE_SAMPLE)
-            .unwrap();
-        let kinds: Vec<&str> = nodes.iter().map(|n| n.kind.as_str()).collect();
-        assert!(kinds.contains(&"module"), "{kinds:?}");
-        assert!(kinds.contains(&"fn"), "{kinds:?}");
-        assert!(kinds.contains(&"type"), "{kinds:?}");
-        assert!(kinds.contains(&"class"), "{kinds:?}");
-        assert!(kinds.contains(&"interface"), "{kinds:?}");
-    }
-
-    #[test]
-    fn ocaml_interface_extracts_import_edges() {
-        let ex = extractor();
-        let (_, edges) = ex
-            .extract_from_file(&PathBuf::from("a.mli"), "a.mli", OCAML_INTERFACE_SAMPLE)
-            .unwrap();
-        assert!(
-            edges.iter().any(|e| e.relation == "imports"),
-            "no import edge"
-        );
-    }
-
     const GO_SAMPLE: &str = r#"
 package main
 
@@ -1550,15 +1093,6 @@ type Cache struct{}
 func fetch(key string) string { return "" }
 func process(key string) string { return fetch(key) }
 func (c *Cache) Get(key string) string { return fetch(key) }
-"#;
-
-    const JAVA_SAMPLE: &str = r#"
-import java.util.List;
-
-public class Cache {
-    public String get(String key) { return null; }
-    public String process(String key) { return get(key); }
-}
 "#;
 
     const CPP_SAMPLE: &str = r#"
@@ -1596,29 +1130,6 @@ std::string process(std::string key) { return fetch(key); }
     }
 
     #[test]
-    fn java_extracts_class_and_methods() {
-        let ex = extractor();
-        let (nodes, _) = ex
-            .extract_from_file(&PathBuf::from("a.java"), "a.java", JAVA_SAMPLE)
-            .unwrap();
-        let kinds: Vec<&str> = nodes.iter().map(|n| n.kind.as_str()).collect();
-        assert!(kinds.contains(&"class"), "{kinds:?}");
-        assert!(kinds.contains(&"method"), "{kinds:?}");
-    }
-
-    #[test]
-    fn java_extracts_import_edges() {
-        let ex = extractor();
-        let (_, edges) = ex
-            .extract_from_file(&PathBuf::from("a.java"), "a.java", JAVA_SAMPLE)
-            .unwrap();
-        assert!(
-            edges.iter().any(|e| e.relation == "imports"),
-            "no import edge"
-        );
-    }
-
-    #[test]
     fn cpp_extracts_struct_and_functions() {
         let ex = extractor();
         let (nodes, _) = ex
@@ -1636,282 +1147,6 @@ std::string process(std::string key) { return fetch(key); }
         let ex = extractor();
         let (_, edges) = ex
             .extract_from_file(&PathBuf::from("a.cpp"), "a.cpp", CPP_SAMPLE)
-            .unwrap();
-        assert!(
-            edges.iter().any(|e| e.relation == "imports"),
-            "no import edge"
-        );
-    }
-
-    const CSHARP_SAMPLE: &str = r#"
-using System;
-
-public class Cache {
-    public string Get(string key) { return Fetch(key); }
-    private string Fetch(string key) { return null; }
-}
-"#;
-
-    #[test]
-    fn csharp_extracts_class_and_methods() {
-        let ex = extractor();
-        let (nodes, _) = ex
-            .extract_from_file(&PathBuf::from("a.cs"), "a.cs", CSHARP_SAMPLE)
-            .unwrap();
-        let kinds: Vec<&str> = nodes.iter().map(|n| n.kind.as_str()).collect();
-        assert!(kinds.contains(&"class"), "{kinds:?}");
-        assert!(kinds.contains(&"method"), "{kinds:?}");
-    }
-
-    #[test]
-    fn csharp_extracts_call_and_import_edges() {
-        let ex = extractor();
-        let (_, edges) = ex
-            .extract_from_file(&PathBuf::from("a.cs"), "a.cs", CSHARP_SAMPLE)
-            .unwrap();
-        assert!(edges.iter().any(|e| e.relation == "calls"), "no call edge");
-        assert!(
-            edges.iter().any(|e| e.relation == "imports"),
-            "no import edge"
-        );
-    }
-
-    const RUBY_SAMPLE: &str = r#"
-module MyModule
-  class Cache
-    def fetch(key)
-      get(key)
-    end
-
-    def get(key)
-      nil
-    end
-  end
-end
-"#;
-
-    #[test]
-    fn ruby_extracts_class_and_methods() {
-        let ex = extractor();
-        let (nodes, _) = ex
-            .extract_from_file(&PathBuf::from("a.rb"), "a.rb", RUBY_SAMPLE)
-            .unwrap();
-        let kinds: Vec<&str> = nodes.iter().map(|n| n.kind.as_str()).collect();
-        assert!(kinds.contains(&"class"), "{kinds:?}");
-        assert!(kinds.contains(&"fn"), "{kinds:?}");
-    }
-
-    const BASH_SAMPLE: &str = r#"#!/bin/bash
-fetch() {
-    echo "$1"
-}
-
-process() {
-    fetch "hello"
-}
-"#;
-
-    #[test]
-    fn bash_extracts_functions() {
-        let ex = extractor();
-        let (nodes, _) = ex
-            .extract_from_file(&PathBuf::from("a.sh"), "a.sh", BASH_SAMPLE)
-            .unwrap();
-        let kinds: Vec<&str> = nodes.iter().map(|n| n.kind.as_str()).collect();
-        assert!(kinds.contains(&"fn"), "{kinds:?}");
-    }
-
-    const SCALA_SAMPLE: &str = r#"
-import scala.collection.mutable
-
-class Cache {
-  def fetch(key: String): Option[String] = {
-    get(key)
-  }
-
-  def get(key: String): Option[String] = None
-}
-"#;
-
-    #[test]
-    fn scala_extracts_class_and_functions() {
-        let ex = extractor();
-        let (nodes, _) = ex
-            .extract_from_file(&PathBuf::from("a.scala"), "a.scala", SCALA_SAMPLE)
-            .unwrap();
-        let kinds: Vec<&str> = nodes.iter().map(|n| n.kind.as_str()).collect();
-        assert!(kinds.contains(&"class"), "{kinds:?}");
-        assert!(kinds.contains(&"fn"), "{kinds:?}");
-    }
-
-    #[test]
-    fn scala_extracts_import_edges() {
-        let ex = extractor();
-        let (_, edges) = ex
-            .extract_from_file(&PathBuf::from("a.scala"), "a.scala", SCALA_SAMPLE)
-            .unwrap();
-        assert!(
-            edges.iter().any(|e| e.relation == "imports"),
-            "no import edge"
-        );
-    }
-
-    const JULIA_SAMPLE: &str = r#"
-using LinearAlgebra
-
-struct Cache
-    data::Dict{String, String}
-end
-
-function fetch(key::String)
-    return get(key)
-end
-"#;
-
-    #[test]
-    fn julia_extracts_struct_and_functions() {
-        let ex = extractor();
-        let (nodes, _) = ex
-            .extract_from_file(&PathBuf::from("a.jl"), "a.jl", JULIA_SAMPLE)
-            .unwrap();
-        let kinds: Vec<&str> = nodes.iter().map(|n| n.kind.as_str()).collect();
-        assert!(
-            kinds.contains(&"struct") || kinds.contains(&"fn"),
-            "{kinds:?}"
-        );
-    }
-
-    #[test]
-    fn julia_extracts_import_edges() {
-        let ex = extractor();
-        let (_, edges) = ex
-            .extract_from_file(&PathBuf::from("a.jl"), "a.jl", JULIA_SAMPLE)
-            .unwrap();
-        assert!(
-            edges.iter().any(|e| e.relation == "imports"),
-            "no import edge"
-        );
-    }
-
-    const LUA_SAMPLE: &str = r#"
-local Cache = {}
-
-function Cache.new()
-    return {}
-end
-
-function Cache:get(key)
-    return self.data[key]
-end
-
-local function helper(x)
-    return x + 1
-end
-"#;
-
-    #[test]
-    fn lua_extracts_functions() {
-        let ex = extractor();
-        let (nodes, _) = ex
-            .extract_from_file(&PathBuf::from("a.lua"), "a.lua", LUA_SAMPLE)
-            .unwrap();
-        let kinds: Vec<&str> = nodes.iter().map(|n| n.kind.as_str()).collect();
-        assert!(
-            kinds.contains(&"fn") || kinds.contains(&"method"),
-            "{kinds:?}"
-        );
-    }
-
-    const R_SAMPLE: &str = r#"
-fetch <- function(key) {
-  result <- get(key)
-  return(result)
-}
-
-process <- function(key) {
-  fetch(key)
-}
-"#;
-
-    #[test]
-    fn r_extracts_functions() {
-        let ex = extractor();
-        let (nodes, _) = ex
-            .extract_from_file(&PathBuf::from("a.r"), "a.r", R_SAMPLE)
-            .unwrap();
-        let kinds: Vec<&str> = nodes.iter().map(|n| n.kind.as_str()).collect();
-        assert!(kinds.contains(&"fn"), "{kinds:?}");
-    }
-
-    const ZIG_SAMPLE: &str = r#"
-const std = @import("std");
-
-const Cache = struct {
-    pub fn get(self: *Cache, key: []const u8) ?[]const u8 {
-        return self.data.get(key);
-    }
-};
-
-fn helper(x: u32) u32 {
-    return x + 1;
-}
-"#;
-
-    #[test]
-    fn zig_extracts_struct_and_functions() {
-        let ex = extractor();
-        let (nodes, _) = ex
-            .extract_from_file(&PathBuf::from("a.zig"), "a.zig", ZIG_SAMPLE)
-            .unwrap();
-        let kinds: Vec<&str> = nodes.iter().map(|n| n.kind.as_str()).collect();
-        assert!(
-            kinds.contains(&"struct") || kinds.contains(&"fn"),
-            "{kinds:?}"
-        );
-    }
-
-    #[test]
-    fn zig_extracts_import_edges() {
-        let ex = extractor();
-        let (_, edges) = ex
-            .extract_from_file(&PathBuf::from("a.zig"), "a.zig", ZIG_SAMPLE)
-            .unwrap();
-        assert!(
-            edges.iter().any(|e| e.relation == "imports"),
-            "no import edge"
-        );
-    }
-
-    const SWIFT_SAMPLE: &str = r#"
-import Foundation
-
-class Cache {
-    func get(key: String) -> String? {
-        return fetch(key: key)
-    }
-
-    func fetch(key: String) -> String? {
-        return nil
-    }
-}
-"#;
-
-    #[test]
-    fn swift_extracts_class_and_functions() {
-        let ex = extractor();
-        let (nodes, _) = ex
-            .extract_from_file(&PathBuf::from("a.swift"), "a.swift", SWIFT_SAMPLE)
-            .unwrap();
-        let kinds: Vec<&str> = nodes.iter().map(|n| n.kind.as_str()).collect();
-        assert!(kinds.contains(&"class"), "{kinds:?}");
-        assert!(kinds.contains(&"fn"), "{kinds:?}");
-    }
-
-    #[test]
-    fn swift_extracts_import_edges() {
-        let ex = extractor();
-        let (_, edges) = ex
-            .extract_from_file(&PathBuf::from("a.swift"), "a.swift", SWIFT_SAMPLE)
             .unwrap();
         assert!(
             edges.iter().any(|e| e.relation == "imports"),
@@ -1955,24 +1190,40 @@ class Cache {
         );
     }
 
-    const ERLANG_SAMPLE: &str = r#"
--module(cache).
--export([get/1, fetch/1]).
+    const KOTLIN_SAMPLE: &str = r#"
+import foo.bar
 
-get(Key) ->
-    maps:get(Key, #{}).
+class Cache {
+    fun get(key: String): String? {
+        return fetch(key)
+    }
 
-fetch(Key) ->
-    get(Key).
+    fun fetch(key: String): String? {
+        return null
+    }
+}
 "#;
 
     #[test]
-    fn erlang_extracts_functions() {
+    fn kotlin_extracts_class_and_functions() {
         let ex = extractor();
         let (nodes, _) = ex
-            .extract_from_file(&PathBuf::from("a.erl"), "a.erl", ERLANG_SAMPLE)
+            .extract_from_file(&PathBuf::from("a.kt"), "a.kt", KOTLIN_SAMPLE)
             .unwrap();
         let kinds: Vec<&str> = nodes.iter().map(|n| n.kind.as_str()).collect();
+        assert!(kinds.contains(&"class"), "{kinds:?}");
         assert!(kinds.contains(&"fn"), "{kinds:?}");
+    }
+
+    #[test]
+    fn kotlin_extracts_import_edges() {
+        let ex = extractor();
+        let (_, edges) = ex
+            .extract_from_file(&PathBuf::from("a.kt"), "a.kt", KOTLIN_SAMPLE)
+            .unwrap();
+        assert!(
+            edges.iter().any(|e| e.relation == "imports"),
+            "no import edge"
+        );
     }
 }

@@ -49,6 +49,16 @@ Order: `--locale` -> `TESTER_LOCALE` -> `LC_*`/`LANG` -> default `en` -> else `l
 | `wiki/`, `docs/`      | Wiki / document caches    |
 | `traces/`, `*repair*` | Pipeline artifacts        |
 
+## Local CI checks
+
+From a source checkout, before push/PR:
+
+```bash
+./scripts/check.sh
+```
+
+Same steps as `.github/workflows/ci.yml` (`fmt`, `clippy -D warnings`, `test`). Details: [Contributing](../CONTRIBUTING.md).
+
 ## Related guides
 
 [Getting started](getting-started.md) [Modes](modes.md) [Coding](coding.md) [Testing](testing.md) [Config](config.md)

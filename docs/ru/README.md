@@ -11,6 +11,8 @@
 | [CLI](cli.md)                       | Все команды терминала                             |
 | [TUI](ui.md)                        | Slash и клавиши                                   |
 | [Конфиг](config.md)                 | Полный `~/.tester/tester.toml`                    |
-| [Справка](reference.md)             | Коды выхода, политика путей, пути на диске        |
+| [Справка](reference.md)             | Коды выхода, пути, локальные проверки CI          |
+
+Перед PR: [Contributing](../../CONTRIBUTING.md) (`./scripts/check.sh`).
 
 [English](../README.md)

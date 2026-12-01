@@ -11,6 +11,8 @@ User guides for the `tester` CLI and TUI.
 | [CLI](cli.md)                         | All terminal commands                                    |
 | [TUI](ui.md)                          | Slash commands and keybinds                              |
 | [Config](config.md)                   | Full `~/.tester/tester.toml`                             |
-| [Reference](reference.md)             | Exit codes, path policy, storage paths                   |
+| [Reference](reference.md)             | Exit codes, paths, local CI checks                       |
+
+Contributor gate: [Contributing](../CONTRIBUTING.md) (`./scripts/check.sh`).
 
 [Русский](ru/README.md)

@@ -32,4 +32,14 @@
 
 **Workspace** (`.tester/`): `session_id`, `plan.json`, `audit.jsonl`, `checkpoints/`, `wiki/`, `docs/`, `traces/`, repair-файлы.
 
+## Локальные проверки CI
+
+Из исходников, перед push/PR:
+
+```bash
+./scripts/check.sh
+```
+
+Те же шаги, что `.github/workflows/ci.yml` (`fmt`, `clippy -D warnings`, `test`). Подробнее: [Contributing](../../CONTRIBUTING.md).
+
 Гайды: [getting-started](getting-started.md) [modes](modes.md) [coding](coding.md) [testing](testing.md) [config](config.md).
