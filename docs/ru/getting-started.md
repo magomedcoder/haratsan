@@ -14,8 +14,6 @@ Windows (cmd):
 curl -fsSL -o install.cmd https://raw.githubusercontent.com/magomedcoder/tester/main/install.cmd && install.cmd
 ```
 
-Опционально: `INSTALL_DIR` (по умолчанию `~/.local/bin`), `REPO=owner/name`.
-
 ### Сборка из исходников
 
 ```bash

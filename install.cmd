@@ -1,59 +1,60 @@
 @echo off
-setlocal EnableDelayedExpansion
 
-if not defined INSTALL_DIR set "INSTALL_DIR=%USERPROFILE%\.local\bin"
-if not defined TARGET set "TARGET=x86_64-pc-windows-msvc"
+setlocal EnableExtensions
 
-where powershell >nul 2>&1 || (echo error: PowerShell is required & exit /b 1)
-
-if not defined VERSION (
-    echo Fetching latest release...
-    for /f "usebackq delims=" %%v in (`powershell -NoProfile -NonInteractive -Command ^
-        "$ErrorActionPreference='Stop'; $u='https://github.com/magomedcoder/tester/releases/latest'; try { (Invoke-WebRequest -UseBasicParsing -MaximumRedirection 0 -Uri $u).Headers.Location } catch { if ($_.Exception.Response.Headers['Location']) { $_.Exception.Response.Headers['Location'] } else { throw } }"`) do set "REDIR=%%v"
-    if defined REDIR for %%p in ("!REDIR!") do set "VERSION=%%~nxp"
+where powershell >nul 2>&1 || (
+  echo error: PowerShell is required
+  exit /b 1
 )
-if "!VERSION!"=="" (echo error: could not fetch latest release & exit /b 1)
-if /I not "!VERSION:~0,1!"=="v" set "VERSION=v!VERSION!"
 
-echo Version:  !VERSION!
-echo Platform: !TARGET!
+powershell -NoProfile -ExecutionPolicy Bypass -Command ^
+  "$ErrorActionPreference = 'Stop';" ^
+  "$installDir = Join-Path $env:USERPROFILE '.local\bin';" ^
+  "$target = 'x86_64-pc-windows-msvc';" ^
+  "$releases = 'https://github.com/magomedcoder/tester/releases';" ^
+  "Write-Host 'Fetching latest release...';" ^
+  "$req = [System.Net.HttpWebRequest]::Create(($releases + '/latest'));" ^
+  "$req.AllowAutoRedirect = $false;" ^
+  "$req.UserAgent = 'tester-install';" ^
+  "$req.Method = 'HEAD';" ^
+  "try { $resp = $req.GetResponse() } catch [System.Net.WebException] { $resp = $_.Exception.Response };" ^
+  "if ($null -eq $resp) { throw 'no response from releases/latest' };" ^
+  "$loc = $resp.Headers['Location'];" ^
+  "$resp.Close();" ^
+  "if ([string]::IsNullOrWhiteSpace($loc)) { throw 'releases/latest did not redirect to a tag' };" ^
+  "$m = [regex]::Match($loc, '/releases/tag/([^/?#]+)');" ^
+  "if (-not $m.Success) { throw ('unexpected redirect: {0}' -f $loc) };" ^
+  "$version = $m.Groups[1].Value;" ^
+  "if ($version -notmatch '^v') { $version = 'v' + $version };" ^
+  "Write-Host ('Version:  {0}' -f $version);" ^
+  "Write-Host ('Platform: {0}' -f $target);" ^
+  "$asset = 'tester-{0}-{1}.zip' -f $version, $target;" ^
+  "$url = '{0}/download/{1}/{2}' -f $releases, $version, $asset;" ^
+  "$tmp = Join-Path $env:TEMP ('tester-install-' + [guid]::NewGuid().ToString('n'));" ^
+  "New-Item -ItemType Directory -Force -Path $tmp | Out-Null;" ^
+  "try {" ^
+  "  Write-Host ('Downloading {0}...' -f $asset);" ^
+  "  $zip = Join-Path $tmp $asset;" ^
+  "  $wc = New-Object System.Net.WebClient;" ^
+  "  $wc.Headers.Add('User-Agent', 'tester-install');" ^
+  "  $wc.DownloadFile($url, $zip);" ^
+  "  $out = Join-Path $tmp 'out';" ^
+  "  Expand-Archive -LiteralPath $zip -DestinationPath $out -Force;" ^
+  "  $src = Join-Path $out 'tester.exe';" ^
+  "  if (-not (Test-Path -LiteralPath $src)) { throw 'tester.exe not found in archive' };" ^
+  "  New-Item -ItemType Directory -Force -Path $installDir | Out-Null;" ^
+  "  Copy-Item -LiteralPath $src -Destination (Join-Path $installDir 'tester.exe') -Force;" ^
+  "  Write-Host ('Installed: {0}' -f (Join-Path $installDir 'tester.exe'));" ^
+  "  if (($env:PATH -split ';') -notcontains $installDir) {" ^
+  "    Write-Host ('warning: {0} is not in PATH' -f $installDir)" ^
+  "  };" ^
+  "  Write-Host 'Run \"tester --help\" to get started.';" ^
+  "  Write-Host 'For completions: tester completions powershell';" ^
+  "} finally {" ^
+  "  if (Test-Path -LiteralPath $tmp) {" ^
+  "    Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue" ^
+  "  }" ^
+  "}"
 
-set "ASSET=tester-!VERSION!-!TARGET!.zip"
-set "URL=https://github.com/magomedcoder/tester/releases/download/!VERSION!/!ASSET!"
-set "TMP=%TEMP%\tester-install-%RANDOM%%RANDOM%"
-mkdir "!TMP!" >nul 2>&1
-
-echo Downloading !ASSET!...
-powershell -NoProfile -NonInteractive -Command ^
-    "$ErrorActionPreference='Stop'; [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; Invoke-WebRequest -UseBasicParsing -Uri '%URL%' -OutFile '%TMP%\%ASSET%'" || goto :fail_dl
-
-powershell -NoProfile -NonInteractive -Command ^
-    "$ErrorActionPreference='Stop'; Expand-Archive -LiteralPath '%TMP%\%ASSET%' -DestinationPath '%TMP%\out' -Force" || goto :fail_zip
-
-if not exist "!TMP!\out\tester.exe" goto :fail_bin
-if not exist "!INSTALL_DIR!" mkdir "!INSTALL_DIR!"
-copy /y "!TMP!\out\tester.exe" "!INSTALL_DIR!\tester.exe" >nul || goto :fail_copy
-rd /s /q "!TMP!" >nul 2>&1
-
-echo Installed: !INSTALL_DIR!\tester.exe
-echo %PATH% | findstr /I /C:"!INSTALL_DIR!" >nul || echo warning: !INSTALL_DIR! is not in PATH
-echo Run "tester --help" to get started.
-echo For completions: tester completions powershell
-endlocal
-exit /b 0
-
-:fail_dl
-echo error: download failed: !URL!
-goto :cleanup
-:fail_zip
-echo error: could not extract archive
-goto :cleanup
-:fail_bin
-echo error: tester.exe not found in archive
-goto :cleanup
-:fail_copy
-echo error: could not write to !INSTALL_DIR!
-:cleanup
-rd /s /q "!TMP!" >nul 2>&1
-endlocal
-exit /b 1
+set "ERR=%ERRORLEVEL%"
+endlocal & exit /b %ERR%

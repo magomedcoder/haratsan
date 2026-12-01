@@ -1,106 +1,128 @@
 #!/bin/sh
+
 set -eu
 
-INSTALL_DIR="${INSTALL_DIR:-$HOME/.local/bin}"
-VERSION="${VERSION:-}"
+die() {
+    echo "error: $*" >&2
+    exit 1
+}
 
-die() { echo "error: $*" >&2; exit 1; }
+command -v tar >/dev/null 2>&1 || die "'tar' is required"
+
+tag_from_latest_url() {
+    case "$1" in
+        */releases/tag/*)
+            tag=${1##*/releases/tag/}
+            tag=${tag%%[/?#]*}
+            [ -n "$tag" ] || return 1
+            printf '%s\n' "$tag"
+            ;;
+        *)
+            return 1
+            ;;
+    esac
+}
 
 if command -v curl >/dev/null 2>&1; then
-    fetch() { curl -fsSL "$1"; }
-    fetch_to() { curl -fL --retry 3 --retry-delay 1 -o "$2" "$1"; }
+    http_download() {
+        curl -fsSL --retry 3 --retry-delay 1 -o "$2" "$1"
+    }
     latest_tag() {
-        curl -fsSLI "https://github.com/magomedcoder/tester/releases/latest" \
-            | tr -d '\r' \
-            | awk 'tolower($1)=="location:" { print $2; exit }' \
-            | sed 's|.*/||'
+        url="$(curl -fsSL -o /dev/null -w '%{url_effective}' \
+            "https://github.com/magomedcoder/tester/releases/latest")" || return 1
+        tag_from_latest_url "$url"
     }
 elif command -v wget >/dev/null 2>&1; then
-    fetch() { wget -qO- "$1"; }
-    fetch_to() { wget -qO "$2" "$1"; }
+    http_download() {
+        wget -qO "$2" "$1"
+    }
     latest_tag() {
-        wget -qS --spider "https://github.com/magomedcoder/tester/releases/latest" 2>&1 \
+        loc="$(wget -qS --spider --max-redirect=0 \
+            "https://github.com/magomedcoder/tester/releases/latest" 2>&1 \
             | awk 'tolower($1)=="location:" { print $2; exit }' \
-            | tr -d '\r' \
-            | sed 's|.*/||'
+            | tr -d '\r')" || true
+        tag_from_latest_url "$loc"
     }
 else
     die "curl or wget is required"
 fi
-command -v tar >/dev/null 2>&1 || die "tar is required"
 
 case "$(uname -s)" in
-    Linux)  OS=linux ;;
-    Darwin) OS=darwin ;;
-    *)      die "unsupported OS: $(uname -s)" ;;
+    Linux)
+        case "$(uname -m)" in
+            x86_64)        arch=x86_64 ;;
+            aarch64|arm64) arch=aarch64 ;;
+            *)             die "unsupported Linux architecture: $(uname -m)" ;;
+        esac
+        if [ -e /lib/ld-musl-x86_64.so.1 ] || [ -e /lib/ld-musl-aarch64.so.1 ] \
+            || { command -v ldd >/dev/null 2>&1 && ldd --version 2>&1 | grep -qi musl; }; then
+            target="${arch}-unknown-linux-musl"
+            fallback="${arch}-unknown-linux-gnu"
+        else
+            target="${arch}-unknown-linux-gnu"
+            fallback=
+        fi
+        ;;
+    Darwin)
+        case "$(uname -m)" in
+            x86_64)        arch=x86_64 ;;
+            arm64|aarch64) arch=aarch64 ;;
+            *)             die "unsupported macOS architecture: $(uname -m)" ;;
+        esac
+        target="${arch}-apple-darwin"
+        fallback=
+        ;;
+    *)
+        die "unsupported OS: $(uname -s) (Linux and macOS only)"
+        ;;
 esac
 
-case "$(uname -m)" in
-    x86_64)        ARCH=x86_64 ;;
-    aarch64|arm64) ARCH=aarch64 ;;
-    *)             die "unsupported architecture: $(uname -m)" ;;
-esac
-
-if [ "$OS" = linux ]; then
-    if [ -e /lib/ld-musl-x86_64.so.1 ] || [ -e /lib/ld-musl-aarch64.so.1 ] \
-        || { command -v ldd >/dev/null 2>&1 && ldd --version 2>&1 | grep -qi musl; }; then
-        TARGET="${ARCH}-unknown-linux-musl"
-        FALLBACK="${ARCH}-unknown-linux-gnu"
-    else
-        TARGET="${ARCH}-unknown-linux-gnu"
-        FALLBACK=""
-    fi
-else
-    TARGET="${ARCH}-apple-darwin"
-    FALLBACK=""
-fi
-
-if [ -z "$VERSION" ]; then
-    VERSION="$(latest_tag)"
-fi
-[ -n "$VERSION" ] || die "could not resolve latest release (set VERSION=vX.Y.Z)"
-case "$VERSION" in
+version="$(latest_tag)" || die "could not resolve latest release"
+case "$version" in
     v*) ;;
-    *) VERSION="v${VERSION}" ;;
+    *) version="v${version}" ;;
 esac
 
-echo "Platform: ${TARGET}"
-echo "Version:  ${VERSION}"
+echo "Platform: ${target}"
+echo "Version:  ${version}"
+
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
 
 download() {
-    asset="tester-${VERSION}-$1.tar.gz"
-    url="https://github.com/magomedcoder/tester/releases/download/${VERSION}/${asset}"
+    asset="tester-${version}-$1.tar.gz"
     echo "Downloading ${asset}..."
-    fetch_to "$url" "${TMP}/${asset}"
+    http_download \
+        "https://github.com/magomedcoder/tester/releases/download/${version}/${asset}" \
+        "${tmp}/${asset}"
 }
 
-TMP="$(mktemp -d)"
-trap 'rm -rf "$TMP"' EXIT
-
-if ! download "$TARGET"; then
-    if [ -n "$FALLBACK" ]; then
-        echo "warning: ${TARGET} asset missing, trying ${FALLBACK}"
-        TARGET="$FALLBACK"
-        download "$TARGET" || die "download failed"
+if ! download "$target"; then
+    if [ -n "$fallback" ]; then
+        echo "warning: ${target} asset missing, trying ${fallback}"
+        target="$fallback"
+        download "$target" || die "download failed"
     else
         die "download failed"
     fi
 fi
 
-tar -xzf "${TMP}/tester-${VERSION}-${TARGET}.tar.gz" -C "$TMP" \
+tar -xzf "${tmp}/tester-${version}-${target}.tar.gz" -C "$tmp" \
     || die "could not extract archive"
-BIN="${TMP}/tester"
-[ -f "$BIN" ] || die "tester binary not found in archive"
+[ -f "${tmp}/tester" ] || die "tester binary not found in archive"
 
-mkdir -p "$INSTALL_DIR"
-[ -w "$INSTALL_DIR" ] || die "${INSTALL_DIR} is not writable (set INSTALL_DIR)"
-cp "$BIN" "${INSTALL_DIR}/tester"
-chmod +x "${INSTALL_DIR}/tester"
-echo "Installed: ${INSTALL_DIR}/tester"
+mkdir -p "$HOME/.local/bin"
+[ -w "$HOME/.local/bin" ] || die "$HOME/.local/bin is not writable"
+cp "${tmp}/tester" "$HOME/.local/bin/tester"
+chmod +x "$HOME/.local/bin/tester"
+echo "Installed: $HOME/.local/bin/tester"
 
 case ":${PATH}:" in
-    *":${INSTALL_DIR}:"*) ;;
-    *) echo "warning: ${INSTALL_DIR} is not in PATH — add: export PATH=\"${INSTALL_DIR}:\$PATH\"" ;;
+    *":$HOME/.local/bin:"*) ;;
+    *)
+        echo "warning: $HOME/.local/bin is not in PATH — add:"
+        echo "  export PATH=\"\$HOME/.local/bin:\$PATH\""
+        ;;
 esac
 
 echo
