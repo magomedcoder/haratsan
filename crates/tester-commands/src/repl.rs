@@ -120,11 +120,8 @@ fn handle_slash(
                     if let Some(sys) = session.messages.first_mut()
                         && sys.role == "system"
                     {
-                        *sys = ChatMessage::system(system_prompt(
-                            &ctx.profile,
-                            &ctx.config,
-                            ctx.mode,
-                        ));
+                        *sys =
+                            ChatMessage::system(system_prompt(&ctx.profile, &ctx.config, ctx.mode));
                     }
                     eprintln!(
                         "{}",
