@@ -107,6 +107,7 @@ fn run_cli(cli: Cli) -> Result<ExitCode> {
             model,
         ),
         Commands::Doctor { path } => commands::doctor::cmd_doctor(&path, format),
+        Commands::Version => commands::version::cmd_version(format),
         Commands::Models { path } => commands::models::cmd_models(path),
         Commands::Providers { path } => commands::providers::cmd_providers(path),
         Commands::Ui(UiCommands::Init { path }) => commands::ui::cmd_ui_init(&path, format),

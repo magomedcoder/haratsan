@@ -695,6 +695,13 @@ pub enum Msg {
     ErrProposePlanPlanMode,
     AskpassTitle,
     AskpassHint,
+
+    VersionCurrent,
+    VersionLatest,
+    VersionUpToDate,
+    VersionUpdateAvailable,
+    VersionCheckFailed,
+    VersionInstallHint,
 }
 
 pub fn t(msg: Msg) -> &'static str {

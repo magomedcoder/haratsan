@@ -141,6 +141,15 @@ tester providers
 `models` - id с `GET {base_url}/models` (`*` = текущая).  
 `providers` - список `[[providers]]`.
 
+## `version`
+
+Показать установленную версию и проверить на GitHub Releases, есть ли новее.
+
+```bash
+tester version
+tester version --format json
+```
+
 ## `init` / `completions` / `workflow`
 
 ```bash

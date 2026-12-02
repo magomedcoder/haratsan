@@ -104,7 +104,7 @@ Prompt editing
   Ctrl+V           paste (bracketed paste / clipboard)
   Shift+Insert     paste
   mouse            select / copy / paste as in the terminal
-  wheel / ↑↓ / PgUp PgDn   scroll chat messages
+  ↑↓ / PgUp / PgDn scroll chat messages
 
 Attach
   @path            attach file or folder
@@ -786,5 +786,14 @@ Commands:
         Msg::ErrProposePlanPlanMode => "propose_plan is only available in plan mode (/plan_mode)",
         Msg::AskpassTitle => " credential ",
         Msg::AskpassHint => "  askpass: Enter submit Esc cancel",
+
+        Msg::VersionCurrent => "current: {version}",
+        Msg::VersionLatest => "latest:  {version}",
+        Msg::VersionUpToDate => "up to date",
+        Msg::VersionUpdateAvailable => "update available: {latest} (you have {current})",
+        Msg::VersionCheckFailed => "could not check for updates: {err}",
+        Msg::VersionInstallHint => {
+            "install latest:\n  curl -fsSL https://raw.githubusercontent.com/magomedcoder/tester/main/install.sh | sh"
+        }
     }
 }

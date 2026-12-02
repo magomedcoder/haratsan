@@ -8,6 +8,8 @@
 curl -fsSL https://raw.githubusercontent.com/magomedcoder/tester/main/install.sh | sh
 ```
 
+Installs into `~/.local/bin`. On Linux the installer prefers the **static musl** build so the binary does not depend on the host glibc version.
+
 Windows (cmd):
 
 ```bat

@@ -58,12 +58,6 @@ impl TerminalUiGuard {
             | KeyboardEnhancementFlags::REPORT_EVENT_TYPES
     }
 
-    fn set_alternate_scroll(enable: bool) {
-        let seq = if enable { "\x1b[?1007h" } else { "\x1b[?1007l" };
-        let _ = write!(io::stdout(), "{seq}");
-        let _ = io::stdout().flush();
-    }
-
     pub fn setup() -> Result<Terminal<CrosstermBackend<io::Stdout>>> {
         enable_raw_mode()?;
         let mut stdout = io::stdout();
@@ -73,7 +67,6 @@ impl TerminalUiGuard {
             EnableBracketedPaste,
             SetTitle("tester")
         )?;
-        Self::set_alternate_scroll(true);
         let _ = execute!(stdout, PushKeyboardEnhancementFlags(Self::keyboard_flags()));
         set_active(true);
         Ok(Terminal::new(CrosstermBackend::new(stdout))?)
@@ -81,7 +74,6 @@ impl TerminalUiGuard {
 
     pub fn restore() {
         set_active(false);
-        Self::set_alternate_scroll(false);
         let _ = execute!(io::stdout(), PopKeyboardEnhancementFlags);
         let _ = disable_raw_mode();
         let _ = execute!(
@@ -94,7 +86,6 @@ impl TerminalUiGuard {
 
     pub fn suspend(terminal: &mut Terminal<CrosstermBackend<io::Stdout>>) -> Result<()> {
         set_active(false);
-        Self::set_alternate_scroll(false);
         let _ = execute!(terminal.backend_mut(), PopKeyboardEnhancementFlags);
         disable_raw_mode()?;
         execute!(
@@ -114,7 +105,6 @@ impl TerminalUiGuard {
             EnableBracketedPaste,
             SetTitle("tester")
         )?;
-        Self::set_alternate_scroll(true);
         let _ = execute!(
             terminal.backend_mut(),
             PushKeyboardEnhancementFlags(Self::keyboard_flags())

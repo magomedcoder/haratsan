@@ -109,6 +109,8 @@ pub enum Commands {
         path: PathBuf,
     },
 
+    Version,
+
     Models {
         #[arg(value_name = "PATH")]
         path: Option<PathBuf>,

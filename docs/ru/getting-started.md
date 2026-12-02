@@ -8,6 +8,8 @@
 curl -fsSL https://raw.githubusercontent.com/magomedcoder/tester/main/install.sh | sh
 ```
 
+Ставит в `~/.local/bin`. На Linux предпочитает **static musl**, чтобы не зависеть от версии glibc хоста.
+
 Windows (cmd):
 
 ```bat

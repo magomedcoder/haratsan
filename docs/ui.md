@@ -34,7 +34,6 @@ Guides: [coding](coding.md) [testing](testing.md) [modes](modes.md).
 | `Ctrl+R`                                | Search input history                     |
 | `Ctrl+X` `Ctrl+E`                       | External editor                          |
 | Mouse                                   | Select / copy / paste as in the terminal |
-| Mouse wheel                             | Scroll chat messages                     |
 | `Up` / `Down` / `PgUp` / `PgDn`         | Scroll chat messages                     |
 | `y` / `Enter`                           | Allow tool (confirm)                     |
 | `n` / `Esc`                             | Deny tool                                |

@@ -104,7 +104,7 @@ Tester - справка
   Ctrl+V           вставка (bracketed paste / буфер)
   Shift+Insert     вставка
   мышь             выделение / копирование / вставка как в терминале
-  колесо / ↑↓ / PgUp PgDn   прокрутка сообщений чата
+  ↑↓ / PgUp / PgDn прокрутка сообщений чата
 
 Вложения
   @path            прикрепить файл или папку
@@ -782,5 +782,14 @@ y/N для write/shell; approve/reject плана через /propose_plan
         Msg::ErrProposePlanPlanMode => "propose_plan доступен только в режиме плана (/plan_mode)",
         Msg::AskpassTitle => " учётные данные ",
         Msg::AskpassHint => "  askpass: Enter - отправить Esc - отмена",
+
+        Msg::VersionCurrent => "текущая: {version}",
+        Msg::VersionLatest => "последняя: {version}",
+        Msg::VersionUpToDate => "установлена актуальная версия",
+        Msg::VersionUpdateAvailable => "доступно обновление: {latest} (у вас {current})",
+        Msg::VersionCheckFailed => "не удалось проверить обновления: {err}",
+        Msg::VersionInstallHint => {
+            "установка последней:\n  curl -fsSL https://raw.githubusercontent.com/magomedcoder/tester/main/install.sh | sh"
+        }
     }
 }
