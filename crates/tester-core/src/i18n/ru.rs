@@ -57,8 +57,8 @@ pub(crate) fn t(msg: Msg) -> &'static str {
         Msg::SlashDiff => "просмотр git diff",
         Msg::SlashBranch => "переключение ветки",
         Msg::SlashProposePlan => "превью плана перед run",
-        Msg::SlashSecurity => "скан безопасности",
-        Msg::SecurityOverlayTitle => "security",
+        Msg::SlashSecurity => "скан -> explain -> review патча",
+        Msg::SecurityOverlayTitle => "безопасность",
         Msg::PickerStatusProject => "корень проекта - Ctrl+Enter / Ctrl+S открыть",
         Msg::PickerStatusNav => {
             "↑↓ навигация  Enter папка  -> worktrees  Ctrl+Enter выбрать  Esc отмена"
@@ -225,19 +225,27 @@ Tester - справка
 - Ctrl+R - поиск по истории
 - Ctrl+X Ctrl+E - внешний редактор
 
+## Конвейеры
+/tests - scan -> plan -> generate -> run -> repair -> eval (f = починить упавшие)
+/security - findings -> Enter explain -> p черновик патча -> a применить
+/wiki - статус sync/analyze/plan/run
+
 ## Slash
-/scan /plan /run /grep /symbol /refs /search /index /map /list_files
-/show_file /convert /wiki /security /model
+/scan /plan /tests /run /grep /symbol /refs /search /index /map /list_files
+/show_file /convert /wiki /security /model /init
 /manual /diff /branch /recent /session /prune /propose_plan /audit /clear /exit
 
-## Analysis tools
-find_symbol, project_map, graph_callers, semantic_search (opt-in embeddings)
+## Анализ (авто-контекст + tools)
+project_map и сводка символов попадают в системный промпт при index=true.
+Tools: find_symbol, graph_callers/callees, semantic_search (embeddings opt-in).
 
-## Документы
-show_file (PDF/office/OCR), convert_document
+## Документы (PDF / office / OCR)
+/show_file path.pdf|docx|png - текст (pdftotext / soffice / tesseract)
+/convert path - в txt|md|pdf -> .tester/docs/converted/
+Agent tools: show_file, convert_document. /init, затем «суммируй PDF».
 
 ## Wiki
-wiki_sync, wiki_search, wiki_scenario_list
+/wiki status|sync|analyze|run - UI-сценарии из docs/wiki
 
 ## Approvals
 y/N для write/shell; approve/reject плана через /propose_plan
@@ -613,7 +621,7 @@ y/N для write/shell; approve/reject плана через /propose_plan
         }
         Msg::VerbosityNote => "verbosity={level} (RUST_LOG / --debug для tracing)",
         Msg::InitTesterDone => {
-            "инициализированы .tester/{{skills,knowledge,agents,tasks}} и AGENTS.md в {root}"
+            "инициализированы .tester/{{skills,knowledge,agents,tasks}} и AGENTS.md в {root}\nДокументы: /show_file (PDF/office/OCR), /convert -> .tester/docs/converted/\nКонвейеры: /tests  /security  /wiki"
         }
         Msg::NoWorkspaces => "(нет workspace)",
         Msg::WorkspaceCreatedPath => "создан workspace {path}",
@@ -790,6 +798,122 @@ y/N для write/shell; approve/reject плана через /propose_plan
         Msg::VersionCheckFailed => "не удалось проверить обновления: {err}",
         Msg::VersionInstallHint => {
             "установка последней:\n  curl -fsSL https://raw.githubusercontent.com/magomedcoder/tester/main/install.sh | sh"
+        }
+
+        Msg::SlashTests => "конвейер тестов (scan->...->eval, починить упавшие)",
+        Msg::SlashInit => "создать .tester skills/knowledge + подсказки по документам",
+        Msg::SlashTools => "список инструментов агента",
+        Msg::SlashWorkspace => "список / создать / удалить workspace",
+        Msg::SlashStats => "статистика сессии",
+        Msg::SlashGraph => "граф кода",
+        Msg::SlashDuplicates => "поиск дубликатов",
+        Msg::SlashPlanMode => "режим плана on/off/approve/reject",
+        Msg::SlashPending => "очередь промптов пока агент занят",
+        Msg::BadgeTests => "ТЕСТЫ",
+        Msg::BadgeModeCoding => "coding",
+        Msg::SessionWelcome => {
+            "Добро пожаловать. Конвейеры: /tests  /security  /wiki\nДокументы: /show_file report.pdf · /convert notes.docx · tools show_file / convert_document\nКонтекст анализа (карта + символы) подмешивается автоматически. /init - файлы проекта. /manual - справка."
+        }
+        Msg::TestsOverlayTitle => " конвейер тестов ",
+        Msg::TestsOverlayFooter => {
+            " g generate  t прогон  f починить  e eval  a полный конвейер  Esc "
+        }
+        Msg::TestsStageScan => "scan",
+        Msg::TestsStagePlan => "plan",
+        Msg::TestsStageGenerate => "generate",
+        Msg::TestsStageRun => "run",
+        Msg::TestsStageRepair => "repair",
+        Msg::TestsStageEval => "eval",
+        Msg::TestsStatusPending => "·",
+        Msg::TestsStatusRunning => "...",
+        Msg::TestsStatusOk => "✓",
+        Msg::TestsStatusFail => "✗",
+        Msg::TestsStatusSkip => "-",
+        Msg::TestsNoPlan => "(плана ещё нет - scan/plan при открытии)",
+        Msg::TestsPlanSummary => "план: {n} пункт(ов), kind={kind}",
+        Msg::TestsFixFailedPrompt => {
+            "Режим tests. Почини падающие тесты: run_tests, разбери ошибки, repair_test / write_test, повтори до зелёного. Кратко: что падало и что исправлено."
+        }
+        Msg::TestsGeneratePrompt => {
+            "Режим tests. scan_project -> build_plan -> write_test для пробелов в покрытии. Не меняй продакшен-код. Перечисли пути тестов."
+        }
+        Msg::TestsRunPrompt => {
+            "Режим tests. Запусти run_tests. При падениях - repair_test и повтор. Отчитайся о результате."
+        }
+        Msg::TestsPipelinePrompt => {
+            "Режим tests. Полный конвейер: scan_project -> build_plan -> write_test -> run_tests -> repair_test при необходимости -> краткий eval покрытия. Без правок продакшена."
+        }
+        Msg::SecurityOverlayFooterList => {
+            " ↑↓ выбор  Enter explain  p черновик  a применить  f fail-on  Esc "
+        }
+        Msg::SecurityOverlayFooterExplain => " p черновик  a применить  Esc назад  EscEsc закрыть ",
+        Msg::SecurityOverlayFooterDiff => {
+            " a применить патч  Esc к списку  (сначала review; по умолчанию dry-run) "
+        }
+        Msg::SecurityFailOnLine => "CI fail-on: {level}  findings≥порога: {n}",
+        Msg::SecurityWouldFailCi => "CI gate: FAIL (код 2 при --fail-on {level})",
+        Msg::SecurityWouldPassCi => "CI gate: PASS при --fail-on {level}",
+        Msg::SecurityNoFindings => "(нет findings)",
+        Msg::SecurityPatchDryRunHint => "dry-run diff (a - применить)",
+        Msg::SecurityPatchApplied => "применён harden-патч для {id}",
+        Msg::SecurityPatchDraftFailed => "черновик патча: {err}",
+        Msg::WikiOverlayTitle => " wiki-конвейер ",
+        Msg::WikiOverlayFooter => {
+            " r обновить  a analyze  p план из wiki  Enter справка /wiki  Esc "
+        }
+        Msg::WikiStageSync => "sync",
+        Msg::WikiStageAnalyze => "analyze",
+        Msg::WikiStagePlan => "plan",
+        Msg::WikiStageRun => "run",
+        Msg::WikiStageDone => "ok ({detail})",
+        Msg::WikiStageMissing => "нет - /wiki sync <url|path>",
+        Msg::DoctorCheckLlm => "llm",
+        Msg::DoctorCheckToolchain => "toolchain",
+        Msg::DoctorCheckUi => "ui",
+        Msg::DoctorCheckAndroid => "android_opt_in",
+        Msg::DoctorCheckDockerAllow => "allow_docker",
+        Msg::DoctorCheckSecurityRules => "security_rules",
+        Msg::DoctorCheckDocker => "docker",
+        Msg::DoctorCheckPlaywrightCli => "playwright_cli",
+        Msg::DoctorCheckPlaywrightConfig => "playwright.config",
+        Msg::DoctorCheckDocuments => "документы",
+        Msg::DocsToolchainOk => "pdftotext/soffice/tesseract/pandoc по конфигу",
+        Msg::DocsToolchainMissing => {
+            "нет document tools в PATH (pdftotext, soffice, tesseract или pandoc)"
+        }
+        Msg::ArgAutoApprove => "авто-одобрение",
+        Msg::ArgAskYn => "спросить y/N",
+        Msg::ArgDenyWrites => "запрет записи",
+        Msg::ArgNoWrites => "без записи",
+        Msg::ArgCurrent => "текущий",
+        Msg::ArgEnable => "включить",
+        Msg::ArgDisable => "выключить",
+        Msg::ArgFlip => "переключить",
+        Msg::ArgAcceptPlan => "принять план",
+        Msg::ArgRejectPlan => "отклонить план",
+        Msg::ArgAllKinds => "все виды",
+        Msg::ArgQueue => "очередь",
+        Msg::ArgClearQueue => "очистить очередь",
+        Msg::ArgDeleteN => "удалить #n",
+        Msg::ArgDownload => "скачать",
+        Msg::ArgAnalyzeCache => "анализ кэша",
+        Msg::ArgSyncAnalyze => "sync+analyze",
+        Msg::ArgStatus => "статус",
+        Msg::ArgUsage => "справка",
+        Msg::ArgList => "список",
+        Msg::ArgCreateName => "создать имя",
+        Msg::ArgDeleteName => "удалить имя",
+        Msg::ArgForceUndo => "force undo",
+        Msg::PromptMapHeader => "# Карта проекта",
+        Msg::PromptSymbolsHeader => "# Символы (выборка)",
+        Msg::PromptGraphEnabled => {
+            "- граф кода: включён (graph_callers / graph_callees / graph_path)"
+        }
+        Msg::PromptGraphDisabled => "- граф кода: выключен в конфиге",
+        Msg::PromptSemanticReady => "- semantic_search: embeddings включены",
+        Msg::PromptSemanticOptIn => "- semantic_search: opt-in ([analysis] embeddings = true)",
+        Msg::PromptAnalysisNav => {
+            "# Навигация по коду\n- Сначала find_symbol / grep / semantic_search / project_map / outline_file, потом read_file.\n- Связи: graph_callers / graph_callees / find_references.\n- Не тащи огромный tool output: truncate помечен явно."
         }
     }
 }

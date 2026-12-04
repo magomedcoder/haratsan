@@ -68,12 +68,12 @@ pub fn run_doctor(path: &Path) -> Result<DoctorReport> {
     checks.push(check_toolchain(&profile));
     checks.push(check_ui(&profile));
     checks.push((
-        "android_opt_in".into(),
+        i18n::t(Msg::DoctorCheckAndroid).into(),
         true,
         format!("{}", config.run.android_opt_in),
     ));
     checks.push((
-        "allow_docker".into(),
+        i18n::t(Msg::DoctorCheckDockerAllow).into(),
         true,
         format!("{}", config.run.allow_docker),
     ));
@@ -84,7 +84,7 @@ pub fn run_doctor(path: &Path) -> Result<DoctorReport> {
         checks.push(check_android(&profile));
     }
     checks.push((
-        "security_rules".into(),
+        i18n::t(Msg::DoctorCheckSecurityRules).into(),
         true,
         i18n::tr(
             Msg::DoctorSecurityRules,
@@ -95,6 +95,7 @@ pub fn run_doctor(path: &Path) -> Result<DoctorReport> {
             ],
         ),
     ));
+    checks.push(check_documents(&config));
 
     Ok(DoctorReport {
         checks,
@@ -110,7 +111,7 @@ pub fn run_ui_doctor(path: &Path) -> Result<DoctorReport> {
     let base = &config.tests.ui.base_url;
     checks.push(("ui.base_url".into(), !base.is_empty(), base.clone()));
     checks.push((
-        "playwright.config".into(),
+        i18n::t(Msg::DoctorCheckPlaywrightConfig).into(),
         profile.root.join("playwright.config.ts").exists()
             || profile.root.join("playwright.config.js").exists(),
         "playwright.config.ts|js".into(),
@@ -126,19 +127,23 @@ pub fn run_ui_doctor(path: &Path) -> Result<DoctorReport> {
         .output();
     checks.push(match browsers {
         Ok(o) if o.status.success() => (
-            "playwright_cli".into(),
+            i18n::t(Msg::DoctorCheckPlaywrightCli).into(),
             true,
             String::from_utf8_lossy(&o.stdout).trim().to_string(),
         ),
         Ok(o) => (
-            "playwright_cli".into(),
+            i18n::t(Msg::DoctorCheckPlaywrightCli).into(),
             false,
             String::from_utf8_lossy(&o.stderr)
                 .chars()
                 .take(200)
                 .collect(),
         ),
-        Err(e) => ("playwright_cli".into(), false, e.to_string()),
+        Err(e) => (
+            i18n::t(Msg::DoctorCheckPlaywrightCli).into(),
+            false,
+            e.to_string(),
+        ),
     });
     Ok(DoctorReport {
         checks,
@@ -163,7 +168,7 @@ fn check_llm(config: &Config) -> (String, bool, String) {
                 }
             };
             (
-                "llm".into(),
+                i18n::t(Msg::DoctorCheckLlm).into(),
                 ok,
                 i18n::tr(
                     Msg::DoctorLlmLine,
@@ -177,7 +182,7 @@ fn check_llm(config: &Config) -> (String, bool, String) {
             )
         }
         Err(e) => (
-            "llm".into(),
+            i18n::t(Msg::DoctorCheckLlm).into(),
             false,
             i18n::tr(
                 Msg::DoctorLlmErr,
@@ -190,7 +195,7 @@ fn check_llm(config: &Config) -> (String, bool, String) {
 fn check_toolchain(profile: &ProjectProfile) -> (String, bool, String) {
     let Ok(adapter) = adapter::adapter_for(profile.language) else {
         return (
-            "toolchain".into(),
+            i18n::t(Msg::DoctorCheckToolchain).into(),
             false,
             i18n::t(Msg::DoctorNoAdapter).into(),
         );
@@ -198,7 +203,7 @@ fn check_toolchain(profile: &ProjectProfile) -> (String, bool, String) {
     let bin = adapter.toolchain_bin(profile);
     let ok = which_ok(bin) || profile.root.join(bin).exists() || bin.starts_with("./");
     (
-        "toolchain".into(),
+        i18n::t(Msg::DoctorCheckToolchain).into(),
         ok || !bin.is_empty(),
         format!("{} ({})", bin, profile.test_command),
     )
@@ -206,13 +211,17 @@ fn check_toolchain(profile: &ProjectProfile) -> (String, bool, String) {
 
 fn check_ui(profile: &ProjectProfile) -> (String, bool, String) {
     if !profile.capabilities.ui {
-        return ("ui".into(), true, i18n::t(Msg::DoctorNotRequired).into());
+        return (
+            i18n::t(Msg::DoctorCheckUi).into(),
+            true,
+            i18n::t(Msg::DoctorNotRequired).into(),
+        );
     }
     let ready = profile.ui_ready
         || profile.root.join("playwright.config.ts").exists()
         || profile.language == tester_core::model::Language::Flutter;
     (
-        "ui".into(),
+        i18n::t(Msg::DoctorCheckUi).into(),
         ready,
         i18n::tr(
             Msg::DoctorUiState,
@@ -230,20 +239,44 @@ fn check_docker() -> (String, bool, String) {
         .output()
     {
         Ok(o) if o.status.success() => (
-            "docker".into(),
+            i18n::t(Msg::DoctorCheckDocker).into(),
             true,
             String::from_utf8_lossy(&o.stdout).trim().to_string(),
         ),
         Ok(o) => (
-            "docker".into(),
+            i18n::t(Msg::DoctorCheckDocker).into(),
             false,
             String::from_utf8_lossy(&o.stderr)
                 .chars()
                 .take(120)
                 .collect(),
         ),
-        Err(e) => ("docker".into(), false, e.to_string()),
+        Err(e) => (i18n::t(Msg::DoctorCheckDocker).into(), false, e.to_string()),
     }
+}
+
+fn check_documents(config: &Config) -> (String, bool, String) {
+    let configured = [
+        config.documents.pdftotext.as_deref(),
+        config.documents.soffice.as_deref(),
+        config.documents.tesseract.as_deref(),
+        config.documents.pandoc.as_deref(),
+    ];
+    let defaults = ["pdftotext", "soffice", "tesseract", "pandoc"];
+    let any = configured
+        .iter()
+        .flatten()
+        .any(|b| !b.is_empty() && which_ok(b))
+        || defaults.iter().any(|b| which_ok(b));
+    (
+        i18n::t(Msg::DoctorCheckDocuments).into(),
+        any,
+        if any {
+            i18n::t(Msg::DocsToolchainOk).into()
+        } else {
+            i18n::t(Msg::DocsToolchainMissing).into()
+        },
+    )
 }
 
 fn check_android(profile: &ProjectProfile) -> (String, bool, String) {

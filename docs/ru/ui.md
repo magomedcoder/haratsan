@@ -88,30 +88,31 @@ Picker: `Up`/`Down`, `Enter` - папка, `Right` - worktrees, `Ctrl+Enter`/`Ct
 
 ### Проект и анализ
 
-| Команда              | Описание                                                             |
-| -------------------- | -------------------------------------------------------------------- |
-| `/scan`              | Язык, пакет, test command                                            |
-| `/plan`              | План тестов (`unit` \| `integration` \| `ui` \| `contract` \| `all`) |
-| `/propose_plan`      | Overlay плана перед run (те же kinds)                                |
-| `/test`              | Запуск тестов проекта                                                |
-| `/grep`              | Regex-поиск по репо                                                  |
-| `/symbol`            | Определение символа                                                  |
-| `/refs`              | Ссылки на символ                                                     |
-| `/search`            | Семантический поиск (нужны embeddings)                               |
-| `/index` [`rebuild`] | Статус / rebuild индекса                                             |
-| `/map`               | Карта структуры проекта                                              |
-| `/list_files`        | Список файлов                                                        |
-| `/graph`             | Граф кода                                                            |
-| `/duplicates`        | Поиск дубликатов                                                     |
-| `/audit`             | Сводка возможностей                                                  |
-| `/tools`             | Список tool агента                                                   |
-| `/init`              | Seed `.tester/` skills, knowledge, agents, tasks                     |
-| `/workspace`         | Workspace (`list` \| `create` \| `delete`)                           |
-| `/skills`            | Список skills                                                        |
-| `/knowledge`         | База знаний                                                          |
-| `/agents`            | Встроенные агенты                                                    |
-| `/tasks`             | Задачи                                                               |
-| `/fork`              | Форк контекста сессии                                                |
+| Команда              | Описание                                                                      |
+| -------------------- | ----------------------------------------------------------------------------- |
+| `/scan`              | Язык, пакет, test command                                                     |
+| `/plan`              | План тестов (`unit` \| `integration` \| `ui` \| `contract` \| `all`)          |
+| `/tests` [`kind`]    | Overlay конвейера тестов: scan->plan; `g`/`t`/`f`/`a` - generate/run/fix/full |
+| `/propose_plan`      | Overlay плана перед run (те же kinds)                                         |
+| `/test`              | Запуск тестов проекта                                                         |
+| `/grep`              | Regex-поиск по репо                                                           |
+| `/symbol`            | Определение символа                                                           |
+| `/refs`              | Ссылки на символ                                                              |
+| `/search`            | Семантический поиск (нужны embeddings)                                        |
+| `/index` [`rebuild`] | Статус / rebuild индекса                                                      |
+| `/map`               | Карта структуры проекта                                                       |
+| `/list_files`        | Список файлов                                                                 |
+| `/graph`             | Граф кода                                                                     |
+| `/duplicates`        | Поиск дубликатов                                                              |
+| `/audit`             | Сводка возможностей                                                           |
+| `/tools`             | Список tool агента                                                            |
+| `/init`              | Seed `.tester/` skills, knowledge, agents, tasks                              |
+| `/workspace`         | Workspace (`list` \| `create` \| `delete`)                                    |
+| `/skills`            | Список skills                                                                 |
+| `/knowledge`         | База знаний                                                                   |
+| `/agents`            | Встроенные агенты                                                             |
+| `/tasks`             | Задачи                                                                        |
+| `/fork`              | Форк контекста сессии                                                         |
 
 ### Файлы и документы
 
@@ -171,15 +172,15 @@ Picker: `Up`/`Down`, `Enter` - папка, `Right` - worktrees, `Ctrl+Enter`/`Ct
 
 ### Security, wiki, MCP, workflows, сессии
 
-| Команда                    | Описание                                                  |
-| -------------------------- | --------------------------------------------------------- |
-| `/security` [`deep`]       | Скан безопасности (overlay)                               |
-| `/wiki`                    | Wiki (`sync` \| `analyze` \| `run` \| `status` \| `help`) |
-| `/mcp`                     | MCP-серверы (если настроены)                              |
-| `/workflow` / `/workflows` | Список / запуск из `~/.tester/workflows`                  |
-| `/schedule`                | Расписание (help / list)                                  |
-| `/manual`                  | Встроенный manual                                         |
-| `/recent`                  | Недавние **проекты**                                      |
-| `/session` [`new`\|`<id>`] | Сессии чата                                               |
-| `/prune`                   | Удалить сохранённые сессии                                |
-| `/model`                   | Выбрать LLM model                                         |
+| Команда                    | Описание                                                                                     |
+| -------------------------- | -------------------------------------------------------------------------------------------- |
+| `/security` [`deep`]       | Findings -> Enter explain -> `p` черновик -> `a` apply; `f` цикл CI `--fail-on`              |
+| `/wiki` [`ui`]             | Overlay wiki-конвейера (sync/analyze/plan/run); также `sync`/`analyze`/`run`/`status`/`help` |
+| `/mcp`                     | MCP-серверы (если настроены)                                                                 |
+| `/workflow` / `/workflows` | Список / запуск из `~/.tester/workflows`                                                     |
+| `/schedule`                | Расписание (help / list)                                                                     |
+| `/manual`                  | Встроенный manual                                                                            |
+| `/recent`                  | Недавние **проекты**                                                                         |
+| `/session` [`new`\|`<id>`] | Сессии чата                                                                                  |
+| `/prune`                   | Удалить сохранённые сессии                                                                   |
+| `/model`                   | Выбрать LLM model                                                                            |

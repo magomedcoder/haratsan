@@ -64,7 +64,27 @@ fn cmd_scan(
         }
     }
     let threshold = Severity::parse(fail_on).unwrap_or(Severity::High);
-    Ok(ExitCode(tester_security::exit_code(&report, threshold)))
+    let code = tester_security::exit_code(&report, threshold);
+    let n = report.above(threshold).count();
+    eprintln!(
+        "{}",
+        i18n::tr(
+            Msg::SecurityFailOnLine,
+            &[("level", threshold.as_str()), ("n", &n.to_string())]
+        )
+    );
+    if code != 0 {
+        eprintln!(
+            "{}",
+            i18n::tr(Msg::SecurityWouldFailCi, &[("level", threshold.as_str())])
+        );
+    } else {
+        eprintln!(
+            "{}",
+            i18n::tr(Msg::SecurityWouldPassCi, &[("level", threshold.as_str())])
+        );
+    }
+    Ok(ExitCode(code))
 }
 
 fn cmd_explain(path: &std::path::PathBuf, finding: &str, deep: bool) -> Result<ExitCode> {

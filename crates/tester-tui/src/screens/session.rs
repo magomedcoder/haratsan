@@ -4,7 +4,8 @@ use crate::files::{active_at_needle, extract_at_specs, list_at_candidates, read_
 use crate::health::HealthProbe;
 use crate::overlays::{
     BranchOverlay, ChatSessionsOverlay, DiffOverlay, ManualOverlay, ModelOverlay, Overlay,
-    OverlayAction, PlanDecision, PlanOverlay, SecurityOverlay, SessionListOverlay,
+    OverlayAction, PlanDecision, PlanOverlay, SecurityOverlay, SessionListOverlay, TestsOverlay,
+    WikiOverlay,
 };
 use crate::popup::{Popup, PopupItem, draw_popup, place_above, popup_height};
 use crate::theme::{Theme, truncate_middle};
@@ -97,6 +98,7 @@ const SLASH_CMDS: &[&str] = &[
     "tools",
     "scan",
     "plan",
+    "tests",
     "run",
     "clear",
     "audit",
@@ -166,58 +168,68 @@ fn slash_desc(cmd: &str) -> &'static str {
         "security" => i18n::t(Msg::SlashSecurity),
         "model" => i18n::t(Msg::SlashModel),
         "wiki" => i18n::t(Msg::SlashWiki),
+        "tests" => i18n::t(Msg::SlashTests),
+        "init" => i18n::t(Msg::SlashInit),
+        "tools" => i18n::t(Msg::SlashTools),
+        "workspace" => i18n::t(Msg::SlashWorkspace),
+        "stats" => i18n::t(Msg::SlashStats),
+        "graph" => i18n::t(Msg::SlashGraph),
+        "duplicates" => i18n::t(Msg::SlashDuplicates),
+        "plan_mode" => i18n::t(Msg::SlashPlanMode),
+        "pending" => i18n::t(Msg::SlashPending),
         _ => "",
     }
 }
 
-fn slash_args(cmd: &str) -> Option<&'static [(&'static str, &'static str)]> {
+fn slash_args(cmd: &str) -> Option<Vec<(&'static str, &'static str)>> {
     Some(match cmd {
-        "mode" => &[("coding", "coding"), ("tests", "tests")],
-        "permissions" => &[
-            ("auto", "auto-approve"),
-            ("prompt", "ask y/N"),
-            ("readonly", "deny writes"),
-            ("dry-run", "no writes"),
-            ("show", "current"),
+        "mode" => vec![("coding", "coding"), ("tests", "tests")],
+        "permissions" => vec![
+            ("auto", i18n::t(Msg::ArgAutoApprove)),
+            ("prompt", i18n::t(Msg::ArgAskYn)),
+            ("readonly", i18n::t(Msg::ArgDenyWrites)),
+            ("dry-run", i18n::t(Msg::ArgNoWrites)),
+            ("show", i18n::t(Msg::ArgCurrent)),
         ],
-        "plan_mode" => &[
-            ("on", "enable"),
-            ("off", "disable"),
-            ("toggle", "flip"),
-            ("approve", "accept plan"),
-            ("reject", "reject plan"),
+        "plan_mode" => vec![
+            ("on", i18n::t(Msg::ArgEnable)),
+            ("off", i18n::t(Msg::ArgDisable)),
+            ("toggle", i18n::t(Msg::ArgFlip)),
+            ("approve", i18n::t(Msg::ArgAcceptPlan)),
+            ("reject", i18n::t(Msg::ArgRejectPlan)),
         ],
-        "plan" | "propose_plan" => &[
+        "plan" | "propose_plan" | "tests" => vec![
             ("unit", "unit"),
             ("integration", "integration"),
             ("ui", "ui"),
             ("contract", "contract"),
-            ("all", "all kinds"),
+            ("all", i18n::t(Msg::ArgAllKinds)),
         ],
-        "pending" => &[
-            ("list", "queue"),
-            ("clear", "clear queue"),
-            ("delete", "delete #n"),
+        "pending" => vec![
+            ("list", i18n::t(Msg::ArgQueue)),
+            ("clear", i18n::t(Msg::ArgClearQueue)),
+            ("delete", i18n::t(Msg::ArgDeleteN)),
         ],
-        "stash" => &[
+        "stash" => vec![
             ("push", "stash push"),
             ("pop", "stash pop"),
             ("list", "stash list"),
         ],
-        "wiki" => &[
-            ("sync", "download"),
-            ("analyze", "analyze cache"),
-            ("run", "sync+analyze"),
-            ("status", "status"),
-            ("help", "usage"),
+        "wiki" => vec![
+            ("sync", i18n::t(Msg::ArgDownload)),
+            ("analyze", i18n::t(Msg::ArgAnalyzeCache)),
+            ("run", i18n::t(Msg::ArgSyncAnalyze)),
+            ("status", i18n::t(Msg::ArgStatus)),
+            ("help", i18n::t(Msg::ArgUsage)),
+            ("ui", i18n::t(Msg::ArgStatus)),
         ],
-        "workspace" => &[
-            ("list", "list"),
-            ("create", "create name"),
-            ("delete", "delete name"),
+        "workspace" => vec![
+            ("list", i18n::t(Msg::ArgList)),
+            ("create", i18n::t(Msg::ArgCreateName)),
+            ("delete", i18n::t(Msg::ArgDeleteName)),
         ],
-        "verbosity" => &[("show", "show"), ("info", "info"), ("debug", "debug")],
-        "undo" => &[("force", "force undo")],
+        "verbosity" => vec![("show", "show"), ("info", "info"), ("debug", "debug")],
+        "undo" => vec![("force", i18n::t(Msg::ArgForceUndo))],
         _ => return None,
     })
 }
@@ -416,6 +428,9 @@ impl SessionScreen {
                         screen.status_error = true;
                     }
                 }
+                if screen.transcript.is_empty() {
+                    screen.push_system(i18n::t(Msg::SessionWelcome).into());
+                }
                 if screen.model.trim().is_empty() {
                     screen.status = i18n::t(Msg::ModelSelectHint).into();
                     screen.open_model_overlay(None);
@@ -498,6 +513,10 @@ impl SessionScreen {
 
     pub fn badges(&self) -> String {
         let mut parts = Vec::new();
+        match self.mode {
+            AgentMode::Tests => parts.push(i18n::t(Msg::BadgeTests)),
+            AgentMode::Coding => {}
+        }
         if self.job.is_some() {
             if self.streaming_idx.is_some() {
                 parts.push(i18n::t(Msg::BadgeThinking));
@@ -510,7 +529,7 @@ impl SessionScreen {
         if matches!(self.overlay, Some(Overlay::Plan(_))) {
             parts.push(i18n::t(Msg::BadgePlan));
         }
-        parts.join("")
+        parts.join(" ")
     }
 
     pub fn handle_paste(&mut self, s: &str) {
@@ -1127,6 +1146,46 @@ impl SessionScreen {
             }
             OverlayAction::PlanDone(_) => {
                 self.overlay = None;
+                SessionAction::None
+            }
+            OverlayAction::TestsRunAgent(prompt) => {
+                self.overlay = None;
+                if self.mode != AgentMode::Tests {
+                    self.mode = AgentMode::Tests;
+                }
+                self.transcript.push("you", prompt.clone());
+                self.start_agent(prompt);
+                SessionAction::None
+            }
+            OverlayAction::SecurityStatus(msg) => {
+                self.push_system(msg);
+                SessionAction::None
+            }
+            OverlayAction::WikiAnalyze => {
+                self.overlay = None;
+                self.handle_wiki_slash("analyze");
+                SessionAction::None
+            }
+            OverlayAction::WikiPlan => {
+                self.overlay = None;
+                match tester_wiki::plan_items_from_wiki(&self.path, None, 40) {
+                    Ok(items) => {
+                        self.push_system(i18n::tr(
+                            Msg::WikiExtraPlanItems,
+                            &[("n", &items.len().to_string())],
+                        ));
+                        self.overlay = Some(Overlay::Wiki(WikiOverlay::from_root(&self.path)));
+                    }
+                    Err(e) => self.push_system(i18n::tr(
+                        Msg::WikiStatusError,
+                        &[("err", &format!("{e:#}"))],
+                    )),
+                }
+                SessionAction::None
+            }
+            OverlayAction::WikiHelp => {
+                self.overlay = None;
+                self.handle_wiki_slash("help");
                 SessionAction::None
             }
             OverlayAction::SelectModel(id) => {
@@ -1802,6 +1861,18 @@ impl SessionScreen {
                 let deep = parts.next() == Some("deep");
                 self.overlay = Some(Overlay::Security(SecurityOverlay::scan(&self.path, deep)));
             }
+            "tests" => {
+                let kind_str = parts.next().unwrap_or("all");
+                let kind = kind_str.parse::<TestKind>().unwrap_or(TestKind::All);
+                if self.mode != AgentMode::Tests {
+                    self.mode = AgentMode::Tests;
+                    self.push_system(i18n::tr(
+                        Msg::ModeSwitched,
+                        &[("mode", AgentMode::Tests.as_str())],
+                    ));
+                }
+                self.overlay = Some(Overlay::Tests(TestsOverlay::open(&self.path, kind)));
+            }
             "branch" => self.overlay = Some(Overlay::Branch(BranchOverlay::from_git(&self.path))),
             "model" => {
                 let filter = cmd.strip_prefix("model").unwrap_or("").trim();
@@ -1813,7 +1884,14 @@ impl SessionScreen {
             }
             "wiki" => {
                 let rest = cmd.strip_prefix("wiki").unwrap_or("").trim();
-                self.handle_wiki_slash(rest);
+                if rest.is_empty() || rest == "ui" || rest == "status" {
+                    if rest == "status" {
+                        self.handle_wiki_slash("status");
+                    }
+                    self.overlay = Some(Overlay::Wiki(WikiOverlay::from_root(&self.path)));
+                } else {
+                    self.handle_wiki_slash(rest);
+                }
             }
             "pending" => {
                 let sub = parts.next().unwrap_or("list");

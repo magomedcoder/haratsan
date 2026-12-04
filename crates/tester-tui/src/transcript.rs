@@ -51,7 +51,12 @@ fn classify(role: &str, text: &str) -> LineKind {
     if role == "you" || role == "user" {
         return LineKind::UserInput;
     }
-    if role == "tool" || text.lines().any(|l| l.trim_start().starts_with('→')) {
+    if role == "tool"
+        || text.lines().any(|l| {
+            let t = l.trim_start();
+            t.starts_with('→') || t.starts_with("->")
+        })
+    {
         return LineKind::ToolCall;
     }
     if text.contains("```") {
@@ -100,6 +105,10 @@ impl TranscriptView {
         self.offset = 0;
         self.stick_bottom = true;
         self.invalidate();
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.entries.is_empty()
     }
 
     pub fn invalidate(&mut self) {
@@ -318,7 +327,7 @@ mod tests {
     fn classifies_tool_and_user() {
         let u = TranscriptEntry::new("you", "hi");
         assert_eq!(u.kind, LineKind::UserInput);
-        let t = TranscriptEntry::new("assistant", "→ grep(x)");
+        let t = TranscriptEntry::new("assistant", "-> grep(x)");
         assert_eq!(t.kind, LineKind::ToolCall);
     }
 

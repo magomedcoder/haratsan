@@ -57,7 +57,7 @@ pub(crate) fn t(msg: Msg) -> &'static str {
         Msg::SlashDiff => "git diff viewer",
         Msg::SlashBranch => "git branch checkout",
         Msg::SlashProposePlan => "preview plan before run",
-        Msg::SlashSecurity => "security scan overlay",
+        Msg::SlashSecurity => "security scan -> explain -> review patch",
         Msg::SecurityOverlayTitle => "security",
         Msg::PickerStatusProject => "project root detected - Ctrl+Enter / Ctrl+S to open",
         Msg::PickerStatusNav => {
@@ -225,19 +225,27 @@ Commands"
 - Ctrl+R - reverse history search
 - Ctrl+X Ctrl+E - external editor
 
+## First-class pipelines
+/tests - scan -> plan -> generate -> run -> repair -> eval (fix failed with f)
+/security - findings -> Enter explain -> p draft patch -> a apply
+/wiki - sync/analyze/plan/run status overlay
+
 ## Slash
-/scan /plan /run /grep /symbol /refs /search /index /map /list_files
-/show_file /convert /wiki /security /model
+/scan /plan /tests /run /grep /symbol /refs /search /index /map /list_files
+/show_file /convert /wiki /security /model /init
 /manual /diff /branch /recent /session /prune /propose_plan /audit /clear /exit
 
-## Analysis tools
-find_symbol, project_map, graph_callers, semantic_search (opt-in embeddings)
+## Analysis (auto-context + tools)
+project_map + symbol summary inject into the agent prompt when index=true.
+Tools: find_symbol, graph_callers/callees, semantic_search (embeddings opt-in).
 
-## Documents
-show_file (PDF/office/OCR), convert_document
+## Documents (PDF / office / OCR)
+/show_file path.pdf|docx|png - extract text (pdftotext / soffice / tesseract)
+/convert path - to txt|md|pdf under .tester/docs/converted/
+Agent tools: show_file, convert_document. Run /init then ask to summarize a PDF.
 
 ## Wiki
-wiki_sync, wiki_search, wiki_scenario_list
+/wiki status|sync|analyze|run - UI scenarios from docs/wiki
 
 ## Approvals
 y/N for write/shell; plan approve/reject via /propose_plan
@@ -619,7 +627,7 @@ Commands:
         }
         Msg::VerbosityNote => "verbosity={level} (set RUST_LOG / --debug for tracing)",
         Msg::InitTesterDone => {
-            "initialized .tester/{{skills,knowledge,agents,tasks}} and AGENTS.md under {root}"
+            "initialized .tester/{{skills,knowledge,agents,tasks}} and AGENTS.md under {root}\nDocuments: /show_file (PDF/office/OCR), /convert -> .tester/docs/converted/\nPipelines: /tests  /security  /wiki"
         }
         Msg::NoWorkspaces => "(no workspaces)",
         Msg::WorkspaceCreatedPath => "created workspace {path}",
@@ -794,6 +802,122 @@ Commands:
         Msg::VersionCheckFailed => "could not check for updates: {err}",
         Msg::VersionInstallHint => {
             "install latest:\n  curl -fsSL https://raw.githubusercontent.com/magomedcoder/tester/main/install.sh | sh"
+        }
+
+        Msg::SlashTests => "tests pipeline overlay (scan->...->eval, fix failed)",
+        Msg::SlashInit => "seed .tester skills/knowledge + document tips",
+        Msg::SlashTools => "list agent tools",
+        Msg::SlashWorkspace => "list / create / delete workspaces",
+        Msg::SlashStats => "session statistics",
+        Msg::SlashGraph => "code graph lookup",
+        Msg::SlashDuplicates => "find duplicate code",
+        Msg::SlashPlanMode => "plan mode on/off/approve/reject",
+        Msg::SlashPending => "queued prompts while busy",
+        Msg::BadgeTests => "TESTS",
+        Msg::BadgeModeCoding => "coding",
+        Msg::SessionWelcome => {
+            "Welcome. Unique pipelines: /tests  /security  /wiki\nDocuments: /show_file report.pdf · /convert notes.docx · agent tools show_file / convert_document\nAnalysis context (map + symbols) is injected automatically. /init seeds project files. /manual for full help."
+        }
+        Msg::TestsOverlayTitle => " tests pipeline ",
+        Msg::TestsOverlayFooter => {
+            " g generate  t run tests  f fix failed  e eval  a full pipeline  Esc "
+        }
+        Msg::TestsStageScan => "scan",
+        Msg::TestsStagePlan => "plan",
+        Msg::TestsStageGenerate => "generate",
+        Msg::TestsStageRun => "run",
+        Msg::TestsStageRepair => "repair",
+        Msg::TestsStageEval => "eval",
+        Msg::TestsStatusPending => "·",
+        Msg::TestsStatusRunning => "...",
+        Msg::TestsStatusOk => "✓",
+        Msg::TestsStatusFail => "✗",
+        Msg::TestsStatusSkip => "-",
+        Msg::TestsNoPlan => "(no plan yet - scan/plan ran on open)",
+        Msg::TestsPlanSummary => "plan: {n} item(s), kind={kind}",
+        Msg::TestsFixFailedPrompt => {
+            "Mode tests. Repair failing tests: run_tests, inspect failures, repair_test / write_test, re-run until green. Summarize what failed and what you fixed."
+        }
+        Msg::TestsGeneratePrompt => {
+            "Mode tests. Follow scan -> build_plan -> write_test for missing coverage. Do not edit production code. Report written test paths."
+        }
+        Msg::TestsRunPrompt => {
+            "Mode tests. Run the project tests with run_tests. If anything fails, repair_test and re-run. Report results."
+        }
+        Msg::TestsPipelinePrompt => {
+            "Mode tests. Full pipeline: scan_project -> build_plan -> write_test -> run_tests -> repair_test as needed -> brief eval of coverage. No production edits."
+        }
+        Msg::SecurityOverlayFooterList => {
+            " ↑↓ select  Enter explain  p patch draft  a apply  f fail-on  Esc "
+        }
+        Msg::SecurityOverlayFooterExplain => " p patch draft  a apply  Esc back  EscEsc close ",
+        Msg::SecurityOverlayFooterDiff => {
+            " a apply patch  Esc back to list  (review-first; default dry-run) "
+        }
+        Msg::SecurityFailOnLine => "CI fail-on: {level}  findings≥threshold: {n}",
+        Msg::SecurityWouldFailCi => "CI gate: FAIL (exit 2 with --fail-on {level})",
+        Msg::SecurityWouldPassCi => "CI gate: PASS under --fail-on {level}",
+        Msg::SecurityNoFindings => "(no findings)",
+        Msg::SecurityPatchDryRunHint => "dry-run diff (press a to apply)",
+        Msg::SecurityPatchApplied => "applied harden patch for {id}",
+        Msg::SecurityPatchDraftFailed => "patch draft failed: {err}",
+        Msg::WikiOverlayTitle => " wiki pipeline ",
+        Msg::WikiOverlayFooter => {
+            " r refresh  a analyze  p plan from wiki  Enter open /wiki help  Esc "
+        }
+        Msg::WikiStageSync => "sync",
+        Msg::WikiStageAnalyze => "analyze",
+        Msg::WikiStagePlan => "plan",
+        Msg::WikiStageRun => "run",
+        Msg::WikiStageDone => "ok ({detail})",
+        Msg::WikiStageMissing => "missing - /wiki sync <url|path>",
+        Msg::DoctorCheckLlm => "llm",
+        Msg::DoctorCheckToolchain => "toolchain",
+        Msg::DoctorCheckUi => "ui",
+        Msg::DoctorCheckAndroid => "android_opt_in",
+        Msg::DoctorCheckDockerAllow => "allow_docker",
+        Msg::DoctorCheckSecurityRules => "security_rules",
+        Msg::DoctorCheckDocker => "docker",
+        Msg::DoctorCheckPlaywrightCli => "playwright_cli",
+        Msg::DoctorCheckPlaywrightConfig => "playwright.config",
+        Msg::DoctorCheckDocuments => "documents",
+        Msg::DocsToolchainOk => "pdftotext/soffice/tesseract/pandoc as configured",
+        Msg::DocsToolchainMissing => {
+            "no document tools on PATH (pdftotext, soffice, tesseract, or pandoc)"
+        }
+        Msg::ArgAutoApprove => "auto-approve",
+        Msg::ArgAskYn => "ask y/N",
+        Msg::ArgDenyWrites => "deny writes",
+        Msg::ArgNoWrites => "no writes",
+        Msg::ArgCurrent => "current",
+        Msg::ArgEnable => "enable",
+        Msg::ArgDisable => "disable",
+        Msg::ArgFlip => "flip",
+        Msg::ArgAcceptPlan => "accept plan",
+        Msg::ArgRejectPlan => "reject plan",
+        Msg::ArgAllKinds => "all kinds",
+        Msg::ArgQueue => "queue",
+        Msg::ArgClearQueue => "clear queue",
+        Msg::ArgDeleteN => "delete #n",
+        Msg::ArgDownload => "download",
+        Msg::ArgAnalyzeCache => "analyze cache",
+        Msg::ArgSyncAnalyze => "sync+analyze",
+        Msg::ArgStatus => "status",
+        Msg::ArgUsage => "usage",
+        Msg::ArgList => "list",
+        Msg::ArgCreateName => "create name",
+        Msg::ArgDeleteName => "delete name",
+        Msg::ArgForceUndo => "force undo",
+        Msg::PromptMapHeader => "# Project map",
+        Msg::PromptSymbolsHeader => "# Symbols (sample)",
+        Msg::PromptGraphEnabled => {
+            "- code graph: enabled (graph_callers / graph_callees / graph_path)"
+        }
+        Msg::PromptGraphDisabled => "- code graph: disabled in config",
+        Msg::PromptSemanticReady => "- semantic_search: embeddings enabled",
+        Msg::PromptSemanticOptIn => "- semantic_search: opt-in ([analysis] embeddings = true)",
+        Msg::PromptAnalysisNav => {
+            "# Code navigation\n- Prefer find_symbol / grep / semantic_search / project_map / outline_file before read_file.\n- For relationships: graph_callers / graph_callees / find_references.\n- Keep tool output small; truncations are marked."
         }
     }
 }

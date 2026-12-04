@@ -88,30 +88,31 @@ There is **no** `/theme` - one fixed palette.
 
 ### Project & analysis
 
-| Command              | Description                                                                   |
-| -------------------- | ----------------------------------------------------------------------------- |
-| `/scan`              | Language, package, test command                                               |
-| `/plan`              | Build/save test plan (`unit` \| `integration` \| `ui` \| `contract` \| `all`) |
-| `/propose_plan`      | Plan overlay before run (same kinds)                                          |
-| `/test`              | Run project tests                                                             |
-| `/grep`              | Regex search in the repo                                                      |
-| `/symbol`            | Symbol definition                                                             |
-| `/refs`              | References to a symbol                                                        |
-| `/search`            | Semantic search (needs embeddings)                                            |
-| `/index` [`rebuild`] | Index status / rebuild                                                        |
-| `/map`               | Project structure map                                                         |
-| `/list_files`        | List project files                                                            |
-| `/graph`             | Code graph                                                                    |
-| `/duplicates`        | Find duplicates                                                               |
-| `/audit`             | Capabilities / audit summary                                                  |
-| `/tools`             | List agent tools                                                              |
-| `/init`              | Seed `.tester/` skills, knowledge, agents, tasks                              |
-| `/workspace`         | Workspaces (`list` \| `create` \| `delete`)                                   |
-| `/skills`            | List skills                                                                   |
-| `/knowledge`         | Knowledge base                                                                |
-| `/agents`            | Built-in agents                                                               |
-| `/tasks`             | Tasks                                                                         |
-| `/fork`              | Fork session context                                                          |
+| Command              | Description                                                                     |
+| -------------------- | ------------------------------------------------------------------------------- |
+| `/scan`              | Language, package, test command                                                 |
+| `/plan`              | Build/save test plan (`unit` \| `integration` \| `ui` \| `contract` \| `all`)   |
+| `/tests` [`kind`]    | Tests pipeline overlay: scan->plan; `g`/`t`/`f`/`a` drive generate/run/fix/full |
+| `/propose_plan`      | Plan overlay before run (same kinds)                                            |
+| `/test`              | Run project tests                                                               |
+| `/grep`              | Regex search in the repo                                                        |
+| `/symbol`            | Symbol definition                                                               |
+| `/refs`              | References to a symbol                                                          |
+| `/search`            | Semantic search (needs embeddings)                                              |
+| `/index` [`rebuild`] | Index status / rebuild                                                          |
+| `/map`               | Project structure map                                                           |
+| `/list_files`        | List project files                                                              |
+| `/graph`             | Code graph                                                                      |
+| `/duplicates`        | Find duplicates                                                                 |
+| `/audit`             | Capabilities / audit summary                                                    |
+| `/tools`             | List agent tools                                                                |
+| `/init`              | Seed `.tester/` skills, knowledge, agents, tasks                                |
+| `/workspace`         | Workspaces (`list` \| `create` \| `delete`)                                     |
+| `/skills`            | List skills                                                                     |
+| `/knowledge`         | Knowledge base                                                                  |
+| `/agents`            | Built-in agents                                                                 |
+| `/tasks`             | Tasks                                                                           |
+| `/fork`              | Fork session context                                                            |
 
 ### Files & documents
 
@@ -171,15 +172,15 @@ Bins on `PATH` or `[documents]` in [config.md](config.md). Converted output unde
 
 ### Security, wiki, MCP, workflows, sessions
 
-| Command                    | Description                                               |
-| -------------------------- | --------------------------------------------------------- |
-| `/security` [`deep`]       | Security scan overlay                                     |
-| `/wiki`                    | Wiki (`sync` \| `analyze` \| `run` \| `status` \| `help`) |
-| `/mcp`                     | MCP servers (if configured)                               |
-| `/workflow` / `/workflows` | List / run workflows from `~/.tester/workflows`           |
-| `/schedule`                | Schedule help / list                                      |
-| `/manual`                  | Built-in manual overlay                                   |
-| `/recent`                  | Recent **projects**                                       |
-| `/session` [`new`\|`<id>`] | Chat sessions                                             |
-| `/prune`                   | Delete stored sessions                                    |
-| `/model`                   | Select LLM model                                          |
+| Command                    | Description                                                                                       |
+| -------------------------- | ------------------------------------------------------------------------------------------------- |
+| `/security` [`deep`]       | Findings -> Enter explain -> `p` draft patch -> `a` apply; `f` cycles CI `--fail-on`              |
+| `/wiki` [`ui`]             | Wiki pipeline overlay (sync/analyze/plan/run status); also `sync`/`analyze`/`run`/`status`/`help` |
+| `/mcp`                     | MCP servers (if configured)                                                                       |
+| `/workflow` / `/workflows` | List / run workflows from `~/.tester/workflows`                                                   |
+| `/schedule`                | Schedule help / list                                                                              |
+| `/manual`                  | Built-in manual overlay                                                                           |
+| `/recent`                  | Recent **projects**                                                                               |
+| `/session` [`new`\|`<id>`] | Chat sessions                                                                                     |
+| `/prune`                   | Delete stored sessions                                                                            |
+| `/model`                   | Select LLM model                                                                                  |

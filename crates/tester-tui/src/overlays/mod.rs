@@ -6,6 +6,8 @@ mod model;
 mod plan;
 mod security;
 mod session_list;
+mod tests;
+mod wiki;
 
 pub use branch::BranchOverlay;
 pub use chat_sessions::ChatSessionsOverlay;
@@ -15,6 +17,8 @@ pub use model::ModelOverlay;
 pub use plan::{PlanDecision, PlanOverlay};
 pub use security::SecurityOverlay;
 pub use session_list::SessionListOverlay;
+pub use tests::TestsOverlay;
+pub use wiki::WikiOverlay;
 
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use ratatui::Frame;
@@ -32,6 +36,8 @@ pub enum Overlay {
     Plan(PlanOverlay),
     Security(SecurityOverlay),
     Model(ModelOverlay),
+    Tests(TestsOverlay),
+    Wiki(WikiOverlay),
 }
 
 #[derive(Debug, Clone)]
@@ -44,6 +50,11 @@ pub enum OverlayAction {
     SwitchBranch(String),
     SelectModel(String),
     PlanDone(PlanDecision),
+    TestsRunAgent(String),
+    SecurityStatus(String),
+    WikiAnalyze,
+    WikiPlan,
+    WikiHelp,
 }
 
 impl Overlay {
@@ -57,6 +68,8 @@ impl Overlay {
             Overlay::Plan(o) => o.draw(frame, area, theme),
             Overlay::Security(o) => o.draw(frame, area, theme),
             Overlay::Model(o) => o.draw(frame, area, theme),
+            Overlay::Tests(o) => o.draw(frame, area, theme),
+            Overlay::Wiki(o) => o.draw(frame, area, theme),
         }
     }
 
@@ -70,6 +83,8 @@ impl Overlay {
             Overlay::Plan(o) => o.handle_key(key),
             Overlay::Security(o) => o.handle_key(key),
             Overlay::Model(o) => o.handle_key(key),
+            Overlay::Tests(o) => o.handle_key(key),
+            Overlay::Wiki(o) => o.handle_key(key),
         }
     }
 
@@ -80,7 +95,12 @@ impl Overlay {
             KeyCode::PageDown
         };
         match self {
-            Overlay::Manual(_) | Overlay::Diff(_) | Overlay::Plan(_) | Overlay::Security(_) => {
+            Overlay::Manual(_)
+            | Overlay::Diff(_)
+            | Overlay::Plan(_)
+            | Overlay::Security(_)
+            | Overlay::Tests(_)
+            | Overlay::Wiki(_) => {
                 let _ = self.handle_key(KeyEvent::new(code, KeyModifiers::NONE));
                 true
             }
