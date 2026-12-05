@@ -174,7 +174,7 @@ Picker: `Up`/`Down`, `Enter` - папка, `Right` - worktrees, `Ctrl+Enter`/`Ct
 
 | Команда                    | Описание                                                                                     |
 | -------------------------- | -------------------------------------------------------------------------------------------- |
-| `/security` [`deep`]       | Findings -> Enter explain -> `p` черновик -> `a` apply; `f` цикл CI `--fail-on`              |
+| `/security` [`deep`]       | Findings -> Enter explain -> `p` черновик -> `a` apply; `f` цикл fail-on severity            |
 | `/wiki` [`ui`]             | Overlay wiki-конвейера (sync/analyze/plan/run); также `sync`/`analyze`/`run`/`status`/`help` |
 | `/mcp`                     | MCP-серверы (если настроены)                                                                 |
 | `/workflow` / `/workflows` | Список / запуск из `~/.tester/workflows`                                                     |

@@ -33,12 +33,7 @@ pub struct SyncResult {
     pub empty_skipped: usize,
 }
 
-pub fn sync(project_root: &Path, opts: SyncOpts) -> Result<(WikiSource, WikiIndex)> {
-    let r = sync_ex(project_root, opts)?;
-    Ok((r.source, r.index))
-}
-
-pub fn sync_ex(project_root: &Path, opts: SyncOpts) -> Result<SyncResult> {
+pub fn sync(project_root: &Path, opts: SyncOpts) -> Result<SyncResult> {
     let max_pages = opts.max_pages.max(1);
 
     let (source, index, stats) = if let Some(path) = opts.path {
@@ -71,7 +66,7 @@ pub fn sync_ex(project_root: &Path, opts: SyncOpts) -> Result<SyncResult> {
             (source, index, stats)
         }
     } else if let Some(prev) = cache::load_source(project_root)? {
-        return sync_ex(
+        return sync(
             project_root,
             SyncOpts {
                 url: prev.url,

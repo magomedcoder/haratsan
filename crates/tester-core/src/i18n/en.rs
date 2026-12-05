@@ -25,7 +25,7 @@ pub(crate) fn t(msg: Msg) -> &'static str {
         Msg::TestsLabel => "tests",
 
         Msg::TuiNeedsTty => {
-            "tester requires an interactive terminal; use `tester chat <PATH>` / `--plain`, or run in a TTY"
+            "tester requires an interactive terminal; use `tester <PATH> --plain`, or run in a TTY"
         }
         Msg::TitleCommands => " /commands↑↓TabEnter ",
         Msg::TitleSlashArgs => " /args↑↓TabEnter ",
@@ -274,7 +274,7 @@ y/N for write/shell; plan approve/reject via /propose_plan
 
         Msg::PickerOkStatus => "ok: {path} ({word})",
         Msg::PickerWarnStatus => "warn: {err}",
-        Msg::ReplBanner => "tester chat - agent REPL. /help for commands, Ctrl+C to quit.",
+        Msg::ReplBanner => "tester --plain - agent REPL. /help for commands, Ctrl+C to quit.",
         Msg::ReplPrompt => "tester> ",
         Msg::ReplSlashHelp => {
             "\
@@ -311,17 +311,11 @@ Commands:
         Msg::PlanProgress => "| plan -> generate -> validate -> repair ({n})",
         Msg::PlanItemNotFound => "plan item '{symbol}' not found for repair",
         Msg::PlainNeedsPath => "`--plain` requires PATH",
-        Msg::PruneNeedsArg => "specify id | --all | --workspace | --older-than",
-        Msg::PruneCli => "pruned {n}",
-        Msg::SecurityPatchNote => "note: {note}",
-        Msg::SecurityApplied => "applied: {path}",
-        Msg::SecurityDryRunHint => "dry-run (pass --apply to write)",
+        Msg::SecurityDryRunHint => "dry-run (not applied)",
         Msg::FindingNotFound => "finding not found: {id}",
-        Msg::UsageLine => "usage: prompt={prompt} completion={completion} total={total}",
         Msg::ReplTurnsLine => "- turns={turns} tools={tools} tokens≈{tokens} {status}",
         Msg::ItemWritten => "written",
         Msg::ItemPassed => "passed",
-        Msg::PlanShowEmpty => "no goals in .tester/plan.json",
         Msg::LlmClientCreate => "creating llm client",
         Msg::ErrPathEscapes => "path escapes project root: {path}",
         Msg::ErrPathForbidden => "path forbidden: {detail}",
@@ -339,14 +333,8 @@ Commands:
         Msg::DoctorGradlewMissing => "gradlew not found",
         Msg::DoctorUiState => "framework={framework} ready={ready}",
         Msg::DoctorSecurityRules => "{n} rules, enabled={enabled}, deep={deep}",
-        Msg::SecReportTitle => "# Security report",
-        Msg::SecCounts => "## Counts",
-        Msg::SecNotes => "## Notes",
-        Msg::SecFindings => "## Findings",
-        Msg::SecNoFindings => "_No findings above configured severities._",
         Msg::SecScanSummary => "security scan: {n} findings ({pack} {version})",
         Msg::SecScanFailed => "security scan failed: {err}",
-        Msg::SecFixLine => "Fix ({strategy}) : {summary}",
         Msg::SecNoteLine => "note: {note}",
         Msg::PermPromptCli => "Allow {tool}? {preview} [y/N] ",
         Msg::IoRead => "reading {path}",
@@ -358,12 +346,6 @@ Commands:
         Msg::AgentStepModel => "turn {turn}: calling model",
         Msg::AgentStepDone => "done",
         Msg::AgentStepTool => "tool {name}",
-        Msg::SecMetaLine => {
-            "- root: `{root}`\n- rule_pack: {pack}\n- deep: {deep}\n- findings: {n}\n"
-        }
-        Msg::SecFindingMeta => {
-            "- file: `{path}`:{line}\n- category: {category}\n- confidence: {confidence}\n- evidence: {evidence}\n"
-        }
         Msg::WarnFlutterIntegration => {
             "integration_test package is missing; Flutter integration goals are skipped"
         }
@@ -398,7 +380,6 @@ Commands:
         Msg::ErrUiStartEarly => "UI start command exited early with {status}: {start}",
         Msg::ErrWaitUrlTimeout => "timeout waiting for {url}",
         Msg::ErrValidateTimeout => "validation exceeded timeout {secs}s",
-        Msg::ErrBugInputRequired => "need --bug, --bug-file, or a traceback on stdin",
         Msg::ErrNoRepairState => "no saved repair state in {path}",
         Msg::ErrNoMutationTarget => "no covered pure symbol for mutation testing",
         Msg::ErrNoMutationApplied => "could not apply any mutation",
@@ -488,34 +469,11 @@ Commands:
         Msg::WikiExtraPlanItems => "; plan_items={n}",
         Msg::WikiExtraAnalyzeError => "; analyze error: {err}",
         Msg::WikiExtraScenarios => "; scenarios={n}",
-        Msg::WikiSyncOk => "wiki sync ok: kind={kind} pages={pages}",
-        Msg::WikiSyncEmptySkipped => "wiki sync: skipped {n} empty page(s)",
-        Msg::WikiSourceLine => "source: {src}",
-        Msg::WikiCacheLine => "cache: {path}",
         Msg::NoteWikiHeuristicAnalyze => "wiki analyze: no LLM - heuristic scenarios only",
         Msg::WarnWikiLlmPartial => "wiki LLM analyze partial: {err}",
-        Msg::WikiAnalyzeOk => {
-            "wiki analyze ok: versions={versions} scenarios={scenarios} entities={entities} hubs={hubs} toc={toc} edges={edges}"
-        }
-        Msg::WikiScenarioLine => "  - [{version}] {title} ({steps} steps)",
-        Msg::WikiPlanOk => "wiki plan: {n} item(s)",
-        Msg::WikiPlanItem => "  - {name} -> {path}",
-        Msg::WikiPlanWarning => "wiki plan",
-        Msg::WikiRunGenerating => "wiki run: generating {n} UI draft(s)",
-        Msg::WikiWrote => "  wrote {path}",
-        Msg::WikiPlaywrightOk => "  playwright ok: {path}",
-        Msg::WikiPlaywrightFail => "  playwright FAIL: {path} ({cmd})",
-        Msg::WikiPlaywrightError => "  playwright error: {err}",
-        Msg::WikiDraftPreview => "  draft {path} ({bytes} bytes) - pass --write to save",
-        Msg::WikiRunDone => {
-            "wiki run done: items={items} written={written} playwright_ok={ok} playwright_fail={fail}"
-        }
-        Msg::ErrWikiNoScenarios => "no wiki UI scenarios - run `tester wiki analyze` first",
-        Msg::ErrWikiRunNoItems => "wiki run: no UI plan items after analyze",
-        Msg::ErrWikiRunNeedsWrite => "--run requires --write",
-        Msg::ErrWikiCacheEmpty => "wiki cache empty - run sync first (--url or --path)",
+        Msg::ErrWikiCacheEmpty => "wiki cache empty - run /wiki sync first",
         Msg::ErrWikiNeedUrlOrPath => {
-            "provide --url or --path (nothing stored in .tester/wiki/source.json yet)"
+            "provide a wiki url or local path (nothing stored in .tester/wiki/source.json yet)"
         }
         Msg::ErrWikiHtmlNoHost => "url has no host",
         Msg::ErrWikiHtmlZeroPages => "HTML crawl downloaded 0 pages from {url}",
@@ -782,8 +740,10 @@ Commands:
         Msg::DebugFramesNone => "frames: (none found)\n",
         Msg::DebugFramesHeader => "frames:\n",
         Msg::DebugFrameLine => "- {file}:{line} {symbol}\n",
-        Msg::DebugAdviceBug => "tip: pass a full traceback to --bug / debug_failure\n",
-        Msg::DebugAdviceReproduce => "tip: tester debug . --bug-file <log> --reproduce-only\n",
+        Msg::DebugAdviceBug => "tip: pass a full traceback to debug_failure / the agent\n",
+        Msg::DebugAdviceReproduce => {
+            "tip: in TUI ask the agent to reproduce from a traceback / use debug_failure\n"
+        }
         Msg::DefaultPrTitle => "tester PR",
         Msg::DefaultIssueTitle => "tester issue",
 

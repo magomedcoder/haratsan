@@ -54,73 +54,21 @@ fn run_cli(cli: Cli) -> Result<ExitCode> {
         .transpose()
         .map_err(anyhow::Error::msg)?;
     let Some(command) = cli.command else {
-        return commands::agent::cmd_tui(cli.path, cli.dry_run, cli.session, cli.plain, mode);
+        return commands::tui::cmd_tui(cli.path, cli.dry_run, cli.session, cli.plain, mode);
     };
     match command {
-        Commands::Test(cmd) => commands::test::dispatch_test(cmd, format, model),
-        Commands::Agent {
-            path,
-            prompt,
-            dry_run,
-            resume,
-            stream,
-            no_stream,
-            json,
-        } => commands::agent::cmd_agent(
-            &path,
-            &prompt,
-            dry_run,
-            resume,
-            stream && !no_stream,
-            model,
-            mode,
-            json,
-        ),
-        Commands::Chat {
-            path,
-            dry_run,
-            stream,
-            no_stream,
-        } => commands::agent::cmd_chat(&path, dry_run, stream && !no_stream, model, mode),
-        Commands::Sessions { action } => commands::sessions::cmd_sessions(action),
-        Commands::Debug {
-            path,
-            bug,
-            bug_file,
-            stdin,
-            reproduce_only,
-            dry_run,
-            update,
-            kind,
-            max_items,
-        } => commands::debug::cmd_debug(
-            &path,
-            bug,
-            bug_file.as_deref(),
-            stdin,
-            reproduce_only,
-            dry_run,
-            update,
-            &kind,
-            max_items,
-            format,
-            model,
-        ),
         Commands::Doctor { path } => commands::doctor::cmd_doctor(&path, format),
         Commands::Version => commands::version::cmd_version(format),
         Commands::Models { path } => commands::models::cmd_models(path),
         Commands::Providers { path } => commands::providers::cmd_providers(path),
         Commands::Ui(UiCommands::Init { path }) => commands::ui::cmd_ui_init(&path, format),
         Commands::Ui(UiCommands::Doctor { path }) => commands::ui::cmd_ui_doctor(&path, format),
-        Commands::Security(cmd) => commands::security::dispatch_security(cmd, model),
-        Commands::Wiki(cmd) => commands::wiki::dispatch_wiki(cmd, format, model),
         Commands::Completions { shell } => {
             print!("{}", tester_commands::completion_script(&shell));
             Ok(tester_core::error::ExitCode::OK)
         }
         Commands::Init { path } => {
-            let ctx = crate::cli::helpers::build_agent_ctx_mode(&path, true, false, None, mode)?;
-            let mut ctx = ctx;
+            let mut ctx = tester_agent::open_context(&path, true, false, false, None, mode)?;
             match tester_commands::handle(&mut ctx, "init")? {
                 Some(msg) => {
                     println!("{msg}");
@@ -134,12 +82,16 @@ fn run_cli(cli: Cli) -> Result<ExitCode> {
             file,
             dry_run,
         } => {
-            let ctx =
-                crate::cli::helpers::build_agent_ctx_mode(&path, dry_run, false, model, mode)?;
+            let ctx = tester_agent::open_context(&path, dry_run, false, false, model, mode)?;
             let wf = tester_workflows::resolve_workflow(&file);
             let root = ctx.profile.root.clone();
             let result = tester_workflows::run_workflow(&root, &wf, dry_run, |prompt| {
-                Ok(tester_agent::run_one_shot(&ctx, prompt, false)?.final_text)
+                Ok(tester_agent::run_one_shot(
+                    &ctx,
+                    prompt,
+                    tester_agent::RunOneShotOpts::resume(false),
+                )?
+                .final_text)
             })?;
             println!(
                 "{}",

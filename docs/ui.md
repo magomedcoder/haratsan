@@ -174,7 +174,7 @@ Bins on `PATH` or `[documents]` in [config.md](config.md). Converted output unde
 
 | Command                    | Description                                                                                       |
 | -------------------------- | ------------------------------------------------------------------------------------------------- |
-| `/security` [`deep`]       | Findings -> Enter explain -> `p` draft patch -> `a` apply; `f` cycles CI `--fail-on`              |
+| `/security` [`deep`]       | Findings -> Enter explain -> `p` draft patch -> `a` apply; `f` cycles fail-on severity            |
 | `/wiki` [`ui`]             | Wiki pipeline overlay (sync/analyze/plan/run status); also `sync`/`analyze`/`run`/`status`/`help` |
 | `/mcp`                     | MCP servers (if configured)                                                                       |
 | `/workflow` / `/workflows` | List / run workflows from `~/.tester/workflows`                                                   |

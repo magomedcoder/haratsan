@@ -1,5 +1,10 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use tester_core::config::Config;
+use tester_core::model::TestKind;
+use tester_lang::discover::discover;
+use tester_pipeline::plan::{PlanOptions, build_plan_with};
+use tester_pipeline::plan_store::{load_plan, save_plan};
 
 fn bin() -> PathBuf {
     PathBuf::from(env!("CARGO_BIN_EXE_tester"))
@@ -7,6 +12,11 @@ fn bin() -> PathBuf {
 
 fn with_isolated_home(cmd: &mut Command, home: &Path) {
     cmd.env("TESTER_HOME", home);
+}
+
+fn isolated_config(home: &Path) -> Config {
+    unsafe { std::env::set_var("TESTER_HOME", home) };
+    Config::load().expect("config load")
 }
 
 fn write_rust_demo(dir: &std::path::Path) {
@@ -98,29 +108,12 @@ fn write_python_demo(dir: &std::path::Path) {
 #[test]
 fn scan_rust_project() {
     let dir = tempfile::tempdir().unwrap();
-    let home = tempfile::tempdir().unwrap();
     write_rust_demo(dir.path());
-    let mut cmd = Command::new(bin());
-    with_isolated_home(&mut cmd, home.path());
-    let out = cmd
-        .args([
-            "--locale",
-            "en",
-            "test",
-            "scan",
-            dir.path().to_str().unwrap(),
-        ])
-        .output()
-        .unwrap();
-    assert!(
-        out.status.success(),
-        "{}",
-        String::from_utf8_lossy(&out.stderr)
-    );
-    let stdout = String::from_utf8_lossy(&out.stdout);
-    assert!(stdout.contains("language: rust"), "{stdout}");
-    assert!(stdout.contains("test_command: cargo test"), "{stdout}");
-    assert!(stdout.contains("capabilities:"), "{stdout}");
+    let profile = discover(dir.path()).unwrap();
+    assert_eq!(profile.language.as_str(), "rust");
+    assert!(profile.test_command.contains("cargo test"));
+    assert!(profile.supported);
+    assert!(!profile.capabilities.list().is_empty() || profile.has_existing_tests);
 }
 
 #[test]
@@ -132,31 +125,10 @@ fn scan_detects_other_languages() {
     ];
     for (lang, write) in cases {
         let dir = tempfile::tempdir().unwrap();
-        let home = tempfile::tempdir().unwrap();
         write(dir.path());
-        let mut cmd = Command::new(bin());
-        with_isolated_home(&mut cmd, home.path());
-        let out = cmd
-            .args([
-                "--locale",
-                "en",
-                "test",
-                "scan",
-                dir.path().to_str().unwrap(),
-            ])
-            .output()
-            .unwrap();
-        assert!(
-            out.status.success(),
-            "{lang}: {}",
-            String::from_utf8_lossy(&out.stderr)
-        );
-        let stdout = String::from_utf8_lossy(&out.stdout);
-        assert!(
-            stdout.contains(&format!("language: {lang}")),
-            "{lang} {stdout}"
-        );
-        assert!(stdout.contains("supported: true"), "{lang} {stdout}");
+        let profile = discover(dir.path()).unwrap();
+        assert_eq!(profile.language.as_str(), *lang, "{lang}");
+        assert!(profile.supported, "{lang}");
     }
 }
 
@@ -165,36 +137,38 @@ fn plan_unit_skips_covered_add() {
     let dir = tempfile::tempdir().unwrap();
     let home = tempfile::tempdir().unwrap();
     write_rust_demo(dir.path());
-    let mut cmd = Command::new(bin());
-    with_isolated_home(&mut cmd, home.path());
-    let out = cmd
-        .args([
-            "test",
-            "plan",
-            dir.path().to_str().unwrap(),
-            "--kind",
-            "unit",
-        ])
-        .output()
-        .unwrap();
+    let profile = discover(dir.path()).unwrap();
+    let config = isolated_config(home.path());
+    let plan = build_plan_with(&profile, &config, TestKind::Unit, &PlanOptions::default()).unwrap();
+    let names: Vec<_> = plan
+        .items
+        .iter()
+        .map(|i| i.gap.symbol.name.as_str())
+        .collect();
     assert!(
-        out.status.success(),
-        "{}",
-        String::from_utf8_lossy(&out.stderr)
+        names.iter().any(|n| n.contains("multiply")),
+        "expected multiply in plan, got {names:?}"
     );
-    let stdout = String::from_utf8_lossy(&out.stdout);
-    assert!(stdout.contains("multiply"));
-    assert!(!stdout.lines().any(|l| l.contains("] add ")));
+    assert!(
+        !names.contains(&"add"),
+        "covered add should be skipped, got {names:?}"
+    );
 }
 
 #[test]
-fn help_lists_agent_and_chat() {
+fn help_lists_utilities_not_legacy_pipelines() {
     let out = Command::new(bin()).args(["--help"]).output().unwrap();
     let stdout = String::from_utf8_lossy(&out.stdout);
-    assert!(stdout.contains("agent"));
-    assert!(stdout.contains("chat"));
-    assert!(stdout.contains("debug"));
-    assert!(stdout.contains("doctor"));
+    assert!(stdout.contains("doctor"), "{stdout}");
+    assert!(
+        stdout.contains("models") || stdout.contains("version"),
+        "{stdout}"
+    );
+    assert!(!stdout.contains("\n  test "), "{stdout}");
+    assert!(!stdout.contains("\n  agent "), "{stdout}");
+    assert!(!stdout.contains("\n  chat "), "{stdout}");
+    assert!(!stdout.contains("\n  security "), "{stdout}");
+    assert!(!stdout.contains("\n  wiki "), "{stdout}");
 }
 
 #[test]
@@ -220,27 +194,10 @@ fn plan_show_after_plan() {
     let dir = tempfile::tempdir().unwrap();
     let home = tempfile::tempdir().unwrap();
     write_rust_demo(dir.path());
-    let mut plan = Command::new(bin());
-    with_isolated_home(&mut plan, home.path());
-    let _ = plan
-        .args([
-            "test",
-            "plan",
-            dir.path().to_str().unwrap(),
-            "--kind",
-            "unit",
-        ])
-        .output()
-        .unwrap();
-    let mut show = Command::new(bin());
-    with_isolated_home(&mut show, home.path());
-    let out = show
-        .args(["test", "plan", dir.path().to_str().unwrap(), "--show"])
-        .output()
-        .unwrap();
-    assert!(
-        out.status.success() || out.status.code() == Some(2),
-        "{}",
-        String::from_utf8_lossy(&out.stderr)
-    );
+    let profile = discover(dir.path()).unwrap();
+    let config = isolated_config(home.path());
+    let plan = build_plan_with(&profile, &config, TestKind::Unit, &PlanOptions::default()).unwrap();
+    save_plan(dir.path(), &plan).unwrap();
+    let loaded = load_plan(dir.path()).unwrap();
+    assert_eq!(loaded.items.len(), plan.items.len());
 }

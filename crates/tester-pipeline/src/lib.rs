@@ -9,11 +9,9 @@
 pub mod apply;
 pub mod debug;
 pub mod doctor;
-pub mod eval;
 pub mod generate;
 pub mod plan;
 pub mod plan_store;
 pub mod prompts;
 pub mod repair;
-pub mod report;
 pub mod validate;

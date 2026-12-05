@@ -2,8 +2,7 @@ use anyhow::{Result, bail};
 use std::fs;
 use std::path::Path;
 use tester_agent::{
-    AgentContext, AgentOutcome, RestoreError, handle_mcp_slash, list_agents_for_slash,
-    list_skills_for_slash,
+    AgentContext, RestoreError, handle_mcp_slash, list_agents_for_slash, list_skills_for_slash,
 };
 use tester_core::config::tester_home;
 use tester_core::i18n::{self, Msg};
@@ -635,7 +634,12 @@ pub fn handle(ctx: &mut AgentContext, cmd: &str) -> Result<Option<String>> {
                     let path = tester_workflows::resolve_workflow(name);
                     let root = ctx.profile.root.clone();
                     let result = tester_workflows::run_workflow(&root, &path, dry, |prompt| {
-                        Ok(tester_agent::run_one_shot(ctx, prompt, false)?.final_text)
+                        Ok(tester_agent::run_one_shot(
+                            ctx,
+                            prompt,
+                            tester_agent::RunOneShotOpts::resume(false),
+                        )?
+                        .final_text)
                     })?;
                     Ok(Some(i18n::tr(
                         Msg::WorkflowRunResult,
@@ -900,35 +904,23 @@ pub fn completion_script(shell: &str) -> String {
         "bash" => r#"# tester bash completion
 _tester() {
   local cur=${COMP_WORDS[COMP_CWORD]}
-  COMPREPLY=( $(compgen -W "test agent chat doctor security wiki sessions models providers workflow completions --mode --model -w -c --config --dry-run --help" -- "$cur") )
+  COMPREPLY=( $(compgen -W "doctor version models providers ui init workflow completions --mode --model -w -c --config --dry-run --session --plain --help" -- "$cur") )
 }
 complete -F _tester tester
 "#
         .into(),
         "zsh" => r#"#compdef tester
-_arguments '1:command:(test agent chat doctor security wiki sessions models providers workflow completions)' '-w[workspace path]' '-c[config path]' '--config[PATH]' '--mode[coding|tests]' '--model[MODEL]' '--dry-run' '--help'
+_arguments '1:command:(doctor version models providers ui init workflow completions)' '-w[workspace path]' '-c[config path]' '--config[PATH]' '--mode[coding|tests]' '--model[MODEL]' '--dry-run' '--session[ID]' '--plain' '--help'
 "#
         .into(),
-        "fish" => r#"complete -c tester -a "test agent chat doctor security wiki sessions models providers workflow completions"
+        "fish" => r#"complete -c tester -a "doctor version models providers ui init workflow completions"
 complete -c tester -l mode -a "coding tests"
 complete -c tester -l model
 complete -c tester -l dry-run
+complete -c tester -l session
+complete -c tester -l plain
 "#
         .into(),
         other => i18n::tr(Msg::CompletionUnsupportedShell, &[("shell", other)]),
     }
-}
-
-pub fn headless_json_outcome(outcome: &AgentOutcome) -> String {
-    serde_json::to_string_pretty(&serde_json::json!({
-        "final_text": outcome.final_text,
-        "turns": outcome.turns,
-        "tool_calls": outcome.tool_calls,
-        "cancelled": outcome.cancelled,
-        "usage": {
-            "prompt": outcome.usage.prompt_tokens,
-            "completion": outcome.usage.completion_tokens,
-        }
-    }))
-    .unwrap_or_else(|_| "{}".into())
 }

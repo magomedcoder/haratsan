@@ -10,10 +10,9 @@
 ```bash
 tester --mode coding /project
 tester --mode tests /project
-tester agent /project "add unit tests for Foo" --mode tests
 ```
 
-In TUI/REPL: `/mode` shows current; `/mode coding|tests` switches.
+In TUI: `/mode` shows current; `/mode coding|tests` switches. For tests pipeline use `/tests`.
 
 Config:
 
@@ -46,7 +45,7 @@ Temporary “explore then propose” mode for the agent:
 /plan_mode          # toggle
 ```
 
-Not the same as `tester test plan` (coverage plan file).
+Not the same as `/plan` / `/tests` coverage plan (`.tester/plan.json`).
 
 ## Permissions
 
@@ -60,10 +59,10 @@ Controls confirmations for **Write** and **Shell** tools.
 | `dry-run`  | Simulate; no side effects                                                   |
 
 ```bash
-# CLI
-tester agent /project "..." --dry-run
+# Launch dry-run TUI
+tester /project --dry-run
 
-# TUI / REPL
+# TUI
 /permissions
 /permissions auto|prompt|readonly
 /permissions show

@@ -58,25 +58,23 @@ Active provider id: `~/.tester/provider` (or the only entry in `[[providers]]`).
 
 Full keys: [config.md](config.md).
 
-## First commands
+## First session (TUI)
+
+Interactive work is the TUI - not `tester test ...` / `agent` / `security` one-shots.
 
 ```bash
-# Interactive coding agent (TUI)
+# Coding agent
 tester /path/to/project
 
-# Or classic REPL
-tester chat /path/to/project --plain
+# Tests mode (write policy + /tests pipeline)
+tester /path/to/project --mode tests
 
-# One-shot
-tester agent /path/to/project "explain src/lib.rs"
-
-# Test pipeline
-tester test scan /path/to/project
-tester test run /path/to/project --kind unit
-
-# Health
+# Health (utility CLI)
 tester doctor /path/to/project
 ```
+
+In the TUI: type a prompt, or `/tests`, `/security`, `/wiki`, `/model`, `/help`.  
+Slash commands and keys: [ui.md](ui.md).
 
 UI language: `tester --locale ru ...` or `locale = "ru"` in toml / `TESTER_LOCALE`.
 
@@ -86,3 +84,4 @@ UI language: `tester --locale ru ...` or `locale = "ru"` in toml / `TESTER_LOCAL
 - [Coding](coding.md) - day-to-day agent work
 - [Testing](testing.md) - generate and fix tests
 - [TUI](ui.md) - slash palette and keys
+- [CLI utils](cli.md) - doctor, models, version, init

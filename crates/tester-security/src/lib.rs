@@ -20,7 +20,7 @@ pub use model::{
     Finding, FixHint, PatchDraft, PatchStrategy, ScanOptions, SecurityReport, Severity,
 };
 pub use patch::{draft_patch, explain};
-pub use report::{exit_code, render_json, render_markdown, render_text};
+pub use report::{exit_code, render_text};
 pub use rules::RULE_PACK_VERSION;
 
 use anyhow::Result;

@@ -53,19 +53,21 @@ tester providers
 
 Полный конфиг: [config.md](config.md).
 
-## Первые команды
+## Первая сессия (TUI)
+
+Интерактив - через TUI, не через `tester test ...` / `agent` / `security`.
 
 ```bash
 tester /путь/к/проекту
-tester chat /путь/к/проекту --plain
-tester agent /путь/к/проекту "объясни src/lib.rs"
-tester test scan /путь/к/проекту
-tester test run /путь/к/проекту --kind unit
+tester /путь/к/проекту --mode tests
 tester doctor /путь/к/проекту
 ```
+
+В TUI: промпт или `/tests`, `/security`, `/wiki`, `/model`, `/help`.  
+Slash и клавиши: [ui.md](ui.md).
 
 Язык UI: `--locale ru` / `locale = "ru"` / `TESTER_LOCALE`.
 
 ## Дальше
 
-- [Режимы](modes.md) [Coding](coding.md) [Тестирование](testing.md) [TUI](ui.md)
+- [Режимы](modes.md) [Coding](coding.md) [Тестирование](testing.md) [TUI](ui.md) [CLI-утилиты](cli.md)

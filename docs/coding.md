@@ -5,12 +5,14 @@ Use Tester as a console coding agent: read the repo, change files, run commands,
 ## Start
 
 ```bash
-tester /path/to/project              # TUI
-tester chat /path/to/project         # REPL (or --plain)
-tester agent /path/to/project "refactor X and add a short commit message"
+tester /path/to/project              # TUI (default)
+tester /path/to/project --mode coding
+tester /path/to/project --dry-run
+tester /path/to/project --session <id>
 ```
 
-Useful flags: `--model`, `--mode coding`, `--dry-run`, `--session <id>`, `--locale`.
+Useful flags: `--model`, `--mode`, `--dry-run`, `--session`, `--locale`.  
+`--plain` opens a classic REPL instead of the TUI (escape hatch).
 
 See [modes](modes.md) for `coding` vs `tests` and plan mode.
 
@@ -37,7 +39,9 @@ See [modes.md](modes.md) § Agent loop (write-first).
 | Shell       | whitelisted argv tools; Docker only if `run.allow_docker`   |
 | Analysis    | `/map`, `/symbol`, `/refs`, `/search` (embeddings opt-in)   |
 | Docs        | `/show_file`, `/convert` (PDF/office/OCR)                   |
-| Security    | `/security` scan overlay; harden via CLI/tools              |
+| Security    | `/security` - explain -> review patch -> apply              |
+| Tests       | `/tests`, `/mode tests`                                     |
+| Wiki        | `/wiki`                                                     |
 | MCP / SSH   | when enabled in config                                      |
 
 Full slash list: [ui.md](ui.md).
@@ -49,25 +53,11 @@ Full slash list: [ui.md](ui.md).
 - Keep `agent_auto_approve = false` if you want every write confirmed.
 - Secrets: do not paste keys into chat; security findings are redacted in reports.
 
-## One-shot / CI-ish
-
-```bash
-tester agent /project "fix the failing unit tests" --mode tests --json
-tester agent /project "summarize recent changes" --dry-run --no-stream
-```
-
-`--resume` continues the active session under `~/.tester/sessions/`.
-
 ## Sessions
 
-```bash
-tester sessions list
-tester /project --session <id>
-```
-
-TUI: `/session`, `/session new`, `/prune ...`. `/recent` lists **projects**, not chats.
+Open with `--session <id>`, or in TUI: `/session`, `/session new`, `/prune ...`.  
+`/recent` lists **projects**, not chats.
 
 ## Next
 
-- [Testing](testing.md) when the goal is coverage / repair
-- [CLI](cli.md) [Config](config.md)
+- [Modes](modes.md) [Testing](testing.md) [TUI](ui.md) [CLI utils](cli.md)

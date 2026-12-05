@@ -24,7 +24,7 @@ How to log in:
     )
     .unwrap();
 
-    let (source, index) = sync(
+    let synced = sync(
         &project,
         SyncOpts {
             url: None,
@@ -33,8 +33,8 @@ How to log in:
         },
     )
     .unwrap();
-    assert_eq!(index.pages.len(), 1);
-    assert!(matches!(source.kind, crate::WikiKind::Markdown));
+    assert_eq!(synced.index.pages.len(), 1);
+    assert!(matches!(synced.source.kind, crate::WikiKind::Markdown));
 
     let (_analysis, scenarios) = analyze(&project, None).unwrap();
     assert!(

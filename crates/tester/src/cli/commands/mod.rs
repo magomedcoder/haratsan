@@ -1,11 +1,6 @@
-pub(crate) mod agent;
-pub(crate) mod debug;
 pub(crate) mod doctor;
 pub(crate) mod models;
 pub(crate) mod providers;
-pub(crate) mod security;
-pub(crate) mod sessions;
-pub(crate) mod test;
+pub(crate) mod tui;
 pub(crate) mod ui;
 pub(crate) mod version;
-pub(crate) mod wiki;

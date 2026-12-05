@@ -36,7 +36,7 @@ mode = "coding"
 2. Агент вызывает `propose_plan` (или `/propose_plan`)
 3. `/plan_mode approve` или `reject`
 
-Не путать с `tester test plan`.
+Не путать с `/plan` / `/tests` (coverage-план `.tester/plan.json`).
 
 ## Permissions
 

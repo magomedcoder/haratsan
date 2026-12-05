@@ -25,7 +25,7 @@ pub(crate) fn t(msg: Msg) -> &'static str {
         Msg::TestsLabel => "тесты",
 
         Msg::TuiNeedsTty => {
-            "tester требует интерактивный терминал; используйте `tester chat <PATH>` / `--plain`, или запустите в TTY"
+            "tester требует интерактивный терминал; используйте `tester <PATH> --plain`, или запустите в TTY"
         }
         Msg::TitleCommands => " /команды↑↓TabEnter ",
         Msg::TitleSlashArgs => " /параметры↑↓TabEnter ",
@@ -274,7 +274,7 @@ y/N для write/shell; approve/reject плана через /propose_plan
 
         Msg::PickerOkStatus => "ok: {path} ({word})",
         Msg::PickerWarnStatus => "warn: {err}",
-        Msg::ReplBanner => "tester chat - REPL агента. /help для команд, Ctrl+C выход.",
+        Msg::ReplBanner => "tester --plain - REPL агента. /help для команд, Ctrl+C выход.",
         Msg::ReplPrompt => "tester> ",
         Msg::ReplSlashHelp => {
             "\
@@ -311,17 +311,11 @@ y/N для write/shell; approve/reject плана через /propose_plan
         Msg::PlanProgress => "| plan -> generate -> validate -> repair ({n})",
         Msg::PlanItemNotFound => "элемент плана '{symbol}' не найден для repair",
         Msg::PlainNeedsPath => "`--plain` требует PATH",
-        Msg::PruneNeedsArg => "укажите id | --all | --workspace | --older-than",
-        Msg::PruneCli => "удалено: {n}",
-        Msg::SecurityPatchNote => "заметка: {note}",
-        Msg::SecurityApplied => "применено: {path}",
-        Msg::SecurityDryRunHint => "dry-run (добавьте --apply для записи)",
+        Msg::SecurityDryRunHint => "dry-run (не применено)",
         Msg::FindingNotFound => "находка не найдена: {id}",
-        Msg::UsageLine => "расход: prompt={prompt} completion={completion} total={total}",
         Msg::ReplTurnsLine => "- ходы={turns} tools={tools} tokens≈{tokens} {status}",
         Msg::ItemWritten => "записан",
         Msg::ItemPassed => "пройден",
-        Msg::PlanShowEmpty => "нет целей в .tester/plan.json",
         Msg::LlmClientCreate => "создание клиента llm",
         Msg::ErrPathEscapes => "путь выходит за корень проекта: {path}",
         Msg::ErrPathForbidden => "путь запрещён: {detail}",
@@ -337,14 +331,8 @@ y/N для write/shell; approve/reject плана через /propose_plan
         Msg::DoctorGradlewMissing => "gradlew не найден",
         Msg::DoctorUiState => "framework={framework} ready={ready}",
         Msg::DoctorSecurityRules => "правил: {n}, enabled={enabled}, deep={deep}",
-        Msg::SecReportTitle => "# Отчёт безопасности",
-        Msg::SecCounts => "## Количество",
-        Msg::SecNotes => "## Заметки",
-        Msg::SecFindings => "## Находки",
-        Msg::SecNoFindings => "_Нет находок выше заданных уровней серьёзности._",
         Msg::SecScanSummary => "проверка безопасности: находок {n} ({pack} {version})",
         Msg::SecScanFailed => "проверка безопасности не удалась: {err}",
-        Msg::SecFixLine => "Исправление ({strategy}) : {summary}",
         Msg::SecNoteLine => "заметка: {note}",
         Msg::PermPromptCli => "Разрешить {tool}? {preview} [y/N] ",
         Msg::IoRead => "чтение {path}",
@@ -356,12 +344,6 @@ y/N для write/shell; approve/reject плана через /propose_plan
         Msg::AgentStepModel => "ход {turn}: вызов модели",
         Msg::AgentStepDone => "готово",
         Msg::AgentStepTool => "tool {name}",
-        Msg::SecMetaLine => {
-            "- корень: `{root}`\n- rule_pack: {pack}\n- deep: {deep}\n- находок: {n}\n"
-        }
-        Msg::SecFindingMeta => {
-            "- файл: `{path}`:{line}\n- категория: {category}\n- уверенность: {confidence}\n- свидетельство: {evidence}\n"
-        }
         Msg::WarnFlutterIntegration => {
             "пакет integration_test отсутствует; цели Flutter integration пропускаются"
         }
@@ -398,7 +380,6 @@ y/N для write/shell; approve/reject плана через /propose_plan
         Msg::ErrUiStartEarly => "команда старта UI завершилась рано с {status}: {start}",
         Msg::ErrWaitUrlTimeout => "таймаут ожидания {url}",
         Msg::ErrValidateTimeout => "проверка превысила таймаут {secs}с",
-        Msg::ErrBugInputRequired => "нужен --bug, --bug-file или traceback на stdin",
         Msg::ErrNoRepairState => "нет сохранённого состояния repair в {path}",
         Msg::ErrNoMutationTarget => "нет покрытого чистого символа для мутации",
         Msg::ErrNoMutationApplied => "не удалось применить ни одну мутацию",
@@ -486,36 +467,11 @@ y/N для write/shell; approve/reject плана через /propose_plan
         Msg::WikiExtraPlanItems => "; plan_items={n}",
         Msg::WikiExtraAnalyzeError => "; analyze ошибка: {err}",
         Msg::WikiExtraScenarios => "; scenarios={n}",
-        Msg::WikiSyncOk => "wiki sync ок: kind={kind} pages={pages}",
-        Msg::WikiSyncEmptySkipped => "wiki sync: пропущено пустых страниц: {n}",
-        Msg::WikiSourceLine => "источник: {src}",
-        Msg::WikiCacheLine => "кэш: {path}",
         Msg::NoteWikiHeuristicAnalyze => "wiki analyze: без LLM - только эвристические сценарии",
         Msg::WarnWikiLlmPartial => "wiki LLM analyze частично: {err}",
-        Msg::WikiAnalyzeOk => {
-            "wiki analyze ок: versions={versions} scenarios={scenarios} entities={entities} hubs={hubs} toc={toc} edges={edges}"
-        }
-        Msg::WikiScenarioLine => "  - [{version}] {title} ({steps} шагов)",
-        Msg::WikiPlanOk => "wiki plan: {n} элемент(ов)",
-        Msg::WikiPlanItem => "  - {name} -> {path}",
-        Msg::WikiPlanWarning => "wiki plan",
-        Msg::WikiRunGenerating => "wiki run: генерация {n} UI draft(ов)",
-        Msg::WikiWrote => "  записано {path}",
-        Msg::WikiPlaywrightOk => "  playwright ок: {path}",
-        Msg::WikiPlaywrightFail => "  playwright FAIL: {path} ({cmd})",
-        Msg::WikiPlaywrightError => "  playwright ошибка: {err}",
-        Msg::WikiDraftPreview => {
-            "  draft {path} ({bytes} байт) - передайте --write чтобы сохранить"
-        }
-        Msg::WikiRunDone => {
-            "wiki run готово: items={items} written={written} playwright_ok={ok} playwright_fail={fail}"
-        }
-        Msg::ErrWikiNoScenarios => "нет UI-сценариев wiki - сначала `tester wiki analyze`",
-        Msg::ErrWikiRunNoItems => "wiki run: нет UI plan items после analyze",
-        Msg::ErrWikiRunNeedsWrite => "--run требует --write",
-        Msg::ErrWikiCacheEmpty => "кэш wiki пуст - сначала sync (--url или --path)",
+        Msg::ErrWikiCacheEmpty => "кэш wiki пуст - сначала /wiki sync",
         Msg::ErrWikiNeedUrlOrPath => {
-            "укажите --url или --path (в .tester/wiki/source.json ещё ничего нет)"
+            "укажите url или локальный путь wiki (в .tester/wiki/source.json ещё ничего нет)"
         }
         Msg::ErrWikiHtmlNoHost => "у url нет host",
         Msg::ErrWikiHtmlZeroPages => "HTML crawl скачал 0 страниц с {url}",
@@ -778,8 +734,10 @@ y/N для write/shell; approve/reject плана через /propose_plan
         Msg::DebugFramesNone => "фреймы: (не найдены)\n",
         Msg::DebugFramesHeader => "фреймы:\n",
         Msg::DebugFrameLine => "- {file}:{line} {symbol}\n",
-        Msg::DebugAdviceBug => "совет: передайте полный traceback в --bug / debug_failure\n",
-        Msg::DebugAdviceReproduce => "совет: tester debug . --bug-file <log> --reproduce-only\n",
+        Msg::DebugAdviceBug => "совет: передайте полный traceback в debug_failure / агенту\n",
+        Msg::DebugAdviceReproduce => {
+            "совет: в TUI попросите агента воспроизвести по traceback / debug_failure\n"
+        }
         Msg::DefaultPrTitle => "tester PR",
         Msg::DefaultIssueTitle => "tester issue",
 

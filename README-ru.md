@@ -17,13 +17,15 @@ curl -fsSL -o install.cmd https://raw.githubusercontent.com/magomedcoder/tester/
 ### Быстрый старт
 
 ```bash
-# Coding - интерактивный агент
+# Интерактивный TUI (coding или tests)
 tester /путь-проекту
-
-# Тесты - plan -> generate -> run -> repair
-tester test run /путь-проекту
+tester /путь-проекту --mode tests
 ```
 
-Гайды (coding, тестирование, режимы, CLI/TUI, конфиг): **[docs/ru/](docs/ru/README.md)**.
+В TUI: `/tests`, `/security`, `/wiki` и обычный чат.
+
+Slash/клавиши: **[docs/ru/ui.md](docs/ru/ui.md)**.  
+
+Гайды (coding, тестирование, режимы, CLI-утилиты, конфиг): **[docs/ru/](docs/ru/README.md)**.
 
 [English](README.md)

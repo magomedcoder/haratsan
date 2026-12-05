@@ -64,7 +64,7 @@ pub struct AgentContext {
     pub pending: PendingQueue,
 }
 
-pub fn open_context_ex(
+pub fn open_context(
     path: &std::path::Path,
     dry_run: bool,
     stream: bool,
@@ -145,23 +145,21 @@ pub fn open_context_ex(
     })
 }
 
-pub fn run_one_shot(ctx: &AgentContext, prompt: &str, resume: bool) -> Result<AgentOutcome> {
-    run_one_shot_ex(
-        ctx,
-        prompt,
-        RunOneShotOpts {
-            resume,
-            on_delta: None,
-        },
-    )
-}
-
 pub struct RunOneShotOpts {
     pub resume: bool,
     pub on_delta: Option<OnDelta>,
 }
 
-pub fn run_one_shot_ex(
+impl RunOneShotOpts {
+    pub fn resume(resume: bool) -> Self {
+        Self {
+            resume,
+            on_delta: None,
+        }
+    }
+}
+
+pub fn run_one_shot(
     ctx: &AgentContext,
     prompt: &str,
     run_opts: RunOneShotOpts,

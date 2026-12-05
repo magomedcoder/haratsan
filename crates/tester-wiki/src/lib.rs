@@ -16,5 +16,5 @@ mod wikitext;
 pub use analyze::analyze;
 pub use cache::{load_index, load_page_body, load_scenarios, load_source};
 pub use plan_bridge::plan_items_from_wiki;
-pub use sync::{SyncOpts, SyncResult, sync, sync_ex};
+pub use sync::{SyncOpts, SyncResult, sync};
 pub use types::*;

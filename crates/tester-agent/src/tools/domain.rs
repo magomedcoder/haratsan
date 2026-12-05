@@ -335,7 +335,7 @@ impl Tool for DebugFailure {
     }
     fn execute(&self, ctx: &AgentContext, args: &Value) -> Result<String> {
         let log = arg_str(args, "log")?;
-        let out = tester_pipeline::debug::debug_failure_tool_in(&ctx.profile.root, &log);
+        let out = tester_pipeline::debug::analyze_failure(&log, Some(&ctx.profile.root));
         ctx.audit.record("debug_failure", "log", "ok");
         Ok(out)
     }

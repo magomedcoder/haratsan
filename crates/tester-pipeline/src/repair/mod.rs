@@ -9,7 +9,7 @@ use tester_core::config::Config;
 use tester_core::failure::{ErrorClass, classify_error};
 use tester_core::gate;
 use tester_core::model::{
-    Draft, ItemStatus, PlanItem, ProjectProfile, ReportItem, RunReport, TestKind, TestPlan,
+    Draft, ItemStatus, PlanItem, ProjectProfile, ReportItem, TestKind, TestPlan,
 };
 use tester_lang::green_cache;
 use tester_providers::Llm;
@@ -290,22 +290,6 @@ pub fn run_plan(
     let mut pairs = results.lock().unwrap().clone();
     pairs.sort_by_key(|(i, _)| *i);
     Ok(pairs.into_iter().map(|(_, r)| r).collect())
-}
-
-pub fn enrich_report(report: &mut RunReport) {
-    let unit: Vec<_> = report
-        .items
-        .iter()
-        .filter(|i| i.kind == TestKind::Unit)
-        .collect();
-    if !unit.is_empty() {
-        let first = unit.iter().filter(|i| i.first_pass == Some(true)).count() as f64;
-        report.metrics.unit_first_pass_rate = Some(first / unit.len() as f64);
-    }
-    let useful: Vec<f64> = report.items.iter().filter_map(|i| i.usefulness).collect();
-    if !useful.is_empty() {
-        report.metrics.usefulness_avg = Some(useful.iter().sum::<f64>() / useful.len() as f64);
-    }
 }
 
 fn trim_msg(s: &str) -> String {

@@ -2,14 +2,14 @@
 
 ## Exit codes
 
-| Code | Meaning                                                 |
-| ---- | ------------------------------------------------------- |
-| `0`  | Success                                                 |
-| `1`  | Generic error                                           |
-| `2`  | No goals in plan **or** security findings ≥ `--fail-on` |
-| `3`  | Model / LLM unavailable                                 |
-| `4`  | Test not fixed within repair budget                     |
-| `5`  | Path / write policy / `--update` required               |
+| Code | Meaning                                             |
+| ---- | --------------------------------------------------- |
+| `0`  | Success                                             |
+| `1`  | Generic error                                       |
+| `2`  | No goals in plan **or** security findings ≥ fail-on |
+| `3`  | Model / LLM unavailable                             |
+| `4`  | Test not fixed within repair budget                 |
+| `5`  | Path / write policy / update confirmation required  |
 
 ## Threats and mitigations
 
@@ -20,7 +20,7 @@
 | Infinite repair               | `run.repair_attempts`                               |
 | Arbitrary shell               | Whitelisted tool argv (+ optional `tests.ui.start`) |
 | Docker                        | Off unless `run.allow_docker`                       |
-| Security auto-apply           | Explicit `--apply` only                             |
+| Security auto-apply           | Explicit apply in `/security` only                  |
 
 ## Locale
 

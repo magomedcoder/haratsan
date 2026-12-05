@@ -121,8 +121,8 @@ tool_denylist = []
 
 ## Когда нужен LLM
 
-**Нужен:** agent/chat/TUI, `test generate`/`run`/`repair`, wiki analyze, security `--llm` patch.
+**Нужен:** TUI / `--plain` промпты; `/tests` generate·run·repair; `/wiki` analyze (по умолчанию); security-патчи с LLM.
 
-**Не нужен:** `test scan`/`plan`/`eval`, `security scan`, `ui init`, `sessions`, `models`, `providers`.
+**Не нужен:** `/scan` / `/plan`, `/security` scan без LLM-патча, `ui init`, `models`, `providers`, части `doctor`.
 
 См. [modes.md](modes.md) [getting-started.md](getting-started.md).

@@ -3,8 +3,8 @@ use crate::slash_ext;
 use anyhow::Result;
 use std::io::{self, Write};
 use tester_agent::{
-    AgentContext, AgentSession, RestoreError, clear_session, force_compact, load_session,
-    run_one_shot, save_session, system_prompt, tools,
+    AgentContext, AgentSession, RestoreError, RunOneShotOpts, clear_session, force_compact,
+    load_session, run_one_shot, save_session, system_prompt, tools,
 };
 use tester_core::i18n::{self, Msg};
 use tester_core::model::{AgentMode, TestKind};
@@ -55,7 +55,7 @@ pub fn run_repl(ctx: &mut AgentContext) -> Result<()> {
 
         let outcome = {
             save_session(&ctx.profile.root, &session)?;
-            run_one_shot(ctx, line, true)?
+            run_one_shot(ctx, line, RunOneShotOpts::resume(true))?
         };
         session = load_session(&ctx.profile.root).unwrap_or(session);
         println!("{}", outcome.final_text);
@@ -278,7 +278,7 @@ fn handle_slash(
                 return Ok(SlashAction::Continue);
             }
             save_session(&ctx.profile.root, session)?;
-            let outcome = run_one_shot(ctx, prompt, true)?;
+            let outcome = run_one_shot(ctx, prompt, RunOneShotOpts::resume(true))?;
             *session = load_session(&ctx.profile.root).unwrap_or_else(|_| session.clone());
             println!("{}", outcome.final_text);
             Ok(SlashAction::Continue)

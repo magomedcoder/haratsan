@@ -5,12 +5,15 @@
 ## Запуск
 
 ```bash
-tester /путь/к/проекту
-tester chat /путь/к/проекту
-tester agent /путь/к/проекту "отрефактори X и предложи commit message"
+tester /путь/к/проекту              # TUI (по умолчанию)
+tester /путь/к/проекту --mode coding
+tester /путь/к/проекту --dry-run
+tester /путь/к/проекту --session <id>
 ```
 
-Флаги: `--model`, `--mode coding`, `--dry-run`, `--session`, `--locale`.  
+Флаги: `--model`, `--mode`, `--dry-run`, `--session`, `--locale`.  
+`--plain` - classic REPL вместо TUI (запасной режим).
+
 Режимы: [modes.md](modes.md).
 
 ## Типичный поток (TUI)
@@ -18,9 +21,9 @@ tester agent /путь/к/проекту "отрефактори X и предл
 1. Открыть проект -> `/model` при необходимости.
 2. Контекст: `@src/foo.rs`, `@SymbolName`.
 3. Промпт или `/run ...`.
-4. Если агент задал уточняющие вопросы - ответьте следующим сообщением (отдельная команда не нужна).
+4. Если агент задал уточняющие вопросы - ответьте следующим сообщением.
 5. Approve Write/Shell (`y`/`n`), если нужно.
-6. Агент пишет на диск tools’ами, гоняет проверки, даёт краткий итог (не простыню кода).
+6. Агент пишет на диск tools’ами, гоняет проверки, даёт краткий итог.
 7. `/diff`, `/branch`, коммит через агент/git.
 
 Очередь пока идёт job: `/pending ...`.
@@ -29,7 +32,7 @@ tester agent /путь/к/проекту "отрефактори X и предл
 
 ## Возможности
 
-Файлы, git/forge, shell (whitelist), анализ (`/map`, `/symbol`, `/search`), документы, security, MCP/SSH при конфиге.  
+Файлы, git/forge, shell (whitelist), анализ (`/map`, `/symbol`, `/search`), документы (`/show_file`, `/convert`), `/security`, `/tests`, `/wiki`, MCP/SSH при конфиге.  
 Полный slash: [ui.md](ui.md).
 
 ## Безопасные привычки
@@ -38,13 +41,9 @@ tester agent /путь/к/проекту "отрефактори X и предл
 - `--dry-run` или `/permissions readonly` при исследовании.
 - `agent_auto_approve = false`, если нужен confirm на каждую запись.
 
-## One-shot
+## Сессии
 
-```bash
-tester agent /проект "почини падающие unit" --mode tests --json
-tester agent /проект "кратко что изменилось" --dry-run
-```
+`--session <id>` или в TUI: `/session`, `/session new`, `/prune ...`.  
+`/recent` - **проекты**, не чаты.
 
-Сессии: `tester sessions list`, `/session`, `/recent` - это **проекты**.
-
-Дальше: [testing.md](testing.md) [cli.md](cli.md).
+Дальше: [testing.md](testing.md) [ui.md](ui.md) [cli.md](cli.md).

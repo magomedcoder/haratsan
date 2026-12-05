@@ -135,6 +135,6 @@ Unknown keys in these sections fail loading (`deny_unknown_fields`).
 
 ## When LLM is required
 
-**Needed:** agent/chat/TUI prompts, `test generate` / `run` / `repair`, wiki analyze (default), security `--llm` patch.
+**Needed:** TUI / `--plain` agent prompts; `/tests` generate·run·repair; `/wiki` analyze (default); security patch drafts that need LLM.
 
-**Not needed:** `test scan`, `test plan`, `test eval`, `security scan` (without LLM patch), `ui init`, `sessions`, `models`, `providers`, `doctor` toolchain/host parts.
+**Not needed:** `/scan` / `/plan` (coverage plan), `/security` scan without LLM patch, `ui init`, `models`, `providers`, `doctor` toolchain/host parts.

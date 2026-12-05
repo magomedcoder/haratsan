@@ -35,7 +35,6 @@ pub enum AppError {
     GateForbiddenNetwork,
     GateUnitNetwork,
     PlainNeedsPath,
-    PruneNeedsArg,
     PlanItemNotFound { symbol: String },
     FindingNotFound { id: String },
     UnsupportedLanguage { lang: String },
@@ -63,7 +62,6 @@ impl fmt::Display for AppError {
             Self::GateForbiddenNetwork => f.write_str(i18n::t(Msg::ErrGateForbiddenNetwork)),
             Self::GateUnitNetwork => f.write_str(i18n::t(Msg::ErrGateUnitNetwork)),
             Self::PlainNeedsPath => f.write_str(i18n::t(Msg::PlainNeedsPath)),
-            Self::PruneNeedsArg => f.write_str(i18n::t(Msg::PruneNeedsArg)),
             Self::PlanItemNotFound { symbol } => {
                 f.write_str(&i18n::tr(Msg::PlanItemNotFound, &[("symbol", symbol)]))
             }
@@ -99,7 +97,6 @@ impl AppError {
             | Self::GateWeakTest
             | Self::GateUnitNetwork
             | Self::PlainNeedsPath
-            | Self::PruneNeedsArg
             | Self::PlanItemNotFound { .. }
             | Self::FindingNotFound { .. }
             | Self::UnsupportedLanguage { .. } => ExitCode::ERROR,
@@ -200,7 +197,6 @@ mod tests {
                 ExitCode::PATH_POLICY,
             ),
             (AppError::GateNoAssertion, ExitCode::ERROR),
-            (AppError::PruneNeedsArg, ExitCode::ERROR),
         ];
         for (e, code) in cases {
             assert_eq!(e.exit_code(), code);

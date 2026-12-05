@@ -31,7 +31,7 @@ impl Tool for WikiSync {
             .get("max_pages")
             .and_then(|v| v.as_u64())
             .unwrap_or(500) as usize;
-        let (source, index) = sync(
+        let synced = sync(
             &ctx.profile.root,
             SyncOpts {
                 url: arg_str_opt(args, "url"),
@@ -41,14 +41,19 @@ impl Tool for WikiSync {
         )?;
         ctx.audit.record(
             "wiki_sync",
-            &format!("{:?} pages={}", source.kind, index.pages.len()),
+            &format!(
+                "{:?} pages={}",
+                synced.source.kind,
+                synced.index.pages.len()
+            ),
             "ok",
         );
         Ok(serde_json::json!({
-            "kind": source.kind,
-            "url": source.url,
-            "path": source.path,
-            "pages": index.pages.len(),
+            "kind": synced.source.kind,
+            "url": synced.source.url,
+            "path": synced.source.path,
+            "pages": synced.index.pages.len(),
+            "empty_skipped": synced.empty_skipped,
         })
         .to_string())
     }

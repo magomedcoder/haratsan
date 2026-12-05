@@ -28,7 +28,7 @@ use tester_agent::facade::{build_and_save_plan, build_plan};
 use tester_agent::session_store::{self, PruneSpec};
 use tester_agent::{
     AgentOutcome, AgentSession, AskpassRequest, PermissionMode, PermissionPolicy, RunOneShotOpts,
-    askpass_is_secret, force_compact, open_context_ex, run_one_shot_ex,
+    askpass_is_secret, force_compact, open_context, run_one_shot,
 };
 use tester_core::config::Config;
 use tester_core::i18n::{self, Msg};
@@ -385,7 +385,7 @@ impl SessionScreen {
             pending_askpass: None,
             askpass_secret: false,
         };
-        match open_context_ex(&path, dry_run, false, true, None, Some(mode)) {
+        match open_context(&path, dry_run, false, true, None, Some(mode)) {
             Ok(ctx) => {
                 screen.model = ctx.config.llm.model.clone();
                 screen.base_url = ctx.config.llm.base_url().to_string();
@@ -1413,7 +1413,7 @@ impl SessionScreen {
                 if !self.require_model() {
                     return SessionAction::None;
                 }
-                match open_context_ex(
+                match open_context(
                     &self.path,
                     true,
                     false,
@@ -1460,8 +1460,7 @@ impl SessionScreen {
             }
             "undo" => {
                 let force = parts.next() == Some("force");
-                match open_context_ex(&self.path, self.dry_run, false, true, None, Some(self.mode))
-                {
+                match open_context(&self.path, self.dry_run, false, true, None, Some(self.mode)) {
                     Ok(ctx) => match ctx.checkpoints.undo(force) {
                         Ok(restored) => self.push_system(i18n::tr(
                             Msg::UndoDone,
@@ -1483,8 +1482,7 @@ impl SessionScreen {
                 }
             }
             "rewind" => {
-                match open_context_ex(&self.path, self.dry_run, false, true, None, Some(self.mode))
-                {
+                match open_context(&self.path, self.dry_run, false, true, None, Some(self.mode)) {
                     Ok(ctx) => match parts.next() {
                         None => {
                             let turns = ctx.checkpoints.list();
@@ -1540,8 +1538,7 @@ impl SessionScreen {
                 self.status_error = false;
             }
             "audit" => {
-                match open_context_ex(&self.path, self.dry_run, false, true, None, Some(self.mode))
-                {
+                match open_context(&self.path, self.dry_run, false, true, None, Some(self.mode)) {
                     Ok(ctx) => self.push_system(ctx.audit.summary()),
                     Err(err) => self
                         .push_system(i18n::tr(Msg::AuditFailed, &[("err", &format!("{err:#}"))])),
@@ -1564,7 +1561,7 @@ impl SessionScreen {
                 let kind_str = parts.next().unwrap_or("unit");
                 match (
                     kind_str.parse::<TestKind>(),
-                    open_context_ex(&self.path, self.dry_run, false, true, None, Some(self.mode)),
+                    open_context(&self.path, self.dry_run, false, true, None, Some(self.mode)),
                 ) {
                     (Ok(kind), Ok(ctx)) => match build_and_save_plan(&ctx, kind) {
                         Ok(plan) => {
@@ -1600,7 +1597,7 @@ impl SessionScreen {
                 let kind_str = parts.next().unwrap_or("unit");
                 match (
                     kind_str.parse::<TestKind>(),
-                    open_context_ex(&self.path, self.dry_run, false, true, None, Some(self.mode)),
+                    open_context(&self.path, self.dry_run, false, true, None, Some(self.mode)),
                 ) {
                     (Ok(kind), Ok(ctx)) => match build_plan(&ctx, kind) {
                         Ok(plan) => {
@@ -1651,7 +1648,7 @@ impl SessionScreen {
                 if pattern.is_empty() {
                     self.push_system(i18n::t(Msg::UsageGrep).into());
                 } else {
-                    match open_context_ex(&self.path, true, false, true, None, Some(self.mode)) {
+                    match open_context(&self.path, true, false, true, None, Some(self.mode)) {
                         Ok(ctx) => {
                             let args = serde_json::json!({"pattern": pattern});
                             match tester_agent::tools::default_registry(&ctx)
@@ -1970,7 +1967,7 @@ impl SessionScreen {
                 }
             }
             other => {
-                match open_context_ex(
+                match open_context(
                     &self.path,
                     self.dry_run,
                     false,
@@ -2067,7 +2064,7 @@ impl SessionScreen {
                         },
                     );
                     let msg = match sync_res {
-                        Ok((src, index)) => {
+                        Ok(sync) => {
                             let analyze_res = tester_wiki::analyze(&root, None);
                             let sc_n = analyze_res
                                 .as_ref()
@@ -2098,8 +2095,8 @@ impl SessionScreen {
                                 Msg::WikiOpOk,
                                 &[
                                     ("sub", &label),
-                                    ("kind", &format!("{:?}", src.kind)),
-                                    ("pages", &index.pages.len().to_string()),
+                                    ("kind", &format!("{:?}", sync.source.kind)),
+                                    ("pages", &sync.index.pages.len().to_string()),
                                     ("extra", &extra),
                                 ],
                             )
@@ -2194,21 +2191,21 @@ impl SessionScreen {
     }
 
     fn run_local_tool(&mut self, name: &str, args: serde_json::Value) {
-        self.run_tool_ex(name, args, true);
+        self.run_tool(name, args, true);
     }
 
     fn run_write_tool(&mut self, name: &str, args: serde_json::Value) {
-        self.run_tool_ex(name, args, self.dry_run);
+        self.run_tool(name, args, self.dry_run);
     }
 
-    fn run_tool_ex(&mut self, name: &str, args: serde_json::Value, dry_run: bool) {
+    fn run_tool(&mut self, name: &str, args: serde_json::Value, dry_run: bool) {
         let model = self.model.clone();
         let model_opt = if model.trim().is_empty() {
             None
         } else {
             Some(model.as_str())
         };
-        match open_context_ex(&self.path, dry_run, false, true, model_opt, Some(self.mode)) {
+        match open_context(&self.path, dry_run, false, true, model_opt, Some(self.mode)) {
             Ok(ctx) => match tester_agent::tools::default_registry(&ctx)
                 .get(name)
                 .map(|t| t.execute(&ctx, &args))
@@ -2262,8 +2259,7 @@ impl SessionScreen {
         self.status_error = false;
         thread::spawn(move || {
             let result = (|| {
-                let mut ctx =
-                    open_context_ex(&path, dry_run, true, true, Some(&model), Some(mode))?;
+                let mut ctx = open_context(&path, dry_run, true, true, Some(&model), Some(mode))?;
                 ctx.cancel = cancel_job;
                 ctx.plan.set_enabled(plan_mode);
                 if let Some(pm) = perm_mode {
@@ -2307,7 +2303,7 @@ impl SessionScreen {
                         }
                     }) as Arc<dyn Fn(&str) + Send + Sync>
                 };
-                run_one_shot_ex(
+                run_one_shot(
                     &ctx,
                     &prompt,
                     RunOneShotOpts {
