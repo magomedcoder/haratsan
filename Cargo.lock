@@ -1258,6 +1258,365 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b40ca9252762c466af32d0b1002e91e4e1bc5398f77455e55474deb466355ff5"
 
 [[package]]
+name = "haratsan"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "clap",
+ "ctrlc",
+ "haratsan-agent",
+ "haratsan-commands",
+ "haratsan-core",
+ "haratsan-lang",
+ "haratsan-pipeline",
+ "haratsan-providers",
+ "haratsan-tui",
+ "haratsan-workflows",
+ "reqwest",
+ "serde_json",
+ "tempfile",
+ "tracing",
+ "tracing-subscriber",
+]
+
+[[package]]
+name = "haratsan-agent"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "crossterm 0.28.1",
+ "haratsan-agents",
+ "haratsan-analysis",
+ "haratsan-askpass",
+ "haratsan-build",
+ "haratsan-core",
+ "haratsan-docs",
+ "haratsan-forge",
+ "haratsan-fs",
+ "haratsan-git",
+ "haratsan-knowledge",
+ "haratsan-lang",
+ "haratsan-mcp",
+ "haratsan-pipeline",
+ "haratsan-providers",
+ "haratsan-review",
+ "haratsan-security",
+ "haratsan-shell",
+ "haratsan-skills",
+ "haratsan-ssh",
+ "haratsan-web",
+ "haratsan-wiki",
+ "regex",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tracing",
+ "walkdir",
+]
+
+[[package]]
+name = "haratsan-agents"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "haratsan-providers",
+ "serde_json",
+]
+
+[[package]]
+name = "haratsan-analysis"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "haratsan-core",
+ "haratsan-lang",
+ "ignore",
+ "petgraph",
+ "rayon",
+ "regex",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "streaming-iterator",
+ "tempfile",
+ "tree-sitter",
+ "tree-sitter-cpp",
+ "tree-sitter-dart",
+ "tree-sitter-go",
+ "tree-sitter-javascript",
+ "tree-sitter-kotlin-ng",
+ "tree-sitter-php",
+ "tree-sitter-python",
+ "tree-sitter-rust",
+ "tree-sitter-typescript",
+ "walkdir",
+]
+
+[[package]]
+name = "haratsan-askpass"
+version = "0.1.0"
+
+[[package]]
+name = "haratsan-build"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+]
+
+[[package]]
+name = "haratsan-commands"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "haratsan-agent",
+ "haratsan-build",
+ "haratsan-core",
+ "haratsan-lang",
+ "haratsan-pipeline",
+ "haratsan-providers",
+ "haratsan-workflows",
+ "serde_json",
+]
+
+[[package]]
+name = "haratsan-core"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "libc",
+ "regex",
+ "serde",
+ "sysinfo",
+ "tempfile",
+ "toml",
+]
+
+[[package]]
+name = "haratsan-docs"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "calamine",
+ "haratsan-core",
+ "libreoffice-pure",
+ "pdf-extract",
+ "pdfni",
+ "printpdf",
+ "quick-xml",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tracing",
+ "ttf-parser",
+ "zip",
+]
+
+[[package]]
+name = "haratsan-forge"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "haratsan-askpass",
+ "serde_json",
+]
+
+[[package]]
+name = "haratsan-fs"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "haratsan-core",
+ "tempfile",
+]
+
+[[package]]
+name = "haratsan-git"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "haratsan-askpass",
+ "tempfile",
+]
+
+[[package]]
+name = "haratsan-knowledge"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "walkdir",
+]
+
+[[package]]
+name = "haratsan-lang"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "haratsan-core",
+ "regex",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "toml",
+ "walkdir",
+]
+
+[[package]]
+name = "haratsan-mcp"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "haratsan-core",
+ "reqwest",
+ "serde_json",
+ "toml",
+]
+
+[[package]]
+name = "haratsan-pipeline"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "haratsan-analysis",
+ "haratsan-core",
+ "haratsan-lang",
+ "haratsan-providers",
+ "haratsan-security",
+ "haratsan-wiki",
+ "regex",
+ "serde",
+ "serde_json",
+ "similar",
+ "tempfile",
+ "tracing",
+ "walkdir",
+]
+
+[[package]]
+name = "haratsan-providers"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "haratsan-core",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "tracing",
+]
+
+[[package]]
+name = "haratsan-review"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "haratsan-providers",
+ "regex",
+]
+
+[[package]]
+name = "haratsan-security"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "haratsan-core",
+ "haratsan-providers",
+ "regex",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "toml",
+ "walkdir",
+]
+
+[[package]]
+name = "haratsan-shell"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "haratsan-core",
+]
+
+[[package]]
+name = "haratsan-skills"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "haratsan-core",
+]
+
+[[package]]
+name = "haratsan-ssh"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "haratsan-askpass",
+ "haratsan-core",
+ "serde_json",
+]
+
+[[package]]
+name = "haratsan-tui"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "crossterm 0.28.1",
+ "haratsan-agent",
+ "haratsan-analysis",
+ "haratsan-commands",
+ "haratsan-core",
+ "haratsan-lang",
+ "haratsan-pipeline",
+ "haratsan-providers",
+ "haratsan-security",
+ "haratsan-wiki",
+ "ratatui",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "unicode-width",
+ "walkdir",
+]
+
+[[package]]
+name = "haratsan-web"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "reqwest",
+ "url",
+]
+
+[[package]]
+name = "haratsan-wiki"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "haratsan-core",
+ "haratsan-providers",
+ "regex",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tracing",
+ "url",
+ "walkdir",
+]
+
+[[package]]
+name = "haratsan-workflows"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "haratsan-core",
+ "haratsan-shell",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "hashbrown"
 version = "0.15.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3598,365 +3957,6 @@ dependencies = [
  "wezterm-dynamic",
  "wezterm-input-types",
  "winapi",
-]
-
-[[package]]
-name = "tester"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "clap",
- "ctrlc",
- "reqwest",
- "serde_json",
- "tempfile",
- "tester-agent",
- "tester-commands",
- "tester-core",
- "tester-lang",
- "tester-pipeline",
- "tester-providers",
- "tester-tui",
- "tester-workflows",
- "tracing",
- "tracing-subscriber",
-]
-
-[[package]]
-name = "tester-agent"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "crossterm 0.28.1",
- "regex",
- "serde",
- "serde_json",
- "tempfile",
- "tester-agents",
- "tester-analysis",
- "tester-askpass",
- "tester-build",
- "tester-core",
- "tester-docs",
- "tester-forge",
- "tester-fs",
- "tester-git",
- "tester-knowledge",
- "tester-lang",
- "tester-mcp",
- "tester-pipeline",
- "tester-providers",
- "tester-review",
- "tester-security",
- "tester-shell",
- "tester-skills",
- "tester-ssh",
- "tester-web",
- "tester-wiki",
- "tracing",
- "walkdir",
-]
-
-[[package]]
-name = "tester-agents"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "serde_json",
- "tester-providers",
-]
-
-[[package]]
-name = "tester-analysis"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "ignore",
- "petgraph",
- "rayon",
- "regex",
- "reqwest",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "streaming-iterator",
- "tempfile",
- "tester-core",
- "tester-lang",
- "tree-sitter",
- "tree-sitter-cpp",
- "tree-sitter-dart",
- "tree-sitter-go",
- "tree-sitter-javascript",
- "tree-sitter-kotlin-ng",
- "tree-sitter-php",
- "tree-sitter-python",
- "tree-sitter-rust",
- "tree-sitter-typescript",
- "walkdir",
-]
-
-[[package]]
-name = "tester-askpass"
-version = "0.1.0"
-
-[[package]]
-name = "tester-build"
-version = "0.1.0"
-dependencies = [
- "anyhow",
-]
-
-[[package]]
-name = "tester-commands"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "serde_json",
- "tester-agent",
- "tester-build",
- "tester-core",
- "tester-lang",
- "tester-pipeline",
- "tester-providers",
- "tester-workflows",
-]
-
-[[package]]
-name = "tester-core"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "libc",
- "regex",
- "serde",
- "sysinfo",
- "tempfile",
- "toml",
-]
-
-[[package]]
-name = "tester-docs"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "calamine",
- "libreoffice-pure",
- "pdf-extract",
- "pdfni",
- "printpdf",
- "quick-xml",
- "serde",
- "serde_json",
- "tempfile",
- "tester-core",
- "tracing",
- "ttf-parser",
- "zip",
-]
-
-[[package]]
-name = "tester-forge"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "serde_json",
- "tester-askpass",
-]
-
-[[package]]
-name = "tester-fs"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "tempfile",
- "tester-core",
-]
-
-[[package]]
-name = "tester-git"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "tempfile",
- "tester-askpass",
-]
-
-[[package]]
-name = "tester-knowledge"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "walkdir",
-]
-
-[[package]]
-name = "tester-lang"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "regex",
- "serde",
- "serde_json",
- "tempfile",
- "tester-core",
- "toml",
- "walkdir",
-]
-
-[[package]]
-name = "tester-mcp"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "reqwest",
- "serde_json",
- "tester-core",
- "toml",
-]
-
-[[package]]
-name = "tester-pipeline"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "regex",
- "serde",
- "serde_json",
- "similar",
- "tempfile",
- "tester-analysis",
- "tester-core",
- "tester-lang",
- "tester-providers",
- "tester-security",
- "tester-wiki",
- "tracing",
- "walkdir",
-]
-
-[[package]]
-name = "tester-providers"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "reqwest",
- "serde",
- "serde_json",
- "tester-core",
- "tracing",
-]
-
-[[package]]
-name = "tester-review"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "regex",
- "tester-providers",
-]
-
-[[package]]
-name = "tester-security"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "regex",
- "reqwest",
- "serde",
- "serde_json",
- "tempfile",
- "tester-core",
- "tester-providers",
- "toml",
- "walkdir",
-]
-
-[[package]]
-name = "tester-shell"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "tester-core",
-]
-
-[[package]]
-name = "tester-skills"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "tester-core",
-]
-
-[[package]]
-name = "tester-ssh"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "serde_json",
- "tester-askpass",
- "tester-core",
-]
-
-[[package]]
-name = "tester-tui"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "crossterm 0.28.1",
- "ratatui",
- "reqwest",
- "serde",
- "serde_json",
- "tempfile",
- "tester-agent",
- "tester-analysis",
- "tester-commands",
- "tester-core",
- "tester-lang",
- "tester-pipeline",
- "tester-providers",
- "tester-security",
- "tester-wiki",
- "unicode-width",
- "walkdir",
-]
-
-[[package]]
-name = "tester-web"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "reqwest",
- "url",
-]
-
-[[package]]
-name = "tester-wiki"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "regex",
- "reqwest",
- "serde",
- "serde_json",
- "tempfile",
- "tester-core",
- "tester-providers",
- "tracing",
- "url",
- "walkdir",
-]
-
-[[package]]
-name = "tester-workflows"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "serde",
- "serde_json",
- "tester-core",
- "tester-shell",
 ]
 
 [[package]]

@@ -3,12 +3,12 @@
 Slash-команды, клавиши и вложения.
 
 ```bash
-tester
-tester /путь/к/проекту
-tester /путь/к/проекту --dry-run
-tester /путь/к/проекту --session <id>
-tester /путь/к/проекту --mode tests
-tester /путь/к/проекту --plain          # классический chat REPL
+haratsan
+haratsan /путь/к/проекту
+haratsan /путь/к/проекту --dry-run
+haratsan /путь/к/проекту --session <id>
+haratsan /путь/к/проекту --mode tests
+haratsan /путь/к/проекту --plain          # классический chat REPL
 ```
 
 | Флаг        | Описание                                  |
@@ -106,7 +106,7 @@ Picker: `Up`/`Down`, `Enter` - папка, `Right` - worktrees, `Ctrl+Enter`/`Ct
 | `/duplicates`        | Поиск дубликатов                                                              |
 | `/audit`             | Сводка возможностей                                                           |
 | `/tools`             | Список tool агента                                                            |
-| `/init`              | Seed `.tester/` skills, knowledge, agents, tasks                              |
+| `/init`              | Seed `.haratsan/` skills, knowledge, agents, tasks                            |
 | `/workspace`         | Workspace (`list` \| `create` \| `delete`)                                    |
 | `/skills`            | Список skills                                                                 |
 | `/knowledge`         | База знаний                                                                   |
@@ -127,7 +127,7 @@ Picker: `Up`/`Down`, `Enter` - папка, `Right` - worktrees, `Ctrl+Enter`/`Ct
 | `/move_directory`   | Переместить каталог                            |
 | `/delete_directory` | Удалить пустой каталог                         |
 
-Бинарники в `PATH` или `[documents]` в [config.md](config.md). Результат конвертации - `.tester/docs/converted/`.
+Бинарники в `PATH` или `[documents]` в [config.md](config.md). Результат конвертации - `.haratsan/docs/converted/`.
 
 ### Git и forge
 
@@ -177,7 +177,7 @@ Picker: `Up`/`Down`, `Enter` - папка, `Right` - worktrees, `Ctrl+Enter`/`Ct
 | `/security` [`deep`]       | Findings -> Enter explain -> `p` черновик -> `a` apply; `f` цикл fail-on severity            |
 | `/wiki` [`ui`]             | Overlay wiki-конвейера (sync/analyze/plan/run); также `sync`/`analyze`/`run`/`status`/`help` |
 | `/mcp`                     | MCP-серверы (если настроены)                                                                 |
-| `/workflow` / `/workflows` | Список / запуск из `~/.tester/workflows`                                                     |
+| `/workflow` / `/workflows` | Список / запуск из `~/.haratsan/workflows`                                                   |
 | `/schedule`                | Расписание (help / list)                                                                     |
 | `/manual`                  | Встроенный manual                                                                            |
 | `/recent`                  | Недавние **проекты**                                                                         |

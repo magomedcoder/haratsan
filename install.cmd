@@ -11,11 +11,11 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command ^
   "$ErrorActionPreference = 'Stop';" ^
   "$installDir = Join-Path $env:USERPROFILE '.local\bin';" ^
   "$target = 'x86_64-pc-windows-msvc';" ^
-  "$releases = 'https://github.com/magomedcoder/tester/releases';" ^
+  "$releases = 'https://github.com/magomedcoder/haratsan/releases';" ^
   "Write-Host 'Fetching latest release...';" ^
   "$req = [System.Net.HttpWebRequest]::Create(($releases + '/latest'));" ^
   "$req.AllowAutoRedirect = $false;" ^
-  "$req.UserAgent = 'tester-install';" ^
+  "$req.UserAgent = 'haratsan-install';" ^
   "$req.Method = 'HEAD';" ^
   "try { $resp = $req.GetResponse() } catch [System.Net.WebException] { $resp = $_.Exception.Response };" ^
   "if ($null -eq $resp) { throw 'no response from releases/latest' };" ^
@@ -28,28 +28,28 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command ^
   "if ($version -notmatch '^v') { $version = 'v' + $version };" ^
   "Write-Host ('Version:  {0}' -f $version);" ^
   "Write-Host ('Platform: {0}' -f $target);" ^
-  "$asset = 'tester-{0}-{1}.zip' -f $version, $target;" ^
+  "$asset = 'haratsan-{0}-{1}.zip' -f $version, $target;" ^
   "$url = '{0}/download/{1}/{2}' -f $releases, $version, $asset;" ^
-  "$tmp = Join-Path $env:TEMP ('tester-install-' + [guid]::NewGuid().ToString('n'));" ^
+  "$tmp = Join-Path $env:TEMP ('haratsan-install-' + [guid]::NewGuid().ToString('n'));" ^
   "New-Item -ItemType Directory -Force -Path $tmp | Out-Null;" ^
   "try {" ^
   "  Write-Host ('Downloading {0}...' -f $asset);" ^
   "  $zip = Join-Path $tmp $asset;" ^
   "  $wc = New-Object System.Net.WebClient;" ^
-  "  $wc.Headers.Add('User-Agent', 'tester-install');" ^
+  "  $wc.Headers.Add('User-Agent', 'haratsan-install');" ^
   "  $wc.DownloadFile($url, $zip);" ^
   "  $out = Join-Path $tmp 'out';" ^
   "  Expand-Archive -LiteralPath $zip -DestinationPath $out -Force;" ^
-  "  $src = Join-Path $out 'tester.exe';" ^
-  "  if (-not (Test-Path -LiteralPath $src)) { throw 'tester.exe not found in archive' };" ^
+  "  $src = Join-Path $out 'haratsan.exe';" ^
+  "  if (-not (Test-Path -LiteralPath $src)) { throw 'haratsan.exe not found in archive' };" ^
   "  New-Item -ItemType Directory -Force -Path $installDir | Out-Null;" ^
-  "  Copy-Item -LiteralPath $src -Destination (Join-Path $installDir 'tester.exe') -Force;" ^
-  "  Write-Host ('Installed: {0}' -f (Join-Path $installDir 'tester.exe'));" ^
+  "  Copy-Item -LiteralPath $src -Destination (Join-Path $installDir 'haratsan.exe') -Force;" ^
+  "  Write-Host ('Installed: {0}' -f (Join-Path $installDir 'haratsan.exe'));" ^
   "  if (($env:PATH -split ';') -notcontains $installDir) {" ^
   "    Write-Host ('warning: {0} is not in PATH' -f $installDir)" ^
   "  };" ^
-  "  Write-Host 'Run \"tester --help\" to get started.';" ^
-  "  Write-Host 'For completions: tester completions powershell';" ^
+  "  Write-Host 'Run \"haratsan --help\" to get started.';" ^
+  "  Write-Host 'For completions: haratsan completions powershell';" ^
   "} finally {" ^
   "  if (Test-Path -LiteralPath $tmp) {" ^
   "    Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue" ^

@@ -2,14 +2,14 @@
 
 ## Коды выхода
 
-| Код | Смысл                                                 |
-| --- | ----------------------------------------------------- |
-| `0` | Успех                                                 |
-| `1` | Общая ошибка                                          |
-| `2` | Нет целей в плане **или** security findings ≥ fail-on |
-| `3` | Модель / LLM недоступна                               |
-| `4` | Тест не починен за budget repair                      |
-| `5` | Path / write policy / нужно подтверждение update      |
+| Код | Смысл                                                                                                            |
+| --- | ---------------------------------------------------------------------------------------------------------------- |
+| `0` | Успех                                                                                                            |
+| `1` | Общая ошибка                                                                                                     |
+| `2` | Нет целей в плане (`NO_GOALS`); security fail-on - CI-gate helper / текст в TUI, не типичный exit из `/security` |
+| `3` | Модель / LLM недоступна                                                                                          |
+| `4` | Тест не починен за budget repair                                                                                 |
+| `5` | Path / write policy / нужно подтверждение update                                                                 |
 
 ## Угрозы и защиты
 
@@ -24,13 +24,13 @@
 
 ## Локаль
 
-`--locale` -> `TESTER_LOCALE` -> `LC_*`/`LANG` -> `en` -> иначе `locale` в toml.
+`--locale` -> `HARATSAN_LOCALE` -> `LC_*`/`LANG` -> `en` -> иначе `locale` в toml.
 
 ## Пути
 
-**Home** (`~/.tester/`): `tester.toml`, `model`, `provider`, `sessions/`, `workflows/`, `logs/tui.log`.
+**Home** (`~/.haratsan/`): `haratsan.toml`, `model`, `provider`, `sessions/`, `workflows/`, `logs/tui.log`.
 
-**Workspace** (`.tester/`): `session_id`, `plan.json`, `audit.jsonl`, `checkpoints/`, `wiki/`, `docs/`, `traces/`, repair-файлы.
+**Workspace** (`.haratsan/`): `session_id`, `plan.json`, `audit.jsonl`, `checkpoints/`, `wiki/`, `docs/`, `traces/`, repair-файлы.
 
 ## Локальные проверки CI
 

@@ -1,0 +1,23 @@
+[package]
+name = "haratsan-pipeline"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description.workspace = true
+
+[dependencies]
+anyhow = { workspace = true }
+regex = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+similar = { workspace = true }
+haratsan-analysis = { workspace = true }
+haratsan-core = { workspace = true }
+haratsan-lang = { workspace = true }
+haratsan-providers = { workspace = true }
+haratsan-security = { workspace = true }
+haratsan-wiki = { workspace = true }
+tracing = { workspace = true }
+walkdir = { workspace = true }
+[dev-dependencies]
+tempfile = { workspace = true }

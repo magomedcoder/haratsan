@@ -5,10 +5,10 @@
 ## Запуск
 
 ```bash
-tester /путь/к/проекту              # TUI (по умолчанию)
-tester /путь/к/проекту --mode coding
-tester /путь/к/проекту --dry-run
-tester /путь/к/проекту --session <id>
+haratsan /путь/к/проекту              # TUI (по умолчанию)
+haratsan /путь/к/проекту --mode coding
+haratsan /путь/к/проекту --dry-run
+haratsan /путь/к/проекту --session <id>
 ```
 
 Флаги: `--model`, `--mode`, `--dry-run`, `--session`, `--locale`.  

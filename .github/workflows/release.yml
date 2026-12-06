@@ -54,7 +54,7 @@ jobs:
           echo "CARGO_TARGET_${triple}_LINKER=musl-gcc" >> "$GITHUB_ENV"
           echo "RUSTFLAGS=-C target-feature=+crt-static" >> "$GITHUB_ENV"
       - name: build
-        run: cargo build --release -p tester --target ${{ matrix.target }}
+        run: cargo build --release -p haratsan --target ${{ matrix.target }}
       - name: package unix
         if: matrix.archive == 'tar.gz'
         shell: bash
@@ -62,13 +62,13 @@ jobs:
           set -euo pipefail
           version="${GITHUB_REF_NAME}"
           target="${{ matrix.target }}"
-          src="target/${target}/release/tester"
+          src="target/${target}/release/haratsan"
           test -f "$src"
           strip "$src" || true
           mkdir -p dist/pkg
-          cp "$src" dist/pkg/tester
-          chmod +x dist/pkg/tester
-          tar -C dist/pkg -czf "dist/tester-${version}-${target}.tar.gz" tester
+          cp "$src" dist/pkg/haratsan
+          chmod +x dist/pkg/haratsan
+          tar -C dist/pkg -czf "dist/haratsan-${version}-${target}.tar.gz" haratsan
       - name: package windows
         if: matrix.archive == 'zip'
         shell: pwsh
@@ -76,13 +76,13 @@ jobs:
           $ErrorActionPreference = "Stop"
           $version = $env:GITHUB_REF_NAME
           $target = "${{ matrix.target }}"
-          $src = "target\$target\release\tester.exe"
+          $src = "target\$target\release\haratsan.exe"
           if (-not (Test-Path $src)) { throw "missing $src" }
           New-Item -ItemType Directory -Force -Path dist | Out-Null
-          Compress-Archive -Path $src -DestinationPath "dist\tester-$version-$target.zip" -Force
+          Compress-Archive -Path $src -DestinationPath "dist\haratsan-$version-$target.zip" -Force
       - uses: softprops/action-gh-release@v2
         with:
-          files: dist/tester-*
+          files: dist/haratsan-*
           fail_on_unmatched_files: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

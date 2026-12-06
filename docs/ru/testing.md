@@ -17,21 +17,21 @@
 ## TUI-конвейер
 
 ```bash
-tester /проект --mode tests
+haratsan /проект --mode tests
 ```
 
 | Slash / клавиша | Роль                                                                   |
 | --------------- | ---------------------------------------------------------------------- |
 | `/tests` [kind] | Overlay: scan -> plan; `g` generate, `t` run, `f` fix failed, `a` full |
 | `/scan`         | Профиль проекта                                                        |
-| `/plan` [kind]  | Coverage-план (`.tester/plan.json`)                                    |
+| `/plan` [kind]  | Coverage-план (`.haratsan/plan.json`)                                  |
 | `/test`         | Команда тестов проекта                                                 |
 | промпт / `/run` | Агент с `write_test` / `run_tests` / `repair_test`                     |
 
 Цепочка внутри:
 
 ```
-discover -> plan -> generate -> apply -> validate -> repair -> report
+discover -> plan -> generate -> apply -> validate -> repair
 ```
 
 Write policy адаптера предпочитает тестовые пути.  
@@ -42,9 +42,9 @@ Slash: [ui.md](ui.md).
 ## UI e2e
 
 ```bash
-tester ui init /web-app
-tester ui doctor /web-app
-tester /web-app --mode tests
+haratsan ui init /web-app
+haratsan ui doctor /web-app
+haratsan /web-app --mode tests
 # дальше /tests ui  или промпт агенту
 ```
 
@@ -56,11 +56,11 @@ base_url = "http://127.0.0.1:3000"
 
 ## Wiki -> UI
 
-В TUI: `/wiki` (`status` / `sync` / `analyze` / `run`). Кэш: `.tester/wiki/`.
+В TUI: `/wiki` (`status` / `sync` / `analyze` / `run`). Кэш: `.haratsan/wiki/`.
 
 ## Doctor и артефакты
 
-`tester doctor /проект` - LLM, toolchain, host, build.  
-`.tester/plan.json`, `last_repair.json`, `traces/`, ...
+`haratsan doctor /проект` - LLM, toolchain, host, build.  
+`.haratsan/plan.json`, `last_repair.json`, `traces/`, ...
 
 См. [modes.md](modes.md) [coding.md](coding.md) [ui.md](ui.md) [cli.md](cli.md).

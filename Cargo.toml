@@ -6,34 +6,34 @@ members = ["crates/*"]
 version = "0.1.0"
 edition = "2024"
 license = "MIT"
-description = "LLM agent for generating and fixing tests: unit, integration, UI, and contract"
+description = "Console coding agent with tests, security, and wiki workflows"
 
 [workspace.dependencies]
-tester-core = { path = "crates/tester-core" }
-tester-lang = { path = "crates/tester-lang" }
-tester-providers = { path = "crates/tester-providers" }
-tester-analysis = { path = "crates/tester-analysis" }
-tester-security = { path = "crates/tester-security" }
-tester-pipeline = { path = "crates/tester-pipeline" }
-tester-agent = { path = "crates/tester-agent" }
-tester-tui = { path = "crates/tester-tui" }
-tester-wiki = { path = "crates/tester-wiki" }
-tester-docs = { path = "crates/tester-docs" }
-tester-fs = { path = "crates/tester-fs" }
-tester-shell = { path = "crates/tester-shell" }
-tester-askpass = { path = "crates/tester-askpass" }
-tester-git = { path = "crates/tester-git" }
-tester-forge = { path = "crates/tester-forge" }
-tester-web = { path = "crates/tester-web" }
-tester-mcp = { path = "crates/tester-mcp" }
-tester-ssh = { path = "crates/tester-ssh" }
-tester-skills = { path = "crates/tester-skills" }
-tester-knowledge = { path = "crates/tester-knowledge" }
-tester-agents = { path = "crates/tester-agents" }
-tester-build = { path = "crates/tester-build" }
-tester-review = { path = "crates/tester-review" }
-tester-workflows = { path = "crates/tester-workflows" }
-tester-commands = { path = "crates/tester-commands" }
+haratsan-core = { path = "crates/haratsan-core" }
+haratsan-lang = { path = "crates/haratsan-lang" }
+haratsan-providers = { path = "crates/haratsan-providers" }
+haratsan-analysis = { path = "crates/haratsan-analysis" }
+haratsan-security = { path = "crates/haratsan-security" }
+haratsan-pipeline = { path = "crates/haratsan-pipeline" }
+haratsan-agent = { path = "crates/haratsan-agent" }
+haratsan-tui = { path = "crates/haratsan-tui" }
+haratsan-wiki = { path = "crates/haratsan-wiki" }
+haratsan-docs = { path = "crates/haratsan-docs" }
+haratsan-fs = { path = "crates/haratsan-fs" }
+haratsan-shell = { path = "crates/haratsan-shell" }
+haratsan-askpass = { path = "crates/haratsan-askpass" }
+haratsan-git = { path = "crates/haratsan-git" }
+haratsan-forge = { path = "crates/haratsan-forge" }
+haratsan-web = { path = "crates/haratsan-web" }
+haratsan-mcp = { path = "crates/haratsan-mcp" }
+haratsan-ssh = { path = "crates/haratsan-ssh" }
+haratsan-skills = { path = "crates/haratsan-skills" }
+haratsan-knowledge = { path = "crates/haratsan-knowledge" }
+haratsan-agents = { path = "crates/haratsan-agents" }
+haratsan-build = { path = "crates/haratsan-build" }
+haratsan-review = { path = "crates/haratsan-review" }
+haratsan-workflows = { path = "crates/haratsan-workflows" }
+haratsan-commands = { path = "crates/haratsan-commands" }
 
 anyhow = "1"
 url = "2"

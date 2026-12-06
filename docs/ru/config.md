@@ -1,14 +1,14 @@
-# Конфиг `tester.toml`
+# Конфиг `haratsan.toml`
 
-Один файл: **`~/.tester/tester.toml`** (или `$TESTER_HOME/tester.toml`).  
+Один файл: **`~/.haratsan/haratsan.toml`** (или `$HARATSAN_HOME/haratsan.toml`).  
 Создаётся при первом запуске. **Нет** per-project overlay.
 
 Model / active provider **не** в toml:
 
-- `~/.tester/model`
-- `~/.tester/provider`
+- `~/.haratsan/model`
+- `~/.haratsan/provider`
 
-Workflows только в **`~/.tester/workflows/`** (секции `[workflows]` нет).
+Workflows только в **`~/.haratsan/workflows/`** (секции `[workflows]` нет).
 
 ## Минимальный пример
 
@@ -90,7 +90,7 @@ ocr_lang = "eng+rus"
 cache = true
 
 [agent]
-mode = "coding"                  # coding | tests
+mode = "coding" # coding | tests
 
 [git]
 platform = "github"

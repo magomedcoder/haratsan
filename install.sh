@@ -29,7 +29,7 @@ if command -v curl >/dev/null 2>&1; then
     }
     latest_tag() {
         url="$(curl -fsSL -o /dev/null -w '%{url_effective}' \
-            "https://github.com/magomedcoder/tester/releases/latest")" || return 1
+            "https://github.com/magomedcoder/haratsan/releases/latest")" || return 1
         tag_from_latest_url "$url"
     }
 elif command -v wget >/dev/null 2>&1; then
@@ -38,7 +38,7 @@ elif command -v wget >/dev/null 2>&1; then
     }
     latest_tag() {
         loc="$(wget -qS --spider --max-redirect=0 \
-            "https://github.com/magomedcoder/tester/releases/latest" 2>&1 \
+            "https://github.com/magomedcoder/haratsan/releases/latest" 2>&1 \
             | awk 'tolower($1)=="location:" { print $2; exit }' \
             | tr -d '\r')" || true
         tag_from_latest_url "$loc"
@@ -84,10 +84,10 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
 download() {
-    asset="tester-${version}-$1.tar.gz"
+    asset="haratsan-${version}-$1.tar.gz"
     echo "Downloading ${asset}..."
     http_download \
-        "https://github.com/magomedcoder/tester/releases/download/${version}/${asset}" \
+        "https://github.com/magomedcoder/haratsan/releases/download/${version}/${asset}" \
         "${tmp}/${asset}"
 }
 
@@ -101,24 +101,24 @@ if ! download "$target"; then
     fi
 fi
 
-tar -xzf "${tmp}/tester-${version}-${target}.tar.gz" -C "$tmp" \
+tar -xzf "${tmp}/haratsan-${version}-${target}.tar.gz" -C "$tmp" \
     || die "could not extract archive"
-[ -f "${tmp}/tester" ] || die "tester binary not found in archive"
+[ -f "${tmp}/haratsan" ] || die "haratsan binary not found in archive"
 
 mkdir -p "$HOME/.local/bin"
 [ -w "$HOME/.local/bin" ] || die "$HOME/.local/bin is not writable"
-cp "${tmp}/tester" "$HOME/.local/bin/tester"
-chmod +x "$HOME/.local/bin/tester"
-echo "Installed: $HOME/.local/bin/tester"
+cp "${tmp}/haratsan" "$HOME/.local/bin/haratsan"
+chmod +x "$HOME/.local/bin/haratsan"
+echo "Installed: $HOME/.local/bin/haratsan"
 
 case ":${PATH}:" in
     *":$HOME/.local/bin:"*) ;;
     *)
-        echo "warning: $HOME/.local/bin is not in PATH — add:"
+        echo "warning: $HOME/.local/bin is not in PATH - add:"
         echo "  export PATH=\"\$HOME/.local/bin:\$PATH\""
         ;;
 esac
 
 echo
-echo "Run 'tester --help' to get started."
-echo "Run 'tester completions bash|zsh|fish' for shell completions."
+echo "Run 'haratsan --help' to get started."
+echo "Run 'haratsan completions bash|zsh|fish' for shell completions."

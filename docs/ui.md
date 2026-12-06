@@ -3,12 +3,12 @@
 Slash commands, keybinds, and attachments.
 
 ```bash
-tester
-tester /path/to/project
-tester /path/to/project --dry-run
-tester /path/to/project --session <id>
-tester /path/to/project --mode tests
-tester /path/to/project --plain          # classic chat REPL
+haratsan
+haratsan /path/to/project
+haratsan /path/to/project --dry-run
+haratsan /path/to/project --session <id>
+haratsan /path/to/project --mode tests
+haratsan /path/to/project --plain          # classic chat REPL
 ```
 
 | Flag        | Description                                 |
@@ -106,7 +106,7 @@ There is **no** `/theme` - one fixed palette.
 | `/duplicates`        | Find duplicates                                                                 |
 | `/audit`             | Capabilities / audit summary                                                    |
 | `/tools`             | List agent tools                                                                |
-| `/init`              | Seed `.tester/` skills, knowledge, agents, tasks                                |
+| `/init`              | Seed `.haratsan/` skills, knowledge, agents, tasks                              |
 | `/workspace`         | Workspaces (`list` \| `create` \| `delete`)                                     |
 | `/skills`            | List skills                                                                     |
 | `/knowledge`         | Knowledge base                                                                  |
@@ -127,7 +127,7 @@ There is **no** `/theme` - one fixed palette.
 | `/move_directory`   | Move a directory                             |
 | `/delete_directory` | Delete an empty directory                    |
 
-Bins on `PATH` or `[documents]` in [config.md](config.md). Converted output under `.tester/docs/converted/`.
+Bins on `PATH` or `[documents]` in [config.md](config.md). Converted output under `.haratsan/docs/converted/`.
 
 ### Git & forge
 
@@ -177,7 +177,7 @@ Bins on `PATH` or `[documents]` in [config.md](config.md). Converted output unde
 | `/security` [`deep`]       | Findings -> Enter explain -> `p` draft patch -> `a` apply; `f` cycles fail-on severity            |
 | `/wiki` [`ui`]             | Wiki pipeline overlay (sync/analyze/plan/run status); also `sync`/`analyze`/`run`/`status`/`help` |
 | `/mcp`                     | MCP servers (if configured)                                                                       |
-| `/workflow` / `/workflows` | List / run workflows from `~/.tester/workflows`                                                   |
+| `/workflow` / `/workflows` | List / run workflows from `~/.haratsan/workflows`                                                 |
 | `/schedule`                | Schedule help / list                                                                              |
 | `/manual`                  | Built-in manual overlay                                                                           |
 | `/recent`                  | Recent **projects**                                                                               |

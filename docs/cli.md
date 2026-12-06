@@ -8,15 +8,15 @@ Guides: [getting started](getting-started.md) [coding](coding.md) [testing](test
 ## Launch TUI
 
 ```bash
-tester /path/to/project
-tester /path/to/project --mode tests
-tester /path/to/project --dry-run
-tester /path/to/project --session <id>
-tester /path/to/project --model <ID>
+haratsan /path/to/project
+haratsan /path/to/project --mode tests
+haratsan /path/to/project --dry-run
+haratsan /path/to/project --session <id>
+haratsan /path/to/project --model <ID>
 ```
 
 `<PATH>` is the project root or any file inside it (manifest discovery).  
-Without a subcommand, Tester opens the TUI. Slash commands and keybinds: [ui.md](ui.md).
+Without a subcommand, Haratsan opens the TUI. Slash commands and keybinds: [ui.md](ui.md).
 
 | In TUI                   | Instead of CLI-style pipelines    |
 | ------------------------ | --------------------------------- |
@@ -29,66 +29,66 @@ Without a subcommand, Tester opens the TUI. Slash commands and keybinds: [ui.md]
 
 ## Global options
 
-| Option                 | Description                                                    |
-| ---------------------- | -------------------------------------------------------------- |
-| `--format text\|json`  | Output format for utility commands (`text` by default)         |
-| `--debug`              | Verbose log (prompts, HTTP to the model)                       |
-| `--locale en\|ru`      | UI language                                                    |
-| `--model <ID>`         | Select model (persisted to `~/.tester/model`)                  |
-| `--mode coding\|tests` | Agent write policy ([modes](modes.md))                         |
-| `-w <PATH>`            | Workspace path                                                 |
-| `-c` / `--config`      | Sets `TESTER_CONFIG` (load still uses `~/.tester/tester.toml`) |
-| `--dry-run`            | No write side effects where supported                          |
-| `--session <ID>`       | Open named chat session in TUI                                 |
-| `--plain`              | Plain REPL instead of TUI (escape hatch)                       |
-| `-h`, `--help`         | Help                                                           |
-| `-V`, `--version`      | Version                                                        |
+| Option                 | Description                                                          |
+| ---------------------- | -------------------------------------------------------------------- |
+| `--format text\|json`  | Output format for utility commands (`text` by default)               |
+| `--debug`              | Verbose log (prompts, HTTP to the model)                             |
+| `--locale en\|ru`      | UI language                                                          |
+| `--model <ID>`         | Select model (persisted to `~/.haratsan/model`)                      |
+| `--mode coding\|tests` | Agent write policy ([modes](modes.md))                               |
+| `-w <PATH>`            | Workspace path                                                       |
+| `-c` / `--config`      | Sets `HARATSAN_CONFIG` (load still uses `~/.haratsan/haratsan.toml`) |
+| `--dry-run`            | No write side effects where supported                                |
+| `--session <ID>`       | Open named chat session in TUI                                       |
+| `--plain`              | Plain REPL instead of TUI (escape hatch)                             |
+| `-h`, `--help`         | Help                                                                 |
+| `-V`, `--version`      | Version                                                              |
 
-`[[providers]]` and `agent_auto_approve` come from `~/.tester/tester.toml`.  
-Model: `--model`, `tester models`, or TUI `/model`. Provider: `tester providers` / `~/.tester/provider`.  
-Locale: `--locale` -> `TESTER_LOCALE` -> `LANG` -> `locale` in toml -> `en`.
+`[[providers]]` and `agent_auto_approve` come from `~/.haratsan/haratsan.toml`.  
+Model: `--model`, `haratsan models`, or TUI `/model`. Provider: `haratsan providers` / `~/.haratsan/provider`.  
+Locale: `--locale` -> `HARATSAN_LOCALE` -> `LANG` -> `locale` in toml -> `en`.
 
 ## Utilities
 
 ### `doctor` / `ui doctor`
 
 ```bash
-tester doctor /path/to/project
-tester ui doctor /path/to/web-app
+haratsan doctor /path/to/project
+haratsan ui doctor /path/to/web-app
 ```
 
 ### `models` / `providers`
 
 ```bash
-tester models
-tester providers
+haratsan models
+haratsan providers
 ```
 
 ### `version`
 
 ```bash
-tester version
-tester version --format json
+haratsan version
+haratsan version --format json
 ```
 
 ### `init` / `completions` / `workflow`
 
 ```bash
-tester init /path/to/project
-tester completions bash|zsh|fish
-tester workflow /path/to/project smoke.yml
-tester workflow /path/to/project smoke --dry-run
+haratsan init /path/to/project
+haratsan completions bash|zsh|fish
+haratsan workflow /path/to/project smoke.yml
+haratsan workflow /path/to/project smoke --dry-run
 ```
 
-Workflows resolve from **`~/.tester/workflows/`** (or an absolute file path).
+Workflows resolve from **`~/.haratsan/workflows/`** (or an absolute file path).
 
 ### `ui init`
 
-Minimal Playwright scaffold (`playwright.config.ts`, `e2e/`). UI settings: `[tests.ui]` in `~/.tester/tester.toml`. Then open the TUI and use `/tests` / `/mode tests`.
+Minimal Playwright scaffold (`playwright.config.ts`, `e2e/`). UI settings: `[tests.ui]` in `~/.haratsan/haratsan.toml`. Then open the TUI and use `/tests` / `/mode tests`.
 
 ```bash
-tester ui init /path/to/web-app
-tester /path/to/web-app --mode tests
+haratsan ui init /path/to/web-app
+haratsan /path/to/web-app --mode tests
 ```
 
 Config keys: [config.md](config.md). Testing guide: [testing.md](testing.md).

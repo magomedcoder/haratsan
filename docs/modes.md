@@ -8,8 +8,8 @@
 | **tests**            | `--mode tests`, `mode = "tests"`, `/mode tests`            | Writes go through language-adapter test paths (`path_allowed` / `suggest_path`) |
 
 ```bash
-tester --mode coding /project
-tester --mode tests /project
+haratsan --mode coding /project
+haratsan --mode tests /project
 ```
 
 In TUI: `/mode` shows current; `/mode coding|tests` switches. For tests pipeline use `/tests`.
@@ -45,7 +45,7 @@ Temporary “explore then propose” mode for the agent:
 /plan_mode          # toggle
 ```
 
-Not the same as `/plan` / `/tests` coverage plan (`.tester/plan.json`).
+Not the same as `/plan` / `/tests` coverage plan (`.haratsan/plan.json`).
 
 ## Permissions
 
@@ -60,7 +60,7 @@ Controls confirmations for **Write** and **Shell** tools.
 
 ```bash
 # Launch dry-run TUI
-tester /project --dry-run
+haratsan /project --dry-run
 
 # TUI
 /permissions

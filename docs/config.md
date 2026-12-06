@@ -1,14 +1,14 @@
-# Config `tester.toml`
+# Config `haratsan.toml`
 
-Single file: **`~/.tester/tester.toml`** (or `$TESTER_HOME/tester.toml`).  
-Created on first run if missing. **No** per-project overlay (a `tester.toml` in the repo is ignored).
+Single file: **`~/.haratsan/haratsan.toml`** (or `$HARATSAN_HOME/haratsan.toml`).  
+Created on first run if missing. **No** per-project overlay (a `haratsan.toml` in the repo is ignored).
 
 Model and active provider are **not** stored in toml:
 
-- `~/.tester/model` - last `--model` / `/model`
-- `~/.tester/provider` - active `[[providers]].id`
+- `~/.haratsan/model` - last `--model` / `/model`
+- `~/.haratsan/provider` - active `[[providers]].id`
 
-Workflows live only in **`~/.tester/workflows/`** (no `[workflows]` section).
+Workflows live only in **`~/.haratsan/workflows/`** (no `[workflows]` section).
 
 ## Minimal example
 
@@ -40,7 +40,7 @@ fetch_advisories = false
 ## Full reference (defaults)
 
 ```toml
-locale = "en"                    # en | ru
+locale = "en" # en | ru
 
 [[providers]]
 id = "llamacpp"
@@ -92,7 +92,7 @@ ocr_lang = "eng+rus"
 cache = true
 
 [agent]
-mode = "coding"                  # coding | tests
+mode = "coding" # coding | tests
 
 [git]
 platform = "github"
@@ -123,15 +123,15 @@ Unknown keys in these sections fail loading (`deny_unknown_fields`).
 
 ## Section notes
 
-| Section                 | Notes                                                                           |
-| ----------------------- | ------------------------------------------------------------------------------- |
-| `[[providers]]`         | OpenAI-compat only today. Switch with `tester providers` / `~/.tester/provider` |
-| `[run]`                 | Agent limits + `agent_auto_approve` (Write/Shell without confirm)               |
-| `[agent].mode`          | See [modes.md](modes.md)                                                        |
-| `[analysis].embeddings` | Opt-in `/search` semantic (needs embeddings API)                                |
-| `[mcp]`                 | Enable + `servers` map; slash `/mcp`                                            |
-| `[documents]`           | PDF/office/OCR for `/show_file` / `/convert`                                    |
-| `[permissions]`         | Tool allow/deny lists                                                           |
+| Section                 | Notes                                                                               |
+| ----------------------- | ----------------------------------------------------------------------------------- |
+| `[[providers]]`         | OpenAI-compat only today. Switch with `haratsan providers` / `~/.haratsan/provider` |
+| `[run]`                 | Agent limits + `agent_auto_approve` (Write/Shell without confirm)                   |
+| `[agent].mode`          | See [modes.md](modes.md)                                                            |
+| `[analysis].embeddings` | Opt-in `/search` semantic (needs embeddings API)                                    |
+| `[mcp]`                 | Enable + `servers` map; slash `/mcp`                                                |
+| `[documents]`           | PDF/office/OCR for `/show_file` / `/convert`                                        |
+| `[permissions]`         | Tool allow/deny lists                                                               |
 
 ## When LLM is required
 

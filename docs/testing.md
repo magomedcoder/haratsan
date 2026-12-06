@@ -1,6 +1,6 @@
 # Testing
 
-Tester can **generate, run, and repair** tests (unit, integration, UI, contract) from the **TUI** in `--mode tests` (slash `/tests`, `/plan`, agent tools).
+Haratsan can **generate, run, and repair** tests (unit, integration, UI, contract) from the **TUI** in `--mode tests` (slash `/tests`, `/plan`, agent tools).
 
 Supported languages (adapters): Go, C++, Rust, JS/TS, Dart/Flutter, Kotlin, Python, PHP.
 
@@ -17,7 +17,7 @@ Supported languages (adapters): Go, C++, Rust, JS/TS, Dart/Flutter, Kotlin, Pyth
 ## TUI pipeline
 
 ```bash
-tester /project --mode tests
+haratsan /project --mode tests
 ```
 
 In the TUI:
@@ -26,14 +26,14 @@ In the TUI:
 | --------------- | ---------------------------------------------------------------------- |
 | `/tests` [kind] | Overlay: scan -> plan; `g` generate, `t` run, `f` fix failed, `a` full |
 | `/scan`         | Project profile                                                        |
-| `/plan` [kind]  | Build/save coverage plan (`.tester/plan.json`)                         |
+| `/plan` [kind]  | Build/save coverage plan (`.haratsan/plan.json`)                       |
 | `/test`         | Run project test command                                               |
 | prompt / `/run` | Agent with `write_test` / `run_tests` / `repair_test`                  |
 
 Chain under the hood:
 
 ```
-discover -> plan -> generate -> apply -> validate -> repair -> report
+discover -> plan -> generate -> apply -> validate -> repair
 ```
 
 Adapter write policy prefers test paths over `src/lib.rs`-style production files.  
@@ -44,9 +44,9 @@ Full slash list: [ui.md](ui.md).
 ## UI e2e
 
 ```bash
-tester ui init /web-app
-tester ui doctor /web-app
-tester /web-app --mode tests
+haratsan ui init /web-app
+haratsan ui doctor /web-app
+haratsan /web-app --mode tests
 # then /tests ui  or ask the agent for Playwright coverage
 ```
 
@@ -62,24 +62,24 @@ base_url = "http://127.0.0.1:3000"
 ## Wiki -> UI scenarios
 
 In TUI: `/wiki` overlay (`status` / `sync` / `analyze` / `run`).  
-Cache under `.tester/wiki/`. See [ui.md](ui.md).
+Cache under `.haratsan/wiki/`. See [ui.md](ui.md).
 
 ## Doctor
 
 ```bash
-tester doctor /project
+haratsan doctor /project
 ```
 
 Checks LLM, toolchain, UI, optional android/docker, security rules, documents, then host/build info.
 
 ## Artifacts
 
-| Path                           | Meaning             |
-| ------------------------------ | ------------------- |
-| `.tester/plan.json`            | Saved coverage plan |
-| `.tester/last_repair.json`     | Last repair state   |
-| `.tester/traces/`              | Validation traces   |
-| `.tester/repair-history.jsonl` | Repair history      |
+| Path                             | Meaning             |
+| -------------------------------- | ------------------- |
+| `.haratsan/plan.json`            | Saved coverage plan |
+| `.haratsan/last_repair.json`     | Last repair state   |
+| `.haratsan/traces/`              | Validation traces   |
+| `.haratsan/repair-history.jsonl` | Repair history      |
 
 ## Next
 

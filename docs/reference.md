@@ -6,7 +6,7 @@
 | ---- | --------------------------------------------------- |
 | `0`  | Success                                             |
 | `1`  | Generic error                                       |
-| `2`  | No goals in plan **or** security findings ≥ fail-on |
+| `2`  | No goals in plan (`NO_GOALS`); security fail-on is a CI-gate helper / TUI display, not a typical `/security` process exit |
 | `3`  | Model / LLM unavailable                             |
 | `4`  | Test not fixed within repair budget                 |
 | `5`  | Path / write policy / update confirmation required  |
@@ -24,21 +24,21 @@
 
 ## Locale
 
-Order: `--locale` -> `TESTER_LOCALE` -> `LC_*`/`LANG` -> default `en` -> else `locale` in toml if not forced.
+Order: `--locale` -> `HARATSAN_LOCALE` -> `LC_*`/`LANG` -> default `en` -> else `locale` in toml if not forced.
 
 ## Important paths
 
-### Home (`~/.tester/` or `$TESTER_HOME`)
+### Home (`~/.haratsan/` or `$HARATSAN_HOME`)
 
 | Path                 | Role           |
 | -------------------- | -------------- |
-| `tester.toml`        | Config         |
+| `haratsan.toml`      | Config         |
 | `model` / `provider` | Active ids     |
 | `sessions/<id>/`     | Named chats    |
 | `workflows/`         | Workflow files |
 | `logs/tui.log`       | TUI log        |
 
-### Workspace (`.tester/`)
+### Workspace (`.haratsan/`)
 
 | Path                  | Role                      |
 | --------------------- | ------------------------- |

@@ -1,0 +1,17 @@
+[package]
+name = "haratsan-commands"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description.workspace = true
+
+[dependencies]
+anyhow = { workspace = true }
+serde_json = { workspace = true }
+haratsan-agent = { workspace = true }
+haratsan-build = { workspace = true }
+haratsan-core = { workspace = true }
+haratsan-lang = { workspace = true }
+haratsan-pipeline = { workspace = true }
+haratsan-providers = { workspace = true }
+haratsan-workflows = { workspace = true }

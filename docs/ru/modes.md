@@ -8,8 +8,8 @@
 | **tests**                 | `--mode tests`, `mode = "tests"`, `/mode tests` | Запись через пути тестов адаптера        |
 
 ```bash
-tester --mode coding /проект
-tester --mode tests /проект
+haratsan --mode coding /проект
+haratsan --mode tests /проект
 ```
 
 В TUI/REPL: `/mode`, `/mode coding|tests`.
@@ -36,7 +36,7 @@ mode = "coding"
 2. Агент вызывает `propose_plan` (или `/propose_plan`)
 3. `/plan_mode approve` или `reject`
 
-Не путать с `/plan` / `/tests` (coverage-план `.tester/plan.json`).
+Не путать с `/plan` / `/tests` (coverage-план `.haratsan/plan.json`).
 
 ## Permissions
 

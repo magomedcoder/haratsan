@@ -1,0 +1,27 @@
+[package]
+name = "haratsan-tui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description.workspace = true
+
+[dependencies]
+anyhow = { workspace = true }
+crossterm = { workspace = true }
+ratatui = { workspace = true }
+reqwest = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+haratsan-agent = { workspace = true }
+haratsan-analysis = { workspace = true }
+haratsan-commands = { workspace = true }
+haratsan-core = { workspace = true }
+haratsan-lang = { workspace = true }
+haratsan-pipeline = { workspace = true }
+haratsan-providers = { workspace = true }
+haratsan-security = { workspace = true }
+haratsan-wiki = { workspace = true }
+unicode-width = { workspace = true }
+walkdir = { workspace = true }
+[dev-dependencies]
+tempfile = { workspace = true }

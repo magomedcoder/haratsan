@@ -1,14 +1,14 @@
 # Coding agent
 
-Use Tester as a console coding agent: read the repo, change files, run commands, open PRs - with an OpenAI-compatible model.
+Use Haratsan as a console coding agent: read the repo, change files, run commands, open PRs - with an OpenAI-compatible model.
 
 ## Start
 
 ```bash
-tester /path/to/project              # TUI (default)
-tester /path/to/project --mode coding
-tester /path/to/project --dry-run
-tester /path/to/project --session <id>
+haratsan /path/to/project              # TUI (default)
+haratsan /path/to/project --mode coding
+haratsan /path/to/project --dry-run
+haratsan /path/to/project --session <id>
 ```
 
 Useful flags: `--model`, `--mode`, `--dry-run`, `--session`, `--locale`.  

@@ -1,0 +1,30 @@
+[package]
+name = "haratsan"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description.workspace = true
+
+[[bin]]
+name = "haratsan"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = { workspace = true }
+clap = { workspace = true }
+ctrlc = { workspace = true }
+reqwest = { workspace = true }
+serde_json = { workspace = true }
+haratsan-agent = { workspace = true }
+haratsan-commands = { workspace = true }
+haratsan-core = { workspace = true }
+haratsan-workflows = { workspace = true }
+haratsan-lang = { workspace = true }
+haratsan-providers = { workspace = true }
+haratsan-pipeline = { workspace = true }
+haratsan-tui = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }

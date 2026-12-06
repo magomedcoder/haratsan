@@ -1,31 +1,30 @@
-# Tester
+# Haratsan
 
 Console **coding agent** with a dedicated **tests** mode - generate, run, and fix tests, or edit the project in chat.
 
 ### Install
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/magomedcoder/tester/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/magomedcoder/haratsan/main/install.sh | sh
 ```
 
 Windows (cmd):
 
 ```bat
-curl -fsSL -o install.cmd https://raw.githubusercontent.com/magomedcoder/tester/main/install.cmd && install.cmd
+curl -fsSL -o install.cmd https://raw.githubusercontent.com/magomedcoder/haratsan/main/install.cmd && install.cmd
 ```
 
-### Quick start
+### Docs
 
-```bash
-# Interactive TUI (coding or tests mode)
-tester /path/to/project
-tester /path/to/project --mode tests
-```
+[Getting started](docs/getting-started.md)
+[Modes](docs/modes.md)  
+[Coding agent](docs/coding.md)  
+[Testing](docs/testing.md)  
+[CLI](docs/cli.md)  
+[TUI](docs/ui.md)  
+[Config](docs/config.md)
+[Reference](docs/reference.md)
 
-In the TUI: `/tests`, `/security`, `/wiki`, and chat prompts.
-
-Slash/keybinds: **[docs/ui.md](docs/ui.md)**. 
- 
-Guides (coding, testing, modes, CLI utils, config): **[docs/](docs/README.md)**.
+Contributor gate: [Contributing](CONTRIBUTING.md) (`./scripts/check.sh`).
 
 [Русский](README-ru.md)
