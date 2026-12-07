@@ -18,7 +18,7 @@ pub(crate) fn t(msg: Msg) -> &'static str {
         Msg::Capabilities => "возможности",
         Msg::Note => "заметка",
         Msg::PlanArrow => "->",
-        Msg::LlmUnavailable => "llm недоступна",
+        Msg::LlmUnavailable => "LLM-сервер недоступен - запустите его, затем /model",
         Msg::UnsupportedLanguage => "язык распознан, но пока не поддерживается",
         Msg::PlaywrightInit => "Playwright инициализирован в",
         Msg::ConfigLabel => "конфиг",

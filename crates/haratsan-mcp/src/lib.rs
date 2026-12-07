@@ -162,11 +162,22 @@ pub fn persist_mcp_config(cfg: &McpConfig) -> Result<()> {
 }
 
 #[derive(Debug, Clone)]
+pub enum McpTransport {
+    Http {
+        url: String,
+        headers: BTreeMap<String, String>,
+    },
+    Stdio {
+        command: String,
+        args: Vec<String>,
+    },
+}
+
+#[derive(Debug, Clone)]
 pub struct DynamicToolDescriptor {
     pub exposed_name: String,
     pub server_name: String,
-    pub url: String,
-    pub headers: BTreeMap<String, String>,
+    pub transport: McpTransport,
     pub tool_name: String,
     pub description: String,
     pub parameters: Value,
@@ -191,17 +202,6 @@ fn expose_name(server_name: &str, tool_name: &str) -> String {
         .collect()
 }
 
-pub fn discover_dynamic_tools(mcp: &McpConfig) -> Vec<DynamicToolDescriptor> {
-    if !mcp.enabled {
-        return Vec::new();
-    }
-    let mut out = Vec::new();
-    for (name, server) in &mcp.servers {
-        if server_disabled(mcp, name) {
-            continue;
-        }
-        if let Ok(defs) = list_tools(&server.url, &server.headers) {
-            out.extend(descriptor_defs(name, server, defs));
 fn list_tools_for_server(server: &McpServerConfig) -> Result<Vec<Value>> {
     if server.is_stdio() {
         let cmd = server.command.as_deref().unwrap_or("");
@@ -285,6 +285,17 @@ fn descriptor_defs(
             exposed_name: expose_name(server_name, &tool_name),
             server_name: server_name.to_string(),
             transport: transport.clone(),
+            tool_name,
+            description: desc,
+            parameters: schema,
+            approval_mode: server.approval_mode.clone(),
+        });
+    }
+    out
+}
+
+pub fn status_report(mcp: &McpConfig) -> String {
+    if !mcp.enabled || mcp.servers.is_empty() {
         return i18n::t(Msg::McpDisabled).to_string();
     }
     let mut lines = vec![i18n::t(Msg::McpServersHeader).to_string()];
@@ -294,17 +305,6 @@ fn descriptor_defs(
             lines.push(i18n::tr(Msg::McpServerDisabled, &[("name", name)]));
             continue;
         }
-        let probe = list_tools(&s.url, &s.headers)
-            .map(|t| i18n::tr(Msg::McpProbeOk, &[("n", &t.len().to_string())]))
-            .unwrap_or_else(|e| {
-                let err = format!("{e:#}");
-                let msg = i18n::tr(Msg::McpProbeFail, &[("err", &err)]);
-                if mcp.required.iter().any(|r| r == name) {
-                    required_errors.push(i18n::tr(
-                        Msg::McpRequiredFailed,
-                        &[("name", name), ("err", &err)],
-                    ));
-                }
         let endpoint = if s.is_stdio() {
             format!(
                 "stdio:{} {}",
@@ -330,6 +330,17 @@ fn descriptor_defs(
         lines.push(i18n::tr(
             Msg::McpServerLine,
             &[("name", name), ("url", &endpoint), ("probe", &probe)],
+        ));
+    }
+    if !required_errors.is_empty() {
+        lines.push(String::new());
+        lines.push(i18n::t(Msg::McpRequiredErrorsHeader).to_string());
+        lines.extend(required_errors);
+    }
+    if !mcp.required.is_empty() {
+        for req in &mcp.required {
+            if !mcp.servers.contains_key(req) {
+                lines.push(i18n::tr(Msg::McpRequiredMissing, &[("name", req)]));
             }
         }
     }
@@ -364,6 +375,8 @@ pub fn handle_mcp_slash(mcp: &mut McpConfig, rest: &str) -> String {
                 name.to_string(),
                 McpServerConfig {
                     url: url.to_string(),
+                    command: None,
+                    args: Vec::new(),
                     approval_mode: approval,
                     headers: BTreeMap::new(),
                 },
@@ -375,8 +388,6 @@ pub fn handle_mcp_slash(mcp: &mut McpConfig, rest: &str) -> String {
                     Msg::McpAddedMemory,
                     &[("name", name), ("err", &format!("{e:#}"))],
                 ),
-                    command: None,
-                    args: Vec::new(),
             }
         }
         "remove" => {

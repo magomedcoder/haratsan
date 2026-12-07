@@ -27,7 +27,12 @@ pub fn list_models(config: &LlmConfig) -> Result<Vec<String>> {
     if let Some(key) = config.api_key() {
         req = req.bearer_auth(key);
     }
-    let resp = req.send().with_context(|| format!("GET {url}"))?;
+    let resp = match req.send() {
+        Ok(resp) => resp,
+        Err(_) => {
+            return Err(AppError::LlmUnavailable.into());
+        }
+    };
     let status = resp.status();
     if !status.is_success() {
         let body = resp.text().unwrap_or_default();

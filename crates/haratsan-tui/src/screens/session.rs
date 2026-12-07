@@ -214,7 +214,8 @@ impl SessionScreen {
                     screen.push_system(i18n::t(Msg::SessionWelcome).into());
                 }
                 if screen.model.trim().is_empty() {
-                    screen.status = i18n::t(Msg::ModelSelectHint).into();
+                    screen.status = i18n::t(Msg::LlmUnavailable).into();
+                    screen.status_error = true;
                     screen.open_model_overlay(None);
                 }
                 screen.update_ghost();

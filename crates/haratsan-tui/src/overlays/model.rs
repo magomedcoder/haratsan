@@ -3,6 +3,7 @@ use crate::popup::{Popup, PopupItem, draw_popup};
 use crate::theme::Theme;
 use crossterm::event::{KeyCode, KeyEvent};
 use haratsan_core::config::LlmConfig;
+use haratsan_core::error::AppError;
 use haratsan_core::i18n::{self, Msg};
 use haratsan_providers::list_models;
 use ratatui::Frame;
@@ -42,13 +43,19 @@ impl ModelOverlay {
                     config: config.clone(),
                 }
             }
-            Err(err) => Self {
-                models: vec![i18n::t(Msg::ModelOverlayEmpty).into()],
-                selected: 0,
-                filter: String::new(),
-                error: Some(format!("{err:#}")),
-                config: config.clone(),
-            },
+            Err(err) => {
+                let short = err
+                    .downcast_ref::<AppError>()
+                    .map(|e| e.to_string())
+                    .unwrap_or_else(|| i18n::t(Msg::LlmUnavailable).into());
+                Self {
+                    models: vec![i18n::t(Msg::ModelOverlayEmpty).into()],
+                    selected: 0,
+                    filter: String::new(),
+                    error: Some(short),
+                    config: config.clone(),
+                }
+            }
         }
     }
 

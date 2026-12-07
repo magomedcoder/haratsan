@@ -18,7 +18,7 @@ pub(crate) fn t(msg: Msg) -> &'static str {
         Msg::Capabilities => "capabilities",
         Msg::Note => "note",
         Msg::PlanArrow => "->",
-        Msg::LlmUnavailable => "llm unavailable",
+        Msg::LlmUnavailable => "LLM server unreachable - start it, then /model",
         Msg::UnsupportedLanguage => "language recognized but not supported yet",
         Msg::PlaywrightInit => "Playwright initialized in",
         Msg::ConfigLabel => "config",

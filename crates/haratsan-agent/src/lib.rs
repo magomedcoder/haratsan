@@ -113,17 +113,8 @@ pub fn open_context(
             haratsan_providers::create_client_with_model(&config.llm)?
         }
         Err(err) => {
-            let soft = tui_safe
-                && err
-                    .downcast_ref::<haratsan_core::error::AppError>()
-                    .is_some_and(|e| {
-                        matches!(
-                            e,
-                            haratsan_core::error::AppError::ModelNeedsSelection { .. }
-                                | haratsan_core::error::AppError::NoModels
-                        )
-                    });
-            if soft {
+            if tui_safe {
+                let _ = err;
                 haratsan_providers::unset_model_client()
             } else {
                 return Err(err);
