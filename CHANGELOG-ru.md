@@ -8,6 +8,7 @@
 - Git worktrees в project picker (`->`): открыть, создать (`+` / `Ctrl+N`), удалить (`Del`).
 - Graph analysis без heuristic/`graph.json`: query-слой в `code_graph` поверх `GraphStore`.
 - Сохранение chat-сессии больше не переключает workspace `active_id` - меньше гонок между вкладками.
+- Самообновление: `haratsan version` / `haratsan update` (+ `--check` / `--force`); в TUI `/version` и `/update`; мягкое уведомление, если на GitHub есть более новый релиз.
 
 ## v0.1.0 - 06-12-2026
 

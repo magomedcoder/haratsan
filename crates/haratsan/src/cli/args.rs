@@ -55,7 +55,17 @@ pub enum Commands {
         path: PathBuf,
     },
 
-    Version,
+    Version {
+        #[arg(long, hide = true)]
+        cached: bool,
+    },
+
+    Update {
+        #[arg(long)]
+        check: bool,
+        #[arg(long)]
+        force: bool,
+    },
 
     Models {
         #[arg(value_name = "PATH")]

@@ -88,26 +88,28 @@ There is **no** `/theme` - one fixed palette.
 
 ### Session & agent
 
-| Command                    | Description                                                               |
-| -------------------------- | ------------------------------------------------------------------------- |
-| `/help`                    | Commands and keybinds                                                     |
-| `/mode`                    | Agent mode (`coding` \| `tests`)                                          |
-| `/plan_mode`               | Plan mode (`on` \| `off` \| `toggle` \| `approve` \| `reject`)            |
-| `/permissions`             | Write approvals (`auto` \| `prompt` \| `readonly` \| `dry-run` \| `show`) |
-| `/pending`                 | Queued prompts while busy (`list` \| `clear` \| `delete`)                 |
-| `/tab`                     | Open a new session tab on the current project                             |
-| `/run <prompt>`            | Run agent with prompt                                                     |
-| `/clear`                   | Clear current chat messages                                               |
-| `/compact`                 | Compress chat history                                                     |
-| `/undo` [`force`]          | Undo last agent edits                                                     |
-| `/rewind` [`id`] [`force`] | List or restore a checkpoint turn                                         |
-| `/developer`               | Force coding mode                                                         |
-| `/committer`               | Committer role hint                                                       |
-| `/information`             | Session / project info                                                    |
-| `/verbosity`               | Log level note (`show` \| `info` \| `debug`)                              |
-| `/stats`                   | Session statistics                                                        |
-| `/usage`                   | Token usage                                                               |
-| `/exit`                    | Leave session                                                             |
+| Command                      | Description                                                               |
+| ---------------------------- | ------------------------------------------------------------------------- |
+| `/help`                      | Commands and keybinds                                                     |
+| `/mode`                      | Agent mode (`coding` \| `tests`)                                          |
+| `/plan_mode`                 | Plan mode (`on` \| `off` \| `toggle` \| `approve` \| `reject`)            |
+| `/permissions`               | Write approvals (`auto` \| `prompt` \| `readonly` \| `dry-run` \| `show`) |
+| `/pending`                   | Queued prompts while busy (`list` \| `clear` \| `delete`)                 |
+| `/tab`                       | Open a new session tab on the current project                             |
+| `/run <prompt>`              | Run agent with prompt                                                     |
+| `/clear`                     | Clear current chat messages                                               |
+| `/compact`                   | Compress chat history                                                     |
+| `/undo` [`force`]            | Undo last agent edits                                                     |
+| `/rewind` [`id`] [`force`]   | List or restore a checkpoint turn                                         |
+| `/developer`                 | Force coding mode                                                         |
+| `/committer`                 | Committer role hint                                                       |
+| `/information`               | Session / project info                                                    |
+| `/verbosity`                 | Log level note (`show` \| `info` \| `debug`)                              |
+| `/stats`                     | Session statistics                                                        |
+| `/usage`                     | Token usage                                                               |
+| `/version`                   | Current vs latest release                                                 |
+| `/update` [`check`\|`force`] | Install latest release (`check` only reports)                             |
+| `/exit`                      | Leave session                                                             |
 
 ### Project & analysis
 

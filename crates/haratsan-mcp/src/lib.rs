@@ -50,7 +50,10 @@ pub fn initialize(url: &str, headers: &BTreeMap<String, String>) -> Result<()> {
         "params": {
             "protocolVersion": "2024-11-05",
             "capabilities": {},
-            "clientInfo": {"name": "haratsan", "version": "0.1.0"}
+            "clientInfo": {
+                "name": "haratsan",
+                "version": env!("CARGO_PKG_VERSION"),
+            }
         }
     });
     let v = post_json(url, &body, headers)?;

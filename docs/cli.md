@@ -64,12 +64,18 @@ haratsan models
 haratsan providers
 ```
 
-### `version`
+### `version` / `update`
 
 ```bash
 haratsan version
 haratsan version --format json
+haratsan update --check
+haratsan update
+haratsan update --force
 ```
+
+`version` and `update --check` compare the running build to the latest GitHub release.  
+`update` downloads the matching release asset and replaces the current binary (or installs into `INSTALL_DIR` / `~/.local/bin` when the running path is not writable). Restart after a successful update.
 
 ### `init` / `completions` / `workflow`
 

@@ -80,4 +80,4 @@ UI language: `haratsan --locale ru ...` or `locale = "ru"` in toml / `HARATSAN_L
 - [Coding](coding.md) - day-to-day agent work
 - [Testing](testing.md) - generate and fix tests
 - [TUI](ui.md) - slash palette and keys
-- [CLI utils](cli.md) - doctor, models, version, init
+- [CLI utils](cli.md) - doctor, models, version, update, init

@@ -129,6 +129,8 @@ const SLASH_CMDS: &[&str] = &[
     "security",
     "model",
     "wiki",
+    "version",
+    "update",
 ];
 
 fn slash_desc(cmd: &str) -> &'static str {
@@ -179,6 +181,8 @@ fn slash_desc(cmd: &str) -> &'static str {
         "duplicates" => i18n::t(Msg::SlashDuplicates),
         "plan_mode" => i18n::t(Msg::SlashPlanMode),
         "pending" => i18n::t(Msg::SlashPending),
+        "version" => i18n::t(Msg::SlashVersion),
+        "update" => i18n::t(Msg::SlashUpdate),
         _ => "",
     }
 }
@@ -232,6 +236,10 @@ fn slash_args(cmd: &str) -> Option<Vec<(&'static str, &'static str)>> {
         ],
         "verbosity" => vec![("show", "show"), ("info", "info"), ("debug", "debug")],
         "undo" => vec![("force", i18n::t(Msg::ArgForceUndo))],
+        "update" => vec![
+            ("check", i18n::t(Msg::SlashVersion)),
+            ("force", "reinstall latest"),
+        ],
         _ => return None,
     })
 }
@@ -241,6 +249,31 @@ fn slash_arg_needs_more(cmd: &str, arg: &str) -> bool {
         (cmd, arg),
         ("wiki", "sync" | "run") | ("workspace", "create" | "delete") | ("pending", "delete")
     )
+}
+
+fn run_self_cli(args: &[&str]) -> Result<String, String> {
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    let out = Command::new(&exe)
+        .args(args)
+        .output()
+        .map_err(|e| format!("{}: {e}", exe.display()))?;
+    let stdout = String::from_utf8_lossy(&out.stdout).trim().to_string();
+    let stderr = String::from_utf8_lossy(&out.stderr).trim().to_string();
+    if out.status.success() {
+        if !stdout.is_empty() {
+            Ok(stdout)
+        } else if !stderr.is_empty() {
+            Ok(stderr)
+        } else {
+            Ok(String::new())
+        }
+    } else if !stderr.is_empty() {
+        Err(stderr)
+    } else if !stdout.is_empty() {
+        Err(stdout)
+    } else {
+        Err(format!("exit {}", out.status))
+    }
 }
 
 fn slash_cmd_name(text: &str) -> Option<&str> {
@@ -330,6 +363,7 @@ pub struct SessionScreen {
     ctx_limit: u32,
     plan_stash: String,
     wiki_rx: Option<Receiver<String>>,
+    update_rx: Option<Receiver<String>>,
     pending_prompts: VecDeque<String>,
     plan_mode: bool,
     pending_askpass: Option<AskpassRequest>,
@@ -384,6 +418,7 @@ impl SessionScreen {
             ctx_limit,
             plan_stash: String::new(),
             wiki_rx: None,
+            update_rx: None,
             pending_prompts: VecDeque::new(),
             plan_mode: false,
             pending_askpass: None,
@@ -450,6 +485,7 @@ impl SessionScreen {
                 screen.status_error = true;
             }
         }
+        screen.spawn_update_check();
         screen
     }
 
@@ -627,6 +663,20 @@ impl SessionScreen {
                 self.push_system(msg);
                 self.status = i18n::t(Msg::StatusIdle).into();
                 self.status_error = false;
+            }
+        }
+        let update_done = match &self.update_rx {
+            Some(rx) => match rx.try_recv() {
+                Ok(msg) => Some(Some(msg)),
+                Err(TryRecvError::Disconnected) => Some(None),
+                Err(TryRecvError::Empty) => None,
+            },
+            None => None,
+        };
+        if let Some(maybe_msg) = update_done {
+            self.update_rx = None;
+            if let Some(msg) = maybe_msg {
+                self.push_system(msg);
             }
         }
         if self.pending_perm.is_none() {
@@ -2012,6 +2062,28 @@ impl SessionScreen {
                     other => self.push_system(i18n::tr(Msg::UsagePending, &[("sub", other)])),
                 }
             }
+            "version" => match run_self_cli(&["version"]) {
+                Ok(out) => self.push_system(out),
+                Err(err) => self.push_system(i18n::tr(Msg::VersionCheckFailed, &[("err", &err)])),
+            },
+            "update" => {
+                let mut args = vec!["update"];
+                match parts.next() {
+                    Some("check") => args.push("--check"),
+                    Some("force") => args.push("--force"),
+                    Some(other) => {
+                        self.push_system(format!("/update: unknown arg `{other}` (check|force)"));
+                        return SessionAction::None;
+                    }
+                    None => {}
+                }
+                match run_self_cli(&args) {
+                    Ok(out) => self.push_system(out),
+                    Err(err) => {
+                        self.push_system(i18n::tr(Msg::VersionUpdateFailed, &[("err", &err)]))
+                    }
+                }
+            }
             "plan_mode" => {
                 let arg = parts.next();
                 match arg {
@@ -2415,6 +2487,45 @@ impl SessionScreen {
 
     fn push_system(&mut self, text: String) {
         self.transcript.push("system", text);
+    }
+
+    fn spawn_update_check(&mut self) {
+        if self.update_rx.is_some() {
+            return;
+        }
+        let (tx, rx) = mpsc::channel();
+        self.update_rx = Some(rx);
+        thread::spawn(move || {
+            let Ok(exe) = std::env::current_exe() else {
+                return;
+            };
+            let out = Command::new(exe)
+                .args(["version", "--cached", "--format", "json"])
+                .output();
+            let Ok(out) = out else {
+                return;
+            };
+            if !out.status.success() {
+                return;
+            }
+            let Ok(v) = serde_json::from_slice::<serde_json::Value>(&out.stdout) else {
+                return;
+            };
+            if v.get("update_available").and_then(|x| x.as_bool()) != Some(true) {
+                return;
+            }
+            let latest = v.get("latest").and_then(|x| x.as_str()).unwrap_or("?");
+            let current = v.get("current").and_then(|x| x.as_str()).unwrap_or("?");
+            let msg = format!(
+                "{}\n{}",
+                i18n::tr(
+                    Msg::VersionUpdateAvailable,
+                    &[("latest", latest), ("current", current)],
+                ),
+                i18n::t(Msg::VersionUpdateHint),
+            );
+            let _ = tx.send(msg);
+        });
     }
 
     fn help_text() -> String {

@@ -751,6 +751,12 @@ y/N для write/shell; approve/reject плана через /propose_plan
         Msg::VersionInstallHint => {
             "установка последней:\n  curl -fsSL https://raw.githubusercontent.com/magomedcoder/haratsan/main/install.sh | sh"
         }
+        Msg::VersionUpdateHint => "запустите: haratsan update",
+        Msg::VersionUpdated => "обновлено до {version} -> {path}",
+        Msg::VersionRestartHint => "перезапустите Haratsan, чтобы использовать новый бинарник",
+        Msg::VersionUpdateFailed => "обновление не удалось: {err}",
+        Msg::SlashVersion => "текущая / последняя версия",
+        Msg::SlashUpdate => "скачать и установить последний релиз",
 
         Msg::SlashTests => "конвейер тестов (scan->...->eval, починить упавшие)",
         Msg::SlashInit => "создать .haratsan skills/knowledge + подсказки по документам",

@@ -660,6 +660,12 @@ pub enum Msg {
     VersionUpdateAvailable,
     VersionCheckFailed,
     VersionInstallHint,
+    VersionUpdateHint,
+    VersionUpdated,
+    VersionRestartHint,
+    VersionUpdateFailed,
+    SlashVersion,
+    SlashUpdate,
 
     SlashTests,
     SlashInit,

@@ -755,6 +755,12 @@ Commands:
         Msg::VersionInstallHint => {
             "install latest:\n  curl -fsSL https://raw.githubusercontent.com/magomedcoder/haratsan/main/install.sh | sh"
         }
+        Msg::VersionUpdateHint => "run: haratsan update",
+        Msg::VersionUpdated => "updated to {version} -> {path}",
+        Msg::VersionRestartHint => "restart Haratsan to use the new binary",
+        Msg::VersionUpdateFailed => "update failed: {err}",
+        Msg::SlashVersion => "show current/latest version",
+        Msg::SlashUpdate => "download and install the latest release",
 
         Msg::SlashTests => "tests pipeline overlay (scan->...->eval, fix failed)",
         Msg::SlashInit => "seed .haratsan skills/knowledge + document tips",

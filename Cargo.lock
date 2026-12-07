@@ -1259,7 +1259,7 @@ checksum = "b40ca9252762c466af32d0b1002e91e4e1bc5398f77455e55474deb466355ff5"
 
 [[package]]
 name = "haratsan"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -1273,6 +1273,7 @@ dependencies = [
  "haratsan-tui",
  "haratsan-workflows",
  "reqwest",
+ "serde",
  "serde_json",
  "tempfile",
  "tracing",
@@ -1281,7 +1282,7 @@ dependencies = [
 
 [[package]]
 name = "haratsan-agent"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "crossterm 0.28.1",
@@ -1316,7 +1317,7 @@ dependencies = [
 
 [[package]]
 name = "haratsan-agents"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "haratsan-providers",
@@ -1325,7 +1326,7 @@ dependencies = [
 
 [[package]]
 name = "haratsan-analysis"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "haratsan-core",
@@ -1355,18 +1356,18 @@ dependencies = [
 
 [[package]]
 name = "haratsan-askpass"
-version = "0.1.0"
+version = "0.2.0"
 
 [[package]]
 name = "haratsan-build"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
 ]
 
 [[package]]
 name = "haratsan-commands"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "haratsan-agent",
@@ -1381,7 +1382,7 @@ dependencies = [
 
 [[package]]
 name = "haratsan-core"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "libc",
@@ -1394,7 +1395,7 @@ dependencies = [
 
 [[package]]
 name = "haratsan-docs"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "calamine",
@@ -1414,7 +1415,7 @@ dependencies = [
 
 [[package]]
 name = "haratsan-forge"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "haratsan-askpass",
@@ -1423,7 +1424,7 @@ dependencies = [
 
 [[package]]
 name = "haratsan-fs"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "haratsan-core",
@@ -1432,7 +1433,7 @@ dependencies = [
 
 [[package]]
 name = "haratsan-git"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "haratsan-askpass",
@@ -1441,7 +1442,7 @@ dependencies = [
 
 [[package]]
 name = "haratsan-knowledge"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "walkdir",
@@ -1449,7 +1450,7 @@ dependencies = [
 
 [[package]]
 name = "haratsan-lang"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "haratsan-core",
@@ -1463,7 +1464,7 @@ dependencies = [
 
 [[package]]
 name = "haratsan-mcp"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "haratsan-core",
@@ -1474,7 +1475,7 @@ dependencies = [
 
 [[package]]
 name = "haratsan-pipeline"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "haratsan-analysis",
@@ -1494,7 +1495,7 @@ dependencies = [
 
 [[package]]
 name = "haratsan-providers"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "haratsan-core",
@@ -1506,7 +1507,7 @@ dependencies = [
 
 [[package]]
 name = "haratsan-review"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "haratsan-providers",
@@ -1515,7 +1516,7 @@ dependencies = [
 
 [[package]]
 name = "haratsan-security"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "haratsan-core",
@@ -1531,7 +1532,7 @@ dependencies = [
 
 [[package]]
 name = "haratsan-shell"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "haratsan-core",
@@ -1539,7 +1540,7 @@ dependencies = [
 
 [[package]]
 name = "haratsan-skills"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "haratsan-core",
@@ -1547,7 +1548,7 @@ dependencies = [
 
 [[package]]
 name = "haratsan-ssh"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "haratsan-askpass",
@@ -1557,7 +1558,7 @@ dependencies = [
 
 [[package]]
 name = "haratsan-tui"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "crossterm 0.28.1",
@@ -1581,7 +1582,7 @@ dependencies = [
 
 [[package]]
 name = "haratsan-web"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "reqwest",
@@ -1590,7 +1591,7 @@ dependencies = [
 
 [[package]]
 name = "haratsan-wiki"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "haratsan-core",
@@ -1607,7 +1608,7 @@ dependencies = [
 
 [[package]]
 name = "haratsan-workflows"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "haratsan-core",
