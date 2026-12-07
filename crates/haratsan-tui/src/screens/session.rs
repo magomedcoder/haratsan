@@ -1021,12 +1021,8 @@ impl SessionScreen {
                     return SessionAction::None;
                 }
                 match haratsan_core::config::persist_llm_model(&id) {
-                    Ok(path) => {
+                    Ok(_) => {
                         self.model = id.clone();
-                        self.push_system(i18n::tr(
-                            Msg::ModelPersisted,
-                            &[("model", &id), ("path", &path.display().to_string())],
-                        ));
                         self.status = i18n::tr(Msg::ModelSelected, &[("model", &id)]);
                         self.status_error = false;
                     }

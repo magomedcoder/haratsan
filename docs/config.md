@@ -3,10 +3,7 @@
 Single file: **`~/.haratsan/haratsan.toml`** (or `$HARATSAN_HOME/haratsan.toml`).  
 Created on first run if missing. **No** per-project overlay.
 
-Model / active provider are **not** in toml:
-
-- `~/.haratsan/model`
-- `~/.haratsan/provider`
+Model and active provider are chosen in the TUI (`/model`) or CLI (`--model`, `haratsan models` / `providers`).
 
 Workflows: **`~/.haratsan/workflows/`** only.
 
@@ -59,7 +56,7 @@ Unknown keys fail loading (`deny_unknown_fields`).
 
 - LLM: `max_tokens`, connect/idle/request timeouts, stream reconnect + provider failover
 - Run limits: repair attempts, command timeout, context size, agent deadline, plan `max_items`
-- Analysis: index + graph on; embeddings off until you enable via future UI/tools
+- Analysis: index + graph on; AST chunking (tree-sitter + fallback windows) as shared index input; embeddings off until you enable via UI/tools
 - Security scan defaults; deep/advisories via `/security` tools
 - Documents: PATH binaries, `eng+rus` OCR, cache on
 - Git: no auto-stage / auto-rebase

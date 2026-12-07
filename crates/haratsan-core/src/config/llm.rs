@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 
 /// Таймаут TCP-connect для LLM HTTP.
 pub const LLM_CONNECT_TIMEOUT_SECS: u64 = 15;
-/// Таймаут тела non-stream запроса. 
+/// Таймаут тела non-stream запроса.
 /// У streaming нет общего лимита на body.
 pub const LLM_REQUEST_TIMEOUT_SECS: u64 = 120;
 /// Макс. тишина между байтами SSE, после которой стрим считается оборванным.

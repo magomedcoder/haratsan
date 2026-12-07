@@ -124,7 +124,7 @@ There is **no** `/theme` - one fixed palette.
 | `/symbol`            | Symbol definition                                                               |
 | `/refs`              | References to a symbol                                                          |
 | `/search`            | Semantic search (needs embeddings)                                              |
-| `/index` [`rebuild`] | Index status / rebuild                                                          |
+| `/index` [`rebuild`] | Index status / rebuild (symbols/map; AST chunks feed embeddings)                |
 | `/map`               | Project structure map                                                           |
 | `/list_files`        | List project files                                                              |
 | `/graph`             | Code graph                                                                      |

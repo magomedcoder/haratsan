@@ -7,6 +7,7 @@
 )]
 
 pub mod changed;
+pub mod chunking;
 pub mod context;
 pub mod embeddings;
 #[cfg(test)]

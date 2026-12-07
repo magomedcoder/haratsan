@@ -262,7 +262,7 @@ impl SupportedLanguage {
         }
     }
 
-    fn ts_language(self) -> Language {
+    pub(crate) fn ts_language(self) -> Language {
         match self {
             Self::Rust => tree_sitter_rust::LANGUAGE.into(),
             Self::Python => tree_sitter_python::LANGUAGE.into(),
@@ -277,7 +277,7 @@ impl SupportedLanguage {
         }
     }
 
-    fn defs_query_str(self) -> &'static str {
+    pub(crate) fn defs_query_str(self) -> &'static str {
         match self {
             Self::Rust => rust_queries::DEFS,
             Self::Python => python_queries::DEFS,

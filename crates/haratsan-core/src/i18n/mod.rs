@@ -394,7 +394,6 @@ pub enum Msg {
     ModelOverlayEmpty,
     ModelSelected,
     ModelSelectHint,
-    ModelPersisted,
     ModelNotSetBadge,
     ModelBusyReject,
 

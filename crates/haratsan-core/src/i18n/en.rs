@@ -445,7 +445,6 @@ Commands:
         Msg::ModelOverlayEmpty => "(no models)",
         Msg::ModelSelected => "model: {model}",
         Msg::ModelSelectHint => "model not set - /model to choose (or --model)",
-        Msg::ModelPersisted => "saved model={model} to {path}",
         Msg::ModelNotSetBadge => "model?",
         Msg::ModelBusyReject => "cannot switch model while a job is running",
         Msg::WikiHelpUsage => {

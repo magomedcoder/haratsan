@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 
 use super::chunk::chunk_file;
 use super::client::EmbeddingClient;
-use crate::graph::extract::GraphExtractor;
+use crate::chunking::AstChunker;
 use crate::graph::store::GraphStore;
 use crate::workspace_scan::{self, SourceFile};
 
@@ -158,10 +158,10 @@ impl EmbeddingIndex {
                 .unwrap_or(1)
         };
 
-        let extractor = GraphExtractor::new()?;
+        let chunker = AstChunker::new()?;
         let parse_one = |(_path, rel, _hash): &(PathBuf, String, String)| {
             let content = std::fs::read_to_string(_path).ok()?;
-            Some((rel.clone(), chunk_file(&extractor, _path, rel, &content)))
+            Some((rel.clone(), chunk_file(&chunker, _path, rel, &content)))
         };
 
         let parsed: Vec<(String, Vec<super::chunk::Chunk>)> = rayon::ThreadPoolBuilder::new()

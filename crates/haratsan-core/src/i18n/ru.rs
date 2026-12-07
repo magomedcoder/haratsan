@@ -443,7 +443,6 @@ y/N для write/shell; approve/reject плана через /propose_plan
         Msg::ModelOverlayEmpty => "(нет моделей)",
         Msg::ModelSelected => "model: {model}",
         Msg::ModelSelectHint => "model не задан - /model для выбора (или --model)",
-        Msg::ModelPersisted => "сохранено model={model} в {path}",
         Msg::ModelNotSetBadge => "model?",
         Msg::ModelBusyReject => "нельзя сменить model пока идёт задача",
         Msg::WikiHelpUsage => {

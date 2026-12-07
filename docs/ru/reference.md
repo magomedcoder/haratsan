@@ -29,7 +29,19 @@
 
 **Home** (`~/.haratsan/`): `haratsan.toml`, `model`, `provider`, `sessions/`, `workflows/`, `logs/tui.log`.
 
-**Workspace** (`.haratsan/`): `session_id` (фокус UI; у параллельных вкладок свои id), `plan.json`, `audit.jsonl`, `checkpoints/`, `wiki/`, `docs/`, `traces/`, repair-файлы, `workspace/<hash>/` (кэши analysis/graph, без legacy `graph.json`).
+**Workspace** (`.haratsan/`): `session_id` (фокус UI; у параллельных вкладок свои id), `plan.json`, `audit.jsonl`, `checkpoints/`, `wiki/`, `docs/`, `traces/`, repair-файлы, `workspace/<hash>/` (кэши analysis: graph / **chunks** / embeddings, без legacy `graph.json`).
+
+### Analysis: AST chunking
+
+Одна нарезка исходников для слоёв индекса (не fixed-size окна и не «весь файл»):
+
+- **Границы:** tree-sitter defs - функция / метод / класс / модуль / блок
+- **Поля чанка:** `chunk_id`, file, range (строки/байты), `kind`, symbol/qualname, `parent_chunk_id`, `text_hash`, индексный `text`
+- **Overlap:** только на границах (docs/attrs + несколько строк контекста); тела соседей не склеиваются
+- **Fallback:** не-code / parse fail → lexical окна с `kind=fallback`
+- **API:** `haratsan-analysis::chunking` (`AstChunker`, `ChunkStore`, `ensure_chunk_store`); кэш - `workspace/<hash>/chunks/`
+
+Embeddings берут те же AST-срезы. Lexical/trigram и retrieval-пакет - поверх этого store.
 
 ## Локальные проверки CI
 

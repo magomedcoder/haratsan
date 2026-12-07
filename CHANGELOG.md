@@ -13,6 +13,7 @@
 - Mode-scoped tool packs (`coding` vs `tests`); system prompt lists only registered tools; parallel read-only tool batches.
 - Shared tests run state (`.haratsan/tests_run.json`) between `/tests` overlay and domain tools; failed `run_tests` seeds `last_repair.json`.
 - MCP stdio transport (`command`/`args`) with durable sessions; LLM provider failover on transient errors; structured memory in session compaction.
+- AST chunking (`haratsan-analysis::chunking`): tree-sitter spans (function/method/class/module/block), boundary overlap (docs/attrs + context lines), lexical `fallback` windows; shared `AstChunk` / `ChunkStore` for embeddings and later lexical/retrieval.
 
 ## v0.1.0 - 2026-12-06
 

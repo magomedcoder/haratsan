@@ -3,10 +3,7 @@
 Один файл: **`~/.haratsan/haratsan.toml`** (или `$HARATSAN_HOME/haratsan.toml`).  
 Создаётся при первом запуске. **Нет** per-project overlay.
 
-Model / active provider **не** в toml:
-
-- `~/.haratsan/model`
-- `~/.haratsan/provider`
+Model и активный provider выбираются в TUI (`/model`) или CLI (`--model`, `haratsan models` / `providers`).
 
 Workflows только в **`~/.haratsan/workflows/`**.
 
@@ -59,7 +56,8 @@ enabled = false
 
 - LLM: `max_tokens`, таймауты, reconnect + failover провайдеров
 - Лимиты run: repair, timeout, context, deadline, `max_items`
-- Analysis / security / documents / git / SSH / web - код
+- Analysis: index + graph; AST chunking (tree-sitter + `fallback`) как общий вход индекса; embeddings opt-in
+- Security / documents / git / SSH / web - код
 - Tool packs по режиму (`coding` / `tests`)
 
 См. [modes.md](modes.md), [getting-started.md](getting-started.md).
