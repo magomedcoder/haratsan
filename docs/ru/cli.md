@@ -90,7 +90,7 @@ Workflows из **`~/.haratsan/workflows/`** (или абсолютный пут�
 
 ### `ui init`
 
-Минимальный Playwright (`playwright.config.ts`, `e2e/`). UI: `[tests.ui]` в `~/.haratsan/haratsan.toml`. Дальше TUI и `/tests` / `/mode tests`.
+Минимальный Playwright (`playwright.config.ts`, `e2e/`). В конфиге нужно указать `use.baseURL` на URL приложения; если оно не отвечает - запуск `dev`/`start` из `package.json`. Дальше TUI и `/tests` / `/mode tests`.
 
 ```bash
 haratsan ui init /path/to/web-app

@@ -368,7 +368,12 @@ y/N для write/shell; approve/reject плана через /propose_plan
         Msg::ErrContextTooLarge => "контекст для '{symbol}' превышает max_context_chars ({max})",
         Msg::ErrParseDraftFromLlm => "не удалось разобрать тестовый файл из ответа модели",
         Msg::ErrEmptyValidateCommand => "пустая команда проверки",
-        Msg::ErrUiBaseUnavailable => "UI base_url {base} недоступен, а tests.ui.start не задан",
+        Msg::ErrUiBaseUnavailable => {
+            "UI base_url {base} недоступен, и в package.json нет скрипта запуска (dev/start)"
+        }
+        Msg::ErrUiBaseMissing => {
+            "в playwright.config нет baseURL; укажите use.baseURL на URL приложения (например http://127.0.0.1:3000)"
+        }
         Msg::ErrUiStartEarly => "команда старта UI завершилась рано с {status}: {start}",
         Msg::ErrWaitUrlTimeout => "таймаут ожидания {url}",
         Msg::ErrValidateTimeout => "проверка превысила таймаут {secs}с",
@@ -393,6 +398,10 @@ y/N для write/shell; approve/reject плана через /propose_plan
         Msg::ErrLlmHttp => "llm HTTP {status}: {detail}",
         Msg::ErrLlmHttpStatus => "llm HTTP {status}",
         Msg::ErrLlmEmptyResponse => "пустой ответ llm",
+        Msg::ErrLlmStreamIdle => "llm стрим без данных {secs}s",
+        Msg::ErrLlmStreamTruncated => "llm стрим оборвался неожиданно",
+        Msg::LlmReconnecting => "повтор подключения к llm (попытка {n})...",
+        Msg::LlmReconnected => "соединение с llm восстановлено",
         Msg::ErrEmbeddingsHttp => "embeddings HTTP {status}: {detail}",
         Msg::ErrEmbeddingsNoData => "embeddings: нет data",
         Msg::ErrEmbeddingsNoEmbedding => "embeddings: нет embedding",

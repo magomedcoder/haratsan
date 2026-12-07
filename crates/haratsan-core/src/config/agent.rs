@@ -1,10 +1,7 @@
 use crate::model::AgentMode;
-use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[derive(Debug, Clone)]
 pub struct AgentConfig {
-    #[serde(default)]
     pub mode: AgentMode,
 }
 

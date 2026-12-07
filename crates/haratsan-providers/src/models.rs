@@ -1,5 +1,5 @@
 use anyhow::{Context, Result, bail};
-use haratsan_core::config::LlmConfig;
+use haratsan_core::config::{LLM_CONNECT_TIMEOUT_SECS, LlmConfig};
 use haratsan_core::error::AppError;
 use haratsan_core::i18n::{self, Msg};
 use serde::Deserialize;
@@ -19,7 +19,8 @@ struct ModelEntry {
 pub fn list_models(config: &LlmConfig) -> Result<Vec<String>> {
     let url = format!("{}/models", config.base_url());
     let http = reqwest::blocking::Client::builder()
-        .timeout(Duration::from_secs(config.timeout_secs.clamp(3, 15)))
+        .timeout(Duration::from_secs(15))
+        .connect_timeout(Duration::from_secs(LLM_CONNECT_TIMEOUT_SECS.min(15)))
         .build()
         .context("http client")?;
     let mut req = http.get(&url);

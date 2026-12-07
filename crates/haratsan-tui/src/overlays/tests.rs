@@ -7,6 +7,10 @@ use haratsan_core::model::TestKind;
 use haratsan_lang::discover::discover;
 use haratsan_pipeline::plan::build_plan_with;
 use haratsan_pipeline::plan_store::{load_plan, save_plan};
+use haratsan_pipeline::repair::load_state as load_repair_state;
+use haratsan_pipeline::tests_run::{
+    TestsRunStage, TestsRunState, load_tests_run_opt, save_tests_run,
+};
 use ratatui::Frame;
 use ratatui::layout::Rect;
 use ratatui::text::{Line, Span};
@@ -131,6 +135,38 @@ impl TestsOverlay {
                                 if plan.items.len() > 24 {
                                     body.push_str(&format!("  ... +{}\n", plan.items.len() - 24));
                                 }
+                                let mut run = load_tests_run_opt(root)
+                                    .unwrap_or_else(|| TestsRunState::new(kind));
+                                run.kind = kind;
+                                run.stage = TestsRunStage::Plan;
+                                run.plan_items = plan.items.len();
+                                if run.active_symbol.is_none() {
+                                    run.active_symbol =
+                                        plan.items.first().map(|i| i.gap.symbol.name.clone());
+                                }
+                                if let Ok(st) = load_repair_state(root) {
+                                    run.active_symbol = Some(st.item_symbol);
+                                    run.active_path = Some(st.draft.path.display().to_string());
+                                    run.last_error = Some(st.error.chars().take(2_000).collect());
+                                    run.stage = TestsRunStage::Failed;
+                                    stages[3].status = StageStatus::Fail;
+                                    stages[3].detail = run
+                                        .active_symbol
+                                        .clone()
+                                        .unwrap_or_else(|| "failing".into());
+                                    stages[4].status = StageStatus::Pending;
+                                    stages[4].detail = "f".into();
+                                }
+                                let _ = save_tests_run(root, &run);
+                                if let Some(sym) = &run.active_symbol {
+                                    body.push_str(&format!("\nactive: {sym}\n"));
+                                }
+                                if let Some(err) = &run.last_error {
+                                    body.push_str(&format!(
+                                        "last_error: {}\n",
+                                        err.chars().take(240).collect::<String>()
+                                    ));
+                                }
                             }
                             Err(e) => {
                                 stages[1].status = StageStatus::Fail;
@@ -224,18 +260,54 @@ impl TestsOverlay {
         );
     }
 
+    fn agent_prompt(&self, base: &str) -> String {
+        let mut prompt = base.to_string();
+        if let Some(run) = load_tests_run_opt(&self.root) {
+            prompt.push_str("\n\n# Shared tests run state\n");
+            prompt.push_str(&run.prompt_context());
+            prompt.push('\n');
+            prompt.push_str(
+                "Continue this same tests run (do not start a parallel plan). Prefer active_symbol/path and last_error above.\n",
+            );
+        }
+        prompt
+    }
+
     pub fn handle_key(&mut self, key: KeyEvent) -> OverlayAction {
         match key.code {
             KeyCode::Esc | KeyCode::Char('q') => OverlayAction::Close,
             KeyCode::Char('g') => {
-                OverlayAction::TestsRunAgent(i18n::t(Msg::TestsGeneratePrompt).into())
+                let _ = save_tests_run(&self.root, &{
+                    let mut s = load_tests_run_opt(&self.root)
+                        .unwrap_or_else(|| TestsRunState::new(self.kind));
+                    s.stage = TestsRunStage::Generate;
+                    s.kind = self.kind;
+                    s
+                });
+                OverlayAction::TestsRunAgent(self.agent_prompt(i18n::t(Msg::TestsGeneratePrompt)))
             }
-            KeyCode::Char('t') => OverlayAction::TestsRunAgent(i18n::t(Msg::TestsRunPrompt).into()),
+            KeyCode::Char('t') => {
+                let _ = save_tests_run(&self.root, &{
+                    let mut s = load_tests_run_opt(&self.root)
+                        .unwrap_or_else(|| TestsRunState::new(self.kind));
+                    s.stage = TestsRunStage::Run;
+                    s.kind = self.kind;
+                    s
+                });
+                OverlayAction::TestsRunAgent(self.agent_prompt(i18n::t(Msg::TestsRunPrompt)))
+            }
             KeyCode::Char('f') => {
-                OverlayAction::TestsRunAgent(i18n::t(Msg::TestsFixFailedPrompt).into())
+                let _ = save_tests_run(&self.root, &{
+                    let mut s = load_tests_run_opt(&self.root)
+                        .unwrap_or_else(|| TestsRunState::new(self.kind));
+                    s.stage = TestsRunStage::Repair;
+                    s.kind = self.kind;
+                    s
+                });
+                OverlayAction::TestsRunAgent(self.agent_prompt(i18n::t(Msg::TestsFixFailedPrompt)))
             }
             KeyCode::Char('a') | KeyCode::Char('e') | KeyCode::Enter => {
-                OverlayAction::TestsRunAgent(i18n::t(Msg::TestsPipelinePrompt).into())
+                OverlayAction::TestsRunAgent(self.agent_prompt(i18n::t(Msg::TestsPipelinePrompt)))
             }
             KeyCode::PageUp | KeyCode::Up => {
                 self.scroll = self.scroll.saturating_sub(3);

@@ -18,3 +18,4 @@ pub mod security;
 pub mod stacktrace;
 pub mod system;
 pub mod tty;
+pub mod ui_target;

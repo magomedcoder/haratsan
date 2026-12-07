@@ -152,7 +152,7 @@ There is **no** `/theme` - one fixed palette.
 | `/move_directory`   | Move a directory                             |
 | `/delete_directory` | Delete an empty directory                    |
 
-Bins on `PATH` or `[documents]` in [config.md](config.md). Converted output under `.haratsan/docs/converted/`.
+Bins on `PATH`. Converted output under `.haratsan/docs/converted/`.
 
 ### Git & forge
 

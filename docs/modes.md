@@ -2,10 +2,10 @@
 
 ## Agent mode: `coding` vs `tests`
 
-| Mode                 | How to set                                                 | What it means                                                                   |
-| -------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| **coding** (default) | `--mode coding`, `[agent] mode = "coding"`, `/mode coding` | Agent may edit production sources (still blocked by path escape / denylist)     |
-| **tests**            | `--mode tests`, `mode = "tests"`, `/mode tests`            | Writes go through language-adapter test paths (`path_allowed` / `suggest_path`) |
+| Mode                 | How to set                      | What it means                                                                   |
+| -------------------- | ------------------------------- | ------------------------------------------------------------------------------- |
+| **coding** (default) | `--mode coding`, `/mode coding` | Agent may edit production sources (still blocked by path escape / denylist)     |
+| **tests**            | `--mode tests`, `/mode tests`   | Writes go through language-adapter test paths (`path_allowed` / `suggest_path`) |
 
 ```bash
 haratsan --mode coding /project
@@ -13,13 +13,6 @@ haratsan --mode tests /project
 ```
 
 In TUI: `/mode` shows current; `/mode coding|tests` switches. For tests pipeline use `/tests`.
-
-Config:
-
-```toml
-[agent]
-mode = "coding"
-```
 
 ## Agent loop (write-first)
 
@@ -30,7 +23,7 @@ In both `coding` and `tests` the agent is instructed to:
 3. **Verify** (`run_tests` / `run_argv`), repair on failure until green or limits.
 4. **Summarize** briefly (paths + check status).
 
-Reply to clarifying questions with the next chat message. The agent loop has **no** turn/tool-call cap (runs until done or cancel). Optional wall clock: `[run] agent_deadline_secs`. Test pipeline still uses `repair_attempts`.
+Reply to clarifying questions with the next chat message. The agent loop has **no** turn/tool-call cap (runs until done or cancel). Built-in wall clock and test repair limits apply in code.
 
 ## Plan mode
 

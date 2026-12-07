@@ -1388,6 +1388,7 @@ dependencies = [
  "libc",
  "regex",
  "serde",
+ "serde_json",
  "sysinfo",
  "tempfile",
  "toml",

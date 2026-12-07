@@ -39,7 +39,9 @@ impl EmbeddingClient {
         let urls = vec![embeddings_url(base), embeddings_url_v1(base)];
         Ok(Self {
             http: Client::builder()
-                .timeout(Duration::from_secs(llm.timeout_secs.max(30)))
+                .timeout(Duration::from_secs(
+                    haratsan_core::config::LLM_REQUEST_TIMEOUT_SECS.max(30),
+                ))
                 .build()?,
             urls,
             model: model.to_string(),

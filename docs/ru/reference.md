@@ -16,7 +16,7 @@
 | ---------------------------- | -------------------------------- |
 | Запись вне разрешённых путей | Adapter `path_allowed`, код `5`  |
 | `..` / вне корня             | `path_escapes_root`              |
-| Бесконечный repair           | `run.repair_attempts`            |
+| Бесконечный repair           | Встроенный лимит repair-попыток  |
 | Произвольный shell           | Whitelist argv                   |
 | Docker                       | Только `run.allow_docker`        |
 | Security auto-apply          | Только явный apply в `/security` |

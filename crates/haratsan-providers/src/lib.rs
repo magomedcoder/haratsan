@@ -6,6 +6,7 @@
     clippy::collapsible_if
 )]
 
+mod failover;
 mod models;
 mod openai_compat;
 #[cfg(test)]
@@ -14,6 +15,7 @@ mod types;
 
 pub use models::{ensure_llm_config, list_models};
 pub(crate) use openai_compat::OpenaiCompatClient;
+pub use openai_compat::{STREAM_RESET, is_transient_llm_error};
 pub use types::{AssistantToolCall, ChatMessage, ChatResult, FunctionCall, ToolSpec, Usage};
 
 use anyhow::{Result, bail};
@@ -42,7 +44,7 @@ pub fn create_client_with_model(config: &LlmConfig) -> Result<Arc<dyn Llm>> {
     if config.model.trim().is_empty() {
         bail!(AppError::ModelNeedsSelection { count: 0 });
     }
-    Ok(Arc::new(OpenaiCompatClient::new(config, None)?))
+    failover::FailoverLlm::try_new(config)
 }
 
 pub fn unset_model_client() -> Arc<dyn Llm> {

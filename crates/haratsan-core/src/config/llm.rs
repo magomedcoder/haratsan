@@ -1,5 +1,15 @@
 use serde::{Deserialize, Serialize};
 
+/// Таймаут TCP-connect для LLM HTTP.
+pub const LLM_CONNECT_TIMEOUT_SECS: u64 = 15;
+/// Таймаут тела non-stream запроса. 
+/// У streaming нет общего лимита на body.
+pub const LLM_REQUEST_TIMEOUT_SECS: u64 = 120;
+/// Макс. тишина между байтами SSE, после которой стрим считается оборванным.
+pub const LLM_STREAM_IDLE_SECS: u64 = 120;
+/// Дефолтный chat max_tokens.
+pub const LLM_MAX_TOKENS: u32 = 4096;
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct LlmProviderConfig {
@@ -25,12 +35,10 @@ pub(crate) fn default_providers() -> Vec<LlmProviderConfig> {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(deny_unknown_fields, default)]
 pub struct LlmConfig {
-    #[serde(default = "default_max_tokens")]
+    #[serde(skip, default = "default_max_tokens")]
     pub max_tokens: u32,
-    #[serde(default = "default_llm_timeout")]
-    pub timeout_secs: u64,
     #[serde(skip)]
     pub providers: Vec<LlmProviderConfig>,
     #[serde(skip)]
@@ -43,7 +51,6 @@ impl Default for LlmConfig {
     fn default() -> Self {
         Self {
             max_tokens: default_max_tokens(),
-            timeout_secs: default_llm_timeout(),
             providers: default_providers(),
             model: String::new(),
             active_provider_id: String::new(),
@@ -95,9 +102,5 @@ impl LlmConfig {
 }
 
 fn default_max_tokens() -> u32 {
-    4096
-}
-
-fn default_llm_timeout() -> u64 {
-    120
+    LLM_MAX_TOKENS
 }

@@ -92,11 +92,13 @@ fn validate_ui(
     }
 
     let mut guard = KillOnDrop(None);
-    let base = config.tests.ui.base_url.clone();
+    let Some(base) = haratsan_core::ui_target::ui_base_url(&profile.root) else {
+        bail!("{}", i18n::t(Msg::ErrUiBaseMissing));
+    };
     if !url_up(&base) {
-        if let Some(start) = &config.tests.ui.start {
+        if let Some(start) = haratsan_core::ui_target::ui_start_command(&profile.root) {
             info!(%start, "запуск UI-сервера");
-            guard.0 = Some(spawn_shell(start, &profile.root)?);
+            guard.0 = Some(spawn_shell(&start, &profile.root)?);
             wait_for_url(&base, Duration::from_secs(45))?;
         } else {
             bail!(

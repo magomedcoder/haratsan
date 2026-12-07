@@ -36,6 +36,11 @@ pub use compact::force_compact;
 pub use permissions::{PermissionMode, PermissionPolicy, handle_permissions};
 pub use plan_mode::{PROPOSE_PLAN, PendingQueue, PlanState};
 pub use prompt::system_prompt;
+
+pub fn system_prompt_for(ctx: &AgentContext) -> String {
+    let registry = tools::default_registry(ctx);
+    prompt::system_prompt(&ctx.profile, &ctx.config, ctx.mode, &registry.names())
+}
 pub use session::{AgentSession, clear_session, load_session, save_session};
 pub use tools_ext::mcp::{handle_mcp_slash, status_report as mcp_status_report};
 pub use tools_ext::skills::{list_agents_for_slash, list_skills_for_slash};
@@ -180,11 +185,12 @@ pub fn run_one_shot(
     } else {
         AgentSession::new()
     };
+    let registry = tools::default_registry(ctx);
     if session.messages.is_empty() {
         session
             .messages
             .push(haratsan_providers::ChatMessage::system(
-                prompt::system_prompt(&ctx.profile, &ctx.config, ctx.mode),
+                prompt::system_prompt(&ctx.profile, &ctx.config, ctx.mode, &registry.names()),
             ));
     }
     session
@@ -197,7 +203,6 @@ pub fn run_one_shot(
         on_delta: run_opts.on_delta,
     };
     ctx.checkpoints.begin_turn(prompt);
-    let registry = tools::default_registry(ctx);
     let mut engine = AgentLoop::new(ctx, registry, opts);
     let outcome = engine.run(&mut session);
     ctx.checkpoints.finish_turn();

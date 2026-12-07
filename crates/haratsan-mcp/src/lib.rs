@@ -1,3 +1,5 @@
+mod stdio;
+
 use anyhow::{Context, Result, bail};
 use haratsan_core::config::{McpConfig, McpServerConfig, haratsan_home};
 use haratsan_core::i18n::{self, Msg};
@@ -200,6 +202,48 @@ pub fn discover_dynamic_tools(mcp: &McpConfig) -> Vec<DynamicToolDescriptor> {
         }
         if let Ok(defs) = list_tools(&server.url, &server.headers) {
             out.extend(descriptor_defs(name, server, defs));
+fn list_tools_for_server(server: &McpServerConfig) -> Result<Vec<Value>> {
+    if server.is_stdio() {
+        let cmd = server.command.as_deref().unwrap_or("");
+        stdio::list_tools_stdio(cmd, &server.args)
+    } else if server.is_http() {
+        list_tools(&server.url, &server.headers)
+    } else {
+        bail!("MCP server has neither url nor command")
+    }
+}
+
+pub fn call_tool_for_transport(
+    transport: &McpTransport,
+    name: &str,
+    arguments: Value,
+    max_chars: usize,
+) -> Result<String> {
+    match transport {
+        McpTransport::Http { url, headers } => call_tool(url, headers, name, arguments, max_chars),
+        McpTransport::Stdio { command, args } => {
+            let result = stdio::call_tool_stdio(command, args, name, arguments)?;
+            let cap = if max_chars == 0 {
+                RESULT_CAP
+            } else {
+                max_chars
+            };
+            Ok(truncate_chars(&result.to_string(), cap))
+        }
+    }
+}
+
+pub fn discover_dynamic_tools(mcp: &McpConfig) -> Vec<DynamicToolDescriptor> {
+    if !mcp.enabled {
+        return Vec::new();
+    }
+    let mut out = Vec::new();
+    for (name, server) in &mcp.servers {
+        if server_disabled(mcp, name) {
+            continue;
+        }
+        if let Ok(defs) = list_tools_for_server(server) {
+            out.extend(descriptor_defs(name, server, defs));
         }
     }
     out
@@ -210,6 +254,17 @@ fn descriptor_defs(
     server: &McpServerConfig,
     defs: Vec<Value>,
 ) -> Vec<DynamicToolDescriptor> {
+    let transport = if server.is_stdio() {
+        McpTransport::Stdio {
+            command: server.command.clone().unwrap_or_default(),
+            args: server.args.clone(),
+        }
+    } else {
+        McpTransport::Http {
+            url: server.url.clone(),
+            headers: server.headers.clone(),
+        }
+    };
     let mut out = Vec::new();
     for def in defs {
         let tool_name = def
@@ -229,19 +284,7 @@ fn descriptor_defs(
         out.push(DynamicToolDescriptor {
             exposed_name: expose_name(server_name, &tool_name),
             server_name: server_name.to_string(),
-            url: server.url.clone(),
-            headers: server.headers.clone(),
-            tool_name,
-            description: desc,
-            parameters: schema,
-            approval_mode: server.approval_mode.clone(),
-        });
-    }
-    out
-}
-
-pub fn status_report(mcp: &McpConfig) -> String {
-    if !mcp.enabled || mcp.servers.is_empty() {
+            transport: transport.clone(),
         return i18n::t(Msg::McpDisabled).to_string();
     }
     let mut lines = vec![i18n::t(Msg::McpServersHeader).to_string()];
@@ -262,22 +305,31 @@ pub fn status_report(mcp: &McpConfig) -> String {
                         &[("name", name), ("err", &err)],
                     ));
                 }
+        let endpoint = if s.is_stdio() {
+            format!(
+                "stdio:{} {}",
+                s.command.as_deref().unwrap_or(""),
+                s.args.join(" ")
+            )
+        } else {
+            s.url.clone()
+        };
+        let probe = list_tools_for_server(s)
+            .map(|t| i18n::tr(Msg::McpProbeOk, &[("n", &t.len().to_string())]))
+            .unwrap_or_else(|e| {
+                let err = format!("{e:#}");
+                let msg = i18n::tr(Msg::McpProbeFail, &[("err", &err)]);
+                if mcp.required.iter().any(|r| r == name) {
+                    required_errors.push(i18n::tr(
+                        Msg::McpRequiredFailed,
+                        &[("name", name), ("err", &err)],
+                    ));
+                }
                 msg
             });
         lines.push(i18n::tr(
             Msg::McpServerLine,
-            &[("name", name), ("url", &s.url), ("probe", &probe)],
-        ));
-    }
-    if !required_errors.is_empty() {
-        lines.push(String::new());
-        lines.push(i18n::t(Msg::McpRequiredErrorsHeader).to_string());
-        lines.extend(required_errors);
-    }
-    if !mcp.required.is_empty() {
-        for req in &mcp.required {
-            if !mcp.servers.contains_key(req) {
-                lines.push(i18n::tr(Msg::McpRequiredMissing, &[("name", req)]));
+            &[("name", name), ("url", &endpoint), ("probe", &probe)],
             }
         }
     }
@@ -323,6 +375,8 @@ pub fn handle_mcp_slash(mcp: &mut McpConfig, rest: &str) -> String {
                     Msg::McpAddedMemory,
                     &[("name", name), ("err", &format!("{e:#}"))],
                 ),
+                    command: None,
+                    args: Vec::new(),
             }
         }
         "remove" => {

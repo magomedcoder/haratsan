@@ -1,7 +1,7 @@
 use super::llm::default_providers;
 use super::{
     AgentConfig, AnalysisConfig, Config, DocumentsConfig, GitConfig, LlmConfig, LlmProviderConfig,
-    McpConfig, PermissionsConfig, RunConfig, SecurityConfig, SshConfig, TestsConfig, WebConfig,
+    McpConfig, PermissionsConfig, RunConfig, SecurityConfig, SshConfig, WebConfig,
 };
 use crate::i18n::{self, Msg};
 use anyhow::{Context, Result};
@@ -10,21 +10,21 @@ use std::path::{Path, PathBuf};
 
 #[derive(Debug, Deserialize, Default)]
 #[serde(deny_unknown_fields)]
+struct RawRunOverlay {
+    agent_auto_approve: Option<bool>,
+    allow_docker: Option<bool>,
+    android_opt_in: Option<bool>,
+}
+
+#[derive(Debug, Deserialize, Default)]
+#[serde(deny_unknown_fields)]
 pub(crate) struct RawConfig {
     locale: Option<String>,
     #[serde(default)]
     providers: Vec<LlmProviderConfig>,
     llm: Option<LlmConfig>,
-    tests: Option<TestsConfig>,
-    run: Option<RunConfig>,
-    analysis: Option<AnalysisConfig>,
-    security: Option<SecurityConfig>,
-    documents: Option<DocumentsConfig>,
-    agent: Option<AgentConfig>,
-    git: Option<GitConfig>,
+    run: Option<RawRunOverlay>,
     mcp: Option<McpConfig>,
-    web: Option<WebConfig>,
-    ssh: Option<SshConfig>,
     permissions: Option<PermissionsConfig>,
 }
 
@@ -51,34 +51,15 @@ base_url = "http://127.0.0.1:8080/v1"
 [run]
 agent_auto_approve = true
 allow_docker = false
-
-[analysis]
-embeddings = false
-
-[security]
-enabled = true
-deep = false
-fetch_advisories = false
-
-[documents]
-# pdftotext / pdftoppm / tesseract / soffice / pandoc paths optional (default: PATH)
-ocr_lang = "eng+rus"
-cache = true
-
-[agent]
-# coding = full coding agent (default); tests = restrict writes via language adapters
-mode = "coding"
-
-[git]
-platform = "github"
-auto_stage = false
-auto_rebase = false
+# android_opt_in = false
 
 [mcp]
 enabled = false
 # [mcp.servers.example]
 # url = "http://127.0.0.1:3000/mcp"
 # approval_mode = "once"
+# command = "npx"
+# args = ["-y", "mcp-server"]
 "#;
 
 pub(crate) fn ensure_global_config() -> Result<PathBuf> {
@@ -157,6 +138,20 @@ fn read_toml_file(path: &Path) -> Result<Option<toml::Value>> {
     Ok(Some(value))
 }
 
+fn apply_run_overlay(base: RunConfig, overlay: RawRunOverlay) -> RunConfig {
+    let mut run = base;
+    if let Some(v) = overlay.agent_auto_approve {
+        run.agent_auto_approve = v;
+    }
+    if let Some(v) = overlay.allow_docker {
+        run.allow_docker = v;
+    }
+    if let Some(v) = overlay.android_opt_in {
+        run.android_opt_in = v;
+    }
+    run
+}
+
 fn config_from_raw(raw: RawConfig) -> Config {
     let mut llm = raw.llm.unwrap_or_default();
     llm.providers = if raw.providers.is_empty() {
@@ -165,19 +160,22 @@ fn config_from_raw(raw: RawConfig) -> Config {
         raw.providers
     };
     llm.ensure_providers();
+    let run = match raw.run {
+        Some(overlay) => apply_run_overlay(RunConfig::default(), overlay),
+        None => RunConfig::default(),
+    };
     Config {
         locale: raw.locale,
         llm,
-        tests: raw.tests.unwrap_or_default(),
-        run: raw.run.unwrap_or_default(),
-        analysis: raw.analysis.unwrap_or_default(),
-        security: raw.security.unwrap_or_default(),
-        documents: raw.documents.unwrap_or_default(),
-        agent: raw.agent.unwrap_or_default(),
-        git: raw.git.unwrap_or_default(),
+        run,
+        analysis: AnalysisConfig::default(),
+        security: SecurityConfig::default(),
+        documents: DocumentsConfig::default(),
+        agent: AgentConfig::default(),
+        git: GitConfig::default(),
         mcp: raw.mcp.unwrap_or_default(),
-        web: raw.web.unwrap_or_default(),
-        ssh: raw.ssh.unwrap_or_default(),
+        web: WebConfig::default(),
+        ssh: SshConfig::default(),
         permissions: raw.permissions.unwrap_or_default(),
     }
 }
@@ -227,7 +225,6 @@ mod tests {
         assert!(home.path().join("haratsan.toml").is_file());
         assert_eq!(cfg.run.repair_attempts, 3);
         assert!(cfg.run.agent_auto_approve);
-        assert_eq!(cfg.tests.ui.framework, "playwright");
         assert_eq!(cfg.llm.active_provider().id, "llamacpp");
     }
 
@@ -260,7 +257,6 @@ base_url = "http://cloud:1/v1"
 api_key = "sk-test"
 
 [run]
-repair_attempts = 2
 android_opt_in = true
 "#,
         )
@@ -273,7 +269,7 @@ android_opt_in = true
         assert_eq!(cfg.llm.model, "demo-model");
         assert_eq!(cfg.llm.active_provider().id, "cloud");
         assert_eq!(cfg.llm.api_key(), Some("sk-test"));
-        assert_eq!(cfg.run.repair_attempts, 2);
+        assert_eq!(cfg.run.repair_attempts, 3);
         assert!(cfg.run.android_opt_in);
         assert!(cfg.run.agent_auto_approve);
     }
@@ -291,29 +287,30 @@ kind = "openai_compat"
 base_url = "http://global:8080/v1"
 
 [run]
-repair_attempts = 9
+allow_docker = true
 "#,
         )
         .unwrap();
+        let proj_cfg = project.path().join(".haratsan");
+        std::fs::create_dir_all(&proj_cfg).unwrap();
         std::fs::write(
-            project.path().join("haratsan.toml"),
+            proj_cfg.join("haratsan.toml"),
             r#"
-[[providers]]
-id = "project"
-kind = "openai_compat"
-base_url = "http://project:1/v1"
-
 [run]
-repair_attempts = 1
 android_opt_in = true
+allow_docker = false
+
+[mcp]
+enabled = true
 "#,
         )
         .unwrap();
         let cfg = with_haratsan_home(home.path(), || Config::load().unwrap());
         assert_eq!(cfg.llm.active_provider().id, "global");
         assert_eq!(cfg.llm.base_url(), "http://global:8080/v1");
-        assert_eq!(cfg.run.repair_attempts, 9);
+        assert!(cfg.run.allow_docker);
         assert!(!cfg.run.android_opt_in);
+        assert!(!cfg.mcp.enabled);
     }
 
     #[test]
@@ -380,26 +377,31 @@ base_url = "http://x:1/v1"
     }
 
     #[test]
-    fn rejects_unknown_documents_fields() {
+    fn rejects_removed_config_sections() {
         let home = tempfile::tempdir().unwrap();
         std::fs::write(
             home.path().join("haratsan.toml"),
-            "[documents]\nocr_cache_dir = \"/tmp\"\n",
+            "[analysis]\nembeddings = true\n",
         )
         .unwrap();
         let err = with_haratsan_home(home.path(), || Config::load().unwrap_err());
         let msg = format!("{err:#}");
         assert!(
-            msg.contains("unknown field") || msg.contains("ocr_cache_dir"),
+            msg.contains("unknown field") || msg.contains("analysis"),
             "unexpected error: {msg}"
         );
     }
 
     #[test]
-    fn loads_documents_defaults() {
+    fn loads_builtin_analysis_and_documents_defaults() {
         let home = tempfile::tempdir().unwrap();
         let cfg = with_haratsan_home(home.path(), || Config::load().unwrap());
+        assert!(cfg.analysis.index);
+        assert!(cfg.analysis.graph);
+        assert!(!cfg.analysis.embeddings);
         assert!(cfg.documents.cache);
         assert_eq!(cfg.documents.ocr_lang, "eng+rus");
+        assert_eq!(cfg.agent.mode, crate::model::AgentMode::Coding);
+        assert!(!cfg.git.auto_stage);
     }
 }

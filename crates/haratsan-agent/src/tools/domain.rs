@@ -10,6 +10,7 @@ use haratsan_pipeline::plan_store::{load_plan, save_plan};
 use haratsan_pipeline::repair::{
     LastRepairState, append_history, load_state, save_state, state_path,
 };
+use haratsan_pipeline::tests_run::{TestsRunStage, update_tests_run};
 use haratsan_pipeline::validate::validate_draft;
 use serde_json::{Value, json};
 
@@ -78,6 +79,15 @@ impl Tool for BuildPlan {
         };
         let plan = build_plan_with(&ctx.profile, &ctx.config, kind, &opts)?;
         save_plan(&ctx.profile.root, &plan)?;
+        let _ = update_tests_run(&ctx.profile.root, |st| {
+            st.kind = kind;
+            st.stage = TestsRunStage::Plan;
+            st.plan_items = plan.items.len();
+            st.note = format!("plan with {} items", plan.items.len());
+            if st.active_symbol.is_none() {
+                st.active_symbol = plan.items.first().map(|i| i.gap.symbol.name.clone());
+            }
+        });
         ctx.audit.record(
             "build_plan",
             kind.as_str(),
@@ -139,6 +149,18 @@ impl Tool for WriteTest {
             update,
             ctx.mode,
         )?;
+        let _ = update_tests_run(&ctx.profile.root, |st| {
+            st.kind = kind;
+            st.stage = TestsRunStage::Generate;
+            st.active_symbol = Some(symbol.clone());
+            st.active_path = Some(draft.path.display().to_string());
+            st.last_error = None;
+            st.note = if write {
+                "test written".into()
+            } else {
+                "dry_run write".into()
+            };
+        });
         ctx.audit.record(
             "write_test",
             &symbol,
@@ -195,6 +217,47 @@ impl Tool for RunTests {
             append: false,
         };
         let result = validate_draft(&ctx.profile, &ctx.config, &draft)?;
+        let err_blob = if result.ok {
+            String::new()
+        } else {
+            format!("{}\n{}", result.stdout, result.stderr)
+        };
+        if !result.ok {
+            let symbol = draft.symbol_name.clone();
+            let _ = save_state(
+                &ctx.profile.root,
+                &LastRepairState {
+                    root: ctx.profile.root.clone(),
+                    draft: draft.clone(),
+                    error: err_blob.clone(),
+                    item_symbol: symbol.clone(),
+                    kind,
+                },
+            );
+            let _ = append_history(&ctx.profile.root, &symbol, ItemStatus::Unfixed, &err_blob);
+        }
+        let _ = update_tests_run(&ctx.profile.root, |st| {
+            st.kind = kind;
+            st.stage = if result.ok {
+                TestsRunStage::Done
+            } else {
+                TestsRunStage::Failed
+            };
+            st.active_path = Some(path.clone());
+            if !draft.symbol_name.is_empty() {
+                st.active_symbol = Some(draft.symbol_name.clone());
+            }
+            st.last_error = if result.ok {
+                None
+            } else {
+                Some(err_blob.chars().take(2_000).collect())
+            };
+            st.note = if result.ok {
+                "run_tests passed".into()
+            } else {
+                "run_tests failed; last_repair.json ready".into()
+            };
+        });
         ctx.audit
             .record("run_tests", &path, if result.ok { "pass" } else { "fail" });
         Ok(format!(
@@ -298,6 +361,26 @@ impl Tool for RepairTest {
         if result.ok {
             let _ = std::fs::remove_file(state_path(&ctx.profile.root));
         }
+        let _ = update_tests_run(&ctx.profile.root, |st| {
+            st.kind = item.kind;
+            st.stage = if result.ok {
+                TestsRunStage::Done
+            } else {
+                TestsRunStage::Repair
+            };
+            st.active_symbol = Some(symbol.clone());
+            st.active_path = Some(draft.path.display().to_string());
+            st.last_error = if result.ok {
+                None
+            } else {
+                Some(err_blob.chars().take(2_000).collect())
+            };
+            st.note = if result.ok {
+                "repair_test passed".into()
+            } else {
+                "repair_test still failing".into()
+            };
+        });
         ctx.audit.record(
             "repair_test",
             &symbol,

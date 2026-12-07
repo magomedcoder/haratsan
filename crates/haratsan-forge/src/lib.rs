@@ -90,6 +90,23 @@ fn bin_for(platform: &str) -> &str {
     }
 }
 
+pub fn detect_platform(root: &Path) -> String {
+    let mut cmd = Command::new("git");
+    cmd.args(["remote", "get-url", "origin"]).current_dir(root);
+    apply(&mut cmd);
+    let url = cmd
+        .output()
+        .ok()
+        .filter(|o| o.status.success())
+        .map(|o| String::from_utf8_lossy(&o.stdout).to_lowercase())
+        .unwrap_or_default();
+    if url.contains("gitlab") {
+        "gitlab".into()
+    } else {
+        "github".into()
+    }
+}
+
 fn run_command(mut cmd: Command, bin: &str) -> Result<String> {
     apply(&mut cmd);
     let out = cmd.output()?;

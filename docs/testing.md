@@ -50,14 +50,7 @@ haratsan /web-app --mode tests
 # then /tests ui  or ask the agent for Playwright coverage
 ```
 
-UI settings in toml:
-
-```toml
-[tests.ui]
-framework = "playwright"
-base_url = "http://127.0.0.1:3000"
-# start = "npm run dev"
-```
+UI target comes from `playwright.config` `use.baseURL` (required). If the app is down, Haratsan may start `dev` / `start` from `package.json`.
 
 ## Wiki -> UI scenarios
 

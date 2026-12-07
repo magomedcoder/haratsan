@@ -1,8 +1,8 @@
 use crate::AgentContext;
 use crate::tools::{Tool, ToolKind};
 use anyhow::Result;
+use haratsan_mcp::McpTransport;
 use serde_json::Value;
-use std::collections::BTreeMap;
 use std::sync::Arc;
 
 pub fn dynamic_tools(ctx: &AgentContext) -> Vec<Arc<dyn Tool>> {
@@ -15,8 +15,7 @@ pub fn dynamic_tools(ctx: &AgentContext) -> Vec<Arc<dyn Tool>> {
 struct McpTool {
     exposed: String,
     server_name: String,
-    url: String,
-    headers: BTreeMap<String, String>,
+    transport: McpTransport,
     tool_name: String,
     description: String,
     parameters: Value,
@@ -28,8 +27,7 @@ impl McpTool {
         Self {
             exposed: d.exposed_name,
             server_name: d.server_name,
-            url: d.url,
-            headers: d.headers,
+            transport: d.transport,
             tool_name: d.tool_name,
             description: d.description,
             parameters: d.parameters,
@@ -63,9 +61,8 @@ impl Tool for McpTool {
         {
             return Ok(haratsan_core::i18n::t(haratsan_core::i18n::Msg::McpToolDenied).to_string());
         }
-        let out = haratsan_mcp::call_tool(
-            &self.url,
-            &self.headers,
+        let out = haratsan_mcp::call_tool_for_transport(
+            &self.transport,
             &self.tool_name,
             args.clone(),
             20_000,

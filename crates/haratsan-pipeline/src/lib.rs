@@ -14,4 +14,5 @@ pub mod plan;
 pub mod plan_store;
 pub mod prompts;
 pub mod repair;
+pub mod tests_run;
 pub mod validate;

@@ -368,7 +368,12 @@ Commands:
         Msg::ErrContextTooLarge => "context for '{symbol}' exceeds max_context_chars ({max})",
         Msg::ErrParseDraftFromLlm => "could not parse test file from model response",
         Msg::ErrEmptyValidateCommand => "empty validation command",
-        Msg::ErrUiBaseUnavailable => "UI base_url {base} unavailable and tests.ui.start is not set",
+        Msg::ErrUiBaseUnavailable => {
+            "UI base_url {base} unavailable and no package.json start script (dev/start) found"
+        }
+        Msg::ErrUiBaseMissing => {
+            "playwright.config has no baseURL; set use.baseURL to the app URL (e.g. http://127.0.0.1:3000)"
+        }
         Msg::ErrUiStartEarly => "UI start command exited early with {status}: {start}",
         Msg::ErrWaitUrlTimeout => "timeout waiting for {url}",
         Msg::ErrValidateTimeout => "validation exceeded timeout {secs}s",
@@ -395,6 +400,10 @@ Commands:
         Msg::ErrLlmHttp => "llm HTTP {status}: {detail}",
         Msg::ErrLlmHttpStatus => "llm HTTP {status}",
         Msg::ErrLlmEmptyResponse => "empty llm response",
+        Msg::ErrLlmStreamIdle => "llm stream idle for {secs}s",
+        Msg::ErrLlmStreamTruncated => "llm stream ended unexpectedly",
+        Msg::LlmReconnecting => "reconnecting to llm (attempt {n})...",
+        Msg::LlmReconnected => "llm connection restored",
         Msg::ErrEmbeddingsHttp => "embeddings HTTP {status}: {detail}",
         Msg::ErrEmbeddingsNoData => "embeddings: no data",
         Msg::ErrEmbeddingsNoEmbedding => "embeddings: no embedding",

@@ -48,11 +48,7 @@ haratsan /web-app --mode tests
 # дальше /tests ui  или промпт агенту
 ```
 
-```toml
-[tests.ui]
-framework = "playwright"
-base_url = "http://127.0.0.1:3000"
-```
+UI target: обязательный `use.baseURL` в `playwright.config`. Если приложение не отвечает - скрипт `dev`/`start` из `package.json`.
 
 ## Wiki -> UI
 

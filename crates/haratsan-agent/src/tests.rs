@@ -41,10 +41,9 @@ fn profile(root: &std::path::Path) -> ProjectProfile {
 fn agent_loop_ends_on_text_without_tools() {
     let dir = tempfile::tempdir().unwrap();
     let llm = Arc::new(MockLlm::with_complete("готово"));
-    let cfg = Config::load().unwrap();
     let ctx = AgentContext {
         profile: profile(dir.path()),
-        config: cfg,
+        config: Config::default(),
         llm: llm.clone(),
         mode: haratsan_core::model::AgentMode::Coding,
         dry_run: true,
@@ -106,10 +105,9 @@ fn agent_loop_executes_tool_then_finishes() {
         },
     ];
     let llm = Arc::new(MockLlm::with_chat(script));
-    let cfg = Config::load().unwrap();
     let ctx = AgentContext {
         profile: profile(dir.path()),
-        config: cfg,
+        config: Config::default(),
         llm,
         mode: haratsan_core::model::AgentMode::Coding,
         dry_run: true,
@@ -164,10 +162,9 @@ fn tool_error_becomes_tool_result_not_panic() {
         },
     ];
     let llm = Arc::new(MockLlm::with_chat(script));
-    let cfg = Config::load().unwrap();
     let ctx = AgentContext {
         profile: profile(dir.path()),
-        config: cfg,
+        config: Config::default(),
         llm,
         mode: haratsan_core::model::AgentMode::Coding,
         dry_run: true,
@@ -205,4 +202,63 @@ fn tool_error_becomes_tool_result_not_panic() {
             || body.contains("path"),
         "unexpected tool error text: {body}"
     );
+}
+
+#[test]
+fn tests_mode_excludes_forge_ssh_git_write() {
+    let dir = tempfile::tempdir().unwrap();
+    let llm = Arc::new(MockLlm::with_complete("ok"));
+    let ctx = AgentContext {
+        profile: profile(dir.path()),
+        config: Config::default(),
+        llm,
+        mode: haratsan_core::model::AgentMode::Tests,
+        dry_run: true,
+        yes: true,
+        stream: false,
+        cancel: Arc::new(AtomicBool::new(false)),
+        steer: Arc::new(std::sync::Mutex::new(std::collections::VecDeque::new())),
+        audit: AuditLog::new(),
+        permissions: PermissionPolicy::from_flags(true, true),
+        checkpoints: crate::Checkpoints::disabled(),
+        plan: crate::PlanState::new(),
+        pending: crate::PendingQueue::new(),
+    };
+    let registry = crate::tools::default_registry(&ctx);
+    let names = registry.names();
+    assert!(names.iter().any(|n| n == "write_test"));
+    assert!(names.iter().any(|n| n == "run_tests"));
+    assert!(names.iter().any(|n| n == "read_file"));
+    assert!(names.iter().any(|n| n == "git_status"));
+    assert!(!names.iter().any(|n| n == "create_pull_request"));
+    assert!(!names.iter().any(|n| n == "git_commit"));
+    assert!(!names.iter().any(|n| n == "use_ssh"));
+    assert!(!names.iter().any(|n| n == "ssh_login"));
+}
+
+#[test]
+fn coding_mode_includes_forge_and_git_write() {
+    let dir = tempfile::tempdir().unwrap();
+    let llm = Arc::new(MockLlm::with_complete("ok"));
+    let ctx = AgentContext {
+        profile: profile(dir.path()),
+        config: Config::default(),
+        llm,
+        mode: haratsan_core::model::AgentMode::Coding,
+        dry_run: true,
+        yes: true,
+        stream: false,
+        cancel: Arc::new(AtomicBool::new(false)),
+        steer: Arc::new(std::sync::Mutex::new(std::collections::VecDeque::new())),
+        audit: AuditLog::new(),
+        permissions: PermissionPolicy::from_flags(true, true),
+        checkpoints: crate::Checkpoints::disabled(),
+        plan: crate::PlanState::new(),
+        pending: crate::PendingQueue::new(),
+    };
+    let registry = crate::tools::default_registry(&ctx);
+    let names = registry.names();
+    assert!(names.iter().any(|n| n == "create_pull_request"));
+    assert!(names.iter().any(|n| n == "git_commit"));
+    assert!(names.iter().any(|n| n == "use_ssh"));
 }

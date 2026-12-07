@@ -3,10 +3,13 @@ mod docs;
 mod domain;
 mod fs;
 mod git;
+pub(crate) mod packs;
 mod plan;
 mod security;
 mod shell;
 mod wiki;
+
+pub use packs::{ToolPack, packs_for};
 
 use crate::AgentContext;
 use anyhow::{Result, anyhow};
@@ -51,63 +54,104 @@ impl ToolRegistry {
         self.tools.iter().map(|t| t.spec()).collect()
     }
 
+    pub fn names(&self) -> Vec<String> {
+        self.tools.iter().map(|t| t.name().to_string()).collect()
+    }
+
     pub fn get(&self, name: &str) -> Option<Arc<dyn Tool>> {
         self.tools.iter().find(|t| t.name() == name).cloned()
     }
 }
 
 pub fn default_registry(ctx: &AgentContext) -> ToolRegistry {
-    let mut tools: Vec<Arc<dyn Tool>> = vec![
-        Arc::new(fs::ReadFile),
-        Arc::new(fs::ListDir),
-        Arc::new(fs::GlobFiles),
-        Arc::new(fs::GrepFiles),
-        Arc::new(fs::WriteFile),
-        Arc::new(fs::ModifyFile),
-        Arc::new(fs::ApplyPatch),
-        Arc::new(fs::MoveFile),
-        Arc::new(fs::DeleteFile),
-        Arc::new(fs::CreateDirectory),
-        Arc::new(fs::MoveDirectory),
-        Arc::new(fs::DeleteDirectory),
-        Arc::new(git::GitStatus),
-        Arc::new(git::GitDiff),
-        Arc::new(shell::RunArgv),
-        Arc::new(domain::ScanProject),
-        Arc::new(domain::BuildPlan),
-        Arc::new(domain::WriteTest),
-        Arc::new(domain::RunTests),
-        Arc::new(domain::RepairTest),
-        Arc::new(domain::DebugFailure),
-        Arc::new(analysis::ProjectMapTool),
-        Arc::new(analysis::OutlineFile),
-        Arc::new(analysis::FindSymbol),
-        Arc::new(analysis::FindDefinition),
-        Arc::new(analysis::FindReferences),
-        Arc::new(analysis::GraphLookup),
-        Arc::new(analysis::GraphCallers),
-        Arc::new(analysis::GraphCallees),
-        Arc::new(analysis::GraphPath),
-        Arc::new(analysis::GraphNeighbors),
-        Arc::new(analysis::SemanticSearch),
-        Arc::new(analysis::ExpandContext),
-        Arc::new(analysis::IndexStatusTool),
-        Arc::new(analysis::ChangedSymbols),
-        Arc::new(security::SecurityScan),
-        Arc::new(security::SecurityExplain),
-        Arc::new(security::SecurityPatch),
-        Arc::new(wiki::WikiSync),
-        Arc::new(wiki::WikiSearch),
-        Arc::new(wiki::WikiScenarioList),
-        Arc::new(docs::ShowFile),
-        Arc::new(docs::ConvertDocument),
-        Arc::new(plan::ProposePlan),
-    ];
-    if ctx.config.run.allow_docker {
-        tools.push(Arc::new(shell::DockerInfo));
+    let packs = packs_for(ctx);
+    let mut tools: Vec<Arc<dyn Tool>> = Vec::new();
+
+    if packs::has_pack(&packs, ToolPack::Core) {
+        tools.extend([
+            Arc::new(fs::ReadFile) as Arc<dyn Tool>,
+            Arc::new(fs::ListDir),
+            Arc::new(fs::GlobFiles),
+            Arc::new(fs::GrepFiles),
+            Arc::new(fs::WriteFile),
+            Arc::new(fs::ModifyFile),
+            Arc::new(fs::ApplyPatch),
+            Arc::new(fs::MoveFile),
+            Arc::new(fs::DeleteFile),
+            Arc::new(fs::CreateDirectory),
+            Arc::new(fs::MoveDirectory),
+            Arc::new(fs::DeleteDirectory),
+            Arc::new(shell::RunArgv),
+        ]);
+        if ctx.config.run.allow_docker {
+            tools.push(Arc::new(shell::DockerInfo));
+        }
     }
 
-    crate::tools_ext::register_extra(&mut tools, ctx);
+    if packs::has_pack(&packs, ToolPack::GitRead) {
+        tools.push(Arc::new(git::GitStatus));
+        tools.push(Arc::new(git::GitDiff));
+    }
+
+    if packs::has_pack(&packs, ToolPack::Domain) {
+        tools.extend([
+            Arc::new(domain::ScanProject) as Arc<dyn Tool>,
+            Arc::new(domain::BuildPlan),
+            Arc::new(domain::WriteTest),
+            Arc::new(domain::RunTests),
+            Arc::new(domain::RepairTest),
+            Arc::new(domain::DebugFailure),
+        ]);
+    }
+
+    if packs::has_pack(&packs, ToolPack::Analysis) {
+        tools.extend([
+            Arc::new(analysis::ProjectMapTool) as Arc<dyn Tool>,
+            Arc::new(analysis::OutlineFile),
+            Arc::new(analysis::FindSymbol),
+            Arc::new(analysis::FindDefinition),
+            Arc::new(analysis::FindReferences),
+            Arc::new(analysis::GraphLookup),
+            Arc::new(analysis::GraphCallers),
+            Arc::new(analysis::GraphCallees),
+            Arc::new(analysis::GraphPath),
+            Arc::new(analysis::GraphNeighbors),
+            Arc::new(analysis::SemanticSearch),
+            Arc::new(analysis::ExpandContext),
+            Arc::new(analysis::IndexStatusTool),
+            Arc::new(analysis::ChangedSymbols),
+        ]);
+    }
+
+    if packs::has_pack(&packs, ToolPack::Security) {
+        tools.extend([
+            Arc::new(security::SecurityScan) as Arc<dyn Tool>,
+            Arc::new(security::SecurityExplain),
+            Arc::new(security::SecurityPatch),
+        ]);
+    }
+
+    if packs::has_pack(&packs, ToolPack::Wiki) {
+        tools.extend([
+            Arc::new(wiki::WikiSync) as Arc<dyn Tool>,
+            Arc::new(wiki::WikiSearch),
+            Arc::new(wiki::WikiScenarioList),
+        ]);
+    }
+
+    if packs::has_pack(&packs, ToolPack::Docs) {
+        tools.extend([
+            Arc::new(docs::ShowFile) as Arc<dyn Tool>,
+            Arc::new(docs::ConvertDocument),
+        ]);
+    }
+
+    if packs::has_pack(&packs, ToolPack::Plan) {
+        tools.push(Arc::new(plan::ProposePlan));
+    }
+
+    crate::tools_ext::register_extra(&mut tools, ctx, &packs);
+
     if ctx.plan.enabled() {
         tools.retain(|t| crate::plan_mode::plan_mode_allows(t.name()));
         if !tools
@@ -116,7 +160,9 @@ pub fn default_registry(ctx: &AgentContext) -> ToolRegistry {
         {
             tools.push(Arc::new(plan::ProposePlan));
         }
+        tools.retain(|t| crate::plan_mode::plan_mode_allows(t.name()));
     }
+
     ToolRegistry::new(tools)
 }
 

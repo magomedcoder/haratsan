@@ -9,6 +9,10 @@
 - Analysis graph no longer uses heuristic/`graph.json`; query helpers live in `code_graph` over `GraphStore`.
 - Saving a chat session no longer flips the workspace `active_id`, reducing races across tabs.
 - Self-update: `haratsan version` / `haratsan update` (+ `--check` / `--force`); TUI `/version` and `/update`; soft notice when a newer GitHub release is available.
+- LLM streaming no longer dies on the total HTTP timeout; connect/idle limits + automatic reconnect on transient network/stream errors.
+- Mode-scoped tool packs (`coding` vs `tests`); system prompt lists only registered tools; parallel read-only tool batches.
+- Shared tests run state (`.haratsan/tests_run.json`) between `/tests` overlay and domain tools; failed `run_tests` seeds `last_repair.json`.
+- MCP stdio transport (`command`/`args`) with durable sessions; LLM provider failover on transient errors; structured memory in session compaction.
 
 ## v0.1.0 - 2026-12-06
 

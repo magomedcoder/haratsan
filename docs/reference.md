@@ -12,14 +12,14 @@
 
 ## Threats and mitigations
 
-| Threat                        | Mitigation                                          |
-| ----------------------------- | --------------------------------------------------- |
-| Writes outside allowed paths  | Adapter `path_allowed` + exit `5`                   |
-| Path with `..` / outside root | `path_escapes_root`                                 |
-| Infinite repair               | `run.repair_attempts`                               |
-| Arbitrary shell               | Whitelisted tool argv (+ optional `tests.ui.start`) |
-| Docker                        | Off unless `run.allow_docker`                       |
-| Security auto-apply           | Explicit apply in `/security` only                  |
+| Threat                        | Mitigation                                                  |
+| ----------------------------- | ----------------------------------------------------------- |
+| Writes outside allowed paths  | Adapter `path_allowed` + exit `5`                           |
+| Path with `..` / outside root | `path_escapes_root`                                         |
+| Infinite repair               | Built-in repair attempt limit                               |
+| Arbitrary shell               | Whitelisted tool argv (+ optional detected UI start script) |
+| Docker                        | Off unless `run.allow_docker`                               |
+| Security auto-apply           | Explicit apply in `/security` only                          |
 
 ## Locale
 

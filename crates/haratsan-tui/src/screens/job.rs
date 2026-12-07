@@ -1,0 +1,138 @@
+use haratsan_agent::{
+    AgentOutcome, PermissionMode, PermissionPolicy, RunOneShotOpts, open_context, run_one_shot,
+};
+use haratsan_core::model::AgentMode;
+use std::collections::VecDeque;
+use std::path::PathBuf;
+use std::sync::atomic::AtomicBool;
+use std::sync::mpsc::{self, Receiver, SyncSender};
+use std::sync::{Arc, Mutex};
+use std::thread;
+use std::time::Instant;
+
+pub struct PermReq {
+    pub tool: String,
+    pub preview: String,
+    pub reply: SyncSender<bool>,
+}
+
+pub struct Job {
+    pub rx: Receiver<std::result::Result<AgentOutcome, String>>,
+    pub cancel: Arc<AtomicBool>,
+    pub steer: Arc<Mutex<VecDeque<String>>>,
+    pub stream_buf: Arc<Mutex<String>>,
+    pub perm_rx: Receiver<PermReq>,
+    pub started: Instant,
+}
+
+pub struct SpawnAgentArgs {
+    pub path: PathBuf,
+    pub model: String,
+    pub mode: AgentMode,
+    pub plan_mode: bool,
+    pub perm_mode: Option<PermissionMode>,
+    pub dry_run: bool,
+    pub session_id: String,
+    pub prompt: String,
+}
+
+pub fn spawn_agent_job(args: SpawnAgentArgs) -> Job {
+    let cancel = Arc::new(AtomicBool::new(false));
+    let cancel_job = Arc::clone(&cancel);
+    let steer = Arc::new(Mutex::new(VecDeque::new()));
+    let steer_job = Arc::clone(&steer);
+    let stream_buf = Arc::new(Mutex::new(String::new()));
+    let stream_job = Arc::clone(&stream_buf);
+    let (tx, rx) = mpsc::channel();
+    let (perm_tx, perm_rx) = mpsc::sync_channel::<PermReq>(0);
+    let job = Job {
+        rx,
+        cancel,
+        steer,
+        stream_buf,
+        perm_rx,
+        started: Instant::now(),
+    };
+
+    let SpawnAgentArgs {
+        path,
+        model,
+        mode,
+        plan_mode,
+        perm_mode,
+        dry_run,
+        session_id,
+        prompt,
+    } = args;
+
+    thread::spawn(move || {
+        let result = (|| {
+            let mut ctx = open_context(&path, dry_run, true, true, Some(&model), Some(mode))?;
+            ctx.cancel = cancel_job;
+            ctx.steer = steer_job;
+            ctx.plan.set_enabled(plan_mode);
+            if let Some(pm) = perm_mode {
+                match pm {
+                    PermissionMode::AutoYes => {
+                        ctx.yes = true;
+                        ctx.permissions.set_mode(PermissionMode::AutoYes);
+                    }
+                    PermissionMode::DenyWrites | PermissionMode::DryRun => {
+                        ctx.permissions.set_mode(pm);
+                    }
+                    PermissionMode::Prompt => {
+                        ctx.yes = false;
+                    }
+                }
+            }
+            if !ctx.yes && !dry_run && !matches!(perm_mode, Some(PermissionMode::AutoYes)) {
+                let perm_tx = perm_tx;
+                ctx.permissions = PermissionPolicy::for_tui(false, false).with_confirm(Arc::new(
+                    move |tool: &str, preview: &str| {
+                        let (reply_tx, reply_rx) = mpsc::sync_channel(0);
+                        if perm_tx
+                            .send(PermReq {
+                                tool: tool.to_string(),
+                                preview: preview.to_string(),
+                                reply: reply_tx,
+                            })
+                            .is_err()
+                        {
+                            return false;
+                        }
+                        reply_rx.recv().unwrap_or(false)
+                    },
+                ));
+            }
+            let on_delta = {
+                let buf = Arc::clone(&stream_job);
+                Arc::new(move |delta: &str| {
+                    if let Ok(mut g) = buf.lock() {
+                        if delta == haratsan_providers::STREAM_RESET {
+                            g.clear();
+                            return;
+                        }
+                        g.push_str(delta);
+                    }
+                }) as Arc<dyn Fn(&str) + Send + Sync>
+            };
+            run_one_shot(
+                &ctx,
+                &prompt,
+                RunOneShotOpts {
+                    resume: true,
+                    on_delta: Some(on_delta),
+                    session_id: if session_id.is_empty() {
+                        None
+                    } else {
+                        Some(session_id)
+                    },
+                },
+            )
+        })()
+        .map_err(|e| format!("{e:#}"));
+        let _ = tx.send(result);
+    });
+
+    job
+}

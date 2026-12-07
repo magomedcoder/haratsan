@@ -9,6 +9,10 @@
 - Graph analysis без heuristic/`graph.json`: query-слой в `code_graph` поверх `GraphStore`.
 - Сохранение chat-сессии больше не переключает workspace `active_id` - меньше гонок между вкладками.
 - Самообновление: `haratsan version` / `haratsan update` (+ `--check` / `--force`); в TUI `/version` и `/update`; мягкое уведомление, если на GitHub есть более новый релиз.
+- LLM streaming больше не рвётся общим HTTP timeout; лимиты connect/idle и автоматический reconnect при сетевых/stream ошибках.
+- Tool packs по режиму (`coding` / `tests`); в system prompt только зарегистрированные tools; параллельные read-only tool batches.
+- Общий tests run state (`.haratsan/tests_run.json`) между overlay `/tests` и domain tools; падение `run_tests` пишет `last_repair.json`.
+- MCP stdio (`command`/`args`) с durable session; failover LLM-провайдеров; structured memory при compact.
 
 ## v0.1.0 - 06-12-2026
 

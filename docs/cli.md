@@ -90,7 +90,7 @@ Workflows resolve from **`~/.haratsan/workflows/`** (or an absolute file path).
 
 ### `ui init`
 
-Minimal Playwright scaffold (`playwright.config.ts`, `e2e/`). UI settings: `[tests.ui]` in `~/.haratsan/haratsan.toml`. Then open the TUI and use `/tests` / `/mode tests`.
+Minimal Playwright scaffold (`playwright.config.ts`, `e2e/`). Set `use.baseURL` in that config to the app URL; if the app is down, Haratsan starts `dev`/`start` from `package.json`. Then open the TUI and use `/tests` / `/mode tests`.
 
 ```bash
 haratsan ui init /path/to/web-app

@@ -8,9 +8,9 @@ Model / active provider **не** в toml:
 - `~/.haratsan/model`
 - `~/.haratsan/provider`
 
-Workflows только в **`~/.haratsan/workflows/`** (секции `[workflows]` нет).
+Workflows только в **`~/.haratsan/workflows/`**.
 
-## Минимальный пример
+## Пример
 
 ```toml
 locale = "ru"
@@ -19,110 +19,47 @@ locale = "ru"
 id = "llamacpp"
 kind = "openai_compat"
 base_url = "http://127.0.0.1:8080/v1"
-
-[run]
-agent_auto_approve = true
-allow_docker = false
-
-[agent]
-mode = "coding"
-
-[analysis]
-embeddings = false
-
-[security]
-enabled = true
-deep = false
-fetch_advisories = false
-```
-
-## Полный справочник (дефолты)
-
-```toml
-locale = "en"
-
-[[providers]]
-id = "llamacpp"
-kind = "openai_compat"
-base_url = "http://127.0.0.1:8080/v1"
 # api_key = ""
 
-[llm]
-max_tokens = 4096
-timeout_secs = 120
-
-[tests.ui]
-framework = "playwright"
-base_url = "http://127.0.0.1:3000"
-# start = "npm run dev"
-
 [run]
-repair_attempts = 3
-timeout_secs = 120
-allow_docker = false
-max_context_chars = 24000
-android_opt_in = false
-agent_deadline_secs = 600
-concurrency = 1
-max_items = 50
 agent_auto_approve = true
-
-[analysis]
-index = true
-graph = true
-embeddings = false
-embeddings_model = ""
-max_map_tokens = 2000
-semantic_top_k = 8
-grep_max_hits = 50
-
-[security]
-enabled = true
-deep = false
-fetch_advisories = false
-severities = ["critical", "high", "medium", "low", "info"]
-auto_patch = false
-disabled_rules = []
-max_files = 4000
-
-[documents]
-ocr_lang = "eng+rus"
-cache = true
-
-[agent]
-mode = "coding" # coding | tests
-
-[git]
-platform = "github"
-auto_stage = false
-auto_rebase = false
-squash_prefs = false
+allow_docker = false
+# android_opt_in = false
 
 [mcp]
 enabled = false
-required = []
-disabled = []
 # [mcp.servers.example]
 # url = "http://127.0.0.1:3000/mcp"
-# approval_mode = "once"
+# approval_mode = "once"         # once | always | never
+# Stdio:
+# command = "npx"
+# args = ["-y", "@modelcontextprotocol/server-filesystem", "."]
 
-[web]
-# search_url = "https://..."
-
-[ssh]
-mode = "ask"
-
-[permissions]
-tool_allowlist = []
-tool_denylist = []
+# optional
+# [permissions]
+# tool_allowlist = []
+# tool_denylist = []
 ```
 
-Неизвестные ключи в секциях -> ошибка загрузки.
+Неизвестные ключи ломают загрузку (`deny_unknown_fields`).
 
-## Когда нужен LLM
+## Что остаётся в toml
 
-**Нужен:** TUI / `--plain` промпты; `/tests` generate·run·repair; `/wiki` analyze (по умолчанию); security-патчи с LLM.
+| Ключ                       | Смысл                                                            |
+| -------------------------- | ---------------------------------------------------------------- |
+| `locale`                   | `en` \| `ru`                                                     |
+| `[[providers]]`            | OpenAI-compat LLM (failover = остальные провайдеры после active) |
+| `[run].agent_auto_approve` | Авто-approve Write/Shell                                         |
+| `[run].allow_docker`       | Docker tools                                                     |
+| `[run].android_opt_in`     | Android instrumented tests                                       |
+| `[mcp]`                    | MCP (HTTP `url` или stdio `command`/`args`)                      |
+| `[permissions]`            | allow/deny списки tools                                          |
 
-**Не нужен:** `/scan` / `/plan`, `/security` scan без LLM-патча, `ui init`, `models`, `providers`, части `doctor`.
+## Built-in (не в toml)
 
-См. [modes.md](modes.md) [getting-started.md](getting-started.md).
+- LLM: `max_tokens`, таймауты, reconnect + failover провайдеров
+- Лимиты run: repair, timeout, context, deadline, `max_items`
+- Analysis / security / documents / git / SSH / web - код
+- Tool packs по режиму (`coding` / `tests`)
+
+См. [modes.md](modes.md), [getting-started.md](getting-started.md).

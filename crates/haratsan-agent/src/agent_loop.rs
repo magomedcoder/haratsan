@@ -99,28 +99,7 @@ impl<'a> AgentLoop<'a> {
             session.turns = session.turns.saturating_add(1);
 
             let tools = self.registry.specs();
-            let result = if let Some(cb) = &self.opts.on_delta {
-                let cb = std::sync::Arc::clone(cb);
-                self.ctx
-                    .llm
-                    .chat(&session.messages, &tools, Some(&|delta: &str| cb(delta)))?
-            } else if self.opts.stream
-                && !haratsan_core::tty::is_active()
-                && !crossterm::terminal::is_raw_mode_enabled().unwrap_or(false)
-            {
-                let result = self.ctx.llm.chat(
-                    &session.messages,
-                    &tools,
-                    Some(&|delta: &str| {
-                        print!("{delta}");
-                        let _ = std::io::Write::flush(&mut std::io::stdout());
-                    }),
-                )?;
-                println!();
-                result
-            } else {
-                self.ctx.llm.chat(&session.messages, &tools, None)?
-            };
+            let result = self.chat_with_reconnect(session, &tools)?;
             if let Some(u) = &result.usage {
                 session.usage.add_assign(u);
             }
@@ -148,26 +127,47 @@ impl<'a> AgentLoop<'a> {
                 }
             }
 
-            for tc in read_batch.into_iter().chain(rest) {
+            if !read_batch.is_empty() {
                 if self.ctx.cancel.load(Ordering::SeqCst) {
                     cancelled = true;
-                    break;
+                } else {
+                    let results = self.execute_reads_parallel(&read_batch);
+                    for (tc, content) in read_batch.iter().zip(results) {
+                        session.tool_calls = session.tool_calls.saturating_add(1);
+                        info!(tool = %tc.function.name, "tool_result");
+                        progress.step(&i18n::tr(
+                            Msg::AgentStepTool,
+                            &[("name", &tc.function.name)],
+                        ));
+                        session
+                            .messages
+                            .push(ChatMessage::tool(&tc.id, truncate_result(&content)));
+                    }
                 }
-                session.tool_calls = session.tool_calls.saturating_add(1);
+            }
 
-                let tool_result = self.execute_one(&tc.function.name, &tc.function.arguments);
-                let content = match tool_result {
-                    Ok(s) => s,
-                    Err(err) => i18n::tr(Msg::AgentToolError, &[("err", &format!("{err:#}"))]),
-                };
-                info!(tool = %tc.function.name, "tool_result");
-                progress.step(&i18n::tr(
-                    Msg::AgentStepTool,
-                    &[("name", &tc.function.name)],
-                ));
-                session
-                    .messages
-                    .push(ChatMessage::tool(&tc.id, truncate_result(&content)));
+            if !cancelled {
+                for tc in rest {
+                    if self.ctx.cancel.load(Ordering::SeqCst) {
+                        cancelled = true;
+                        break;
+                    }
+                    session.tool_calls = session.tool_calls.saturating_add(1);
+
+                    let tool_result = self.execute_one(&tc.function.name, &tc.function.arguments);
+                    let content = match tool_result {
+                        Ok(s) => s,
+                        Err(err) => i18n::tr(Msg::AgentToolError, &[("err", &format!("{err:#}"))]),
+                    };
+                    info!(tool = %tc.function.name, "tool_result");
+                    progress.step(&i18n::tr(
+                        Msg::AgentStepTool,
+                        &[("name", &tc.function.name)],
+                    ));
+                    session
+                        .messages
+                        .push(ChatMessage::tool(&tc.id, truncate_result(&content)));
+                }
             }
 
             if cancelled {
@@ -184,6 +184,116 @@ impl<'a> AgentLoop<'a> {
             tool_calls: session.tool_calls,
             cancelled,
         })
+    }
+
+    fn chat_with_reconnect(
+        &self,
+        session: &AgentSession,
+        tools: &[haratsan_providers::ToolSpec],
+    ) -> Result<haratsan_providers::ChatResult> {
+        const AGENT_CHAT_ATTEMPTS: u32 = 2;
+        let mut last_err = None;
+        for attempt in 1..=AGENT_CHAT_ATTEMPTS {
+            if attempt > 1 {
+                warn!(attempt, "agent reconnect к llm");
+                progress_reconnect(attempt);
+                if let Some(cb) = &self.opts.on_delta {
+                    cb(haratsan_providers::STREAM_RESET);
+                }
+                std::thread::sleep(Duration::from_millis(
+                    400u64.saturating_mul(1u64 << (attempt - 2).min(3)),
+                ));
+            }
+            let outcome = if let Some(cb) = &self.opts.on_delta {
+                let cb = std::sync::Arc::clone(cb);
+                self.ctx
+                    .llm
+                    .chat(&session.messages, tools, Some(&|delta: &str| cb(delta)))
+            } else if self.opts.stream
+                && !haratsan_core::tty::is_active()
+                && !crossterm::terminal::is_raw_mode_enabled().unwrap_or(false)
+            {
+                let result = self.ctx.llm.chat(
+                    &session.messages,
+                    tools,
+                    Some(&|delta: &str| {
+                        if delta == haratsan_providers::STREAM_RESET {
+                            return;
+                        }
+                        print!("{delta}");
+                        let _ = std::io::Write::flush(&mut std::io::stdout());
+                    }),
+                );
+                if result.is_ok() {
+                    println!();
+                }
+                result
+            } else {
+                self.ctx.llm.chat(&session.messages, tools, None)
+            };
+            match outcome {
+                Ok(result) => {
+                    if attempt > 1 {
+                        info!("{}", i18n::t(Msg::LlmReconnected));
+                    }
+                    return Ok(result);
+                }
+                Err(err) => {
+                    if !haratsan_providers::is_transient_llm_error(&err)
+                        || attempt == AGENT_CHAT_ATTEMPTS
+                    {
+                        return Err(err);
+                    }
+                    warn!(attempt, error = %err, "переходная ошибка llm в agent loop");
+                    last_err = Some(err);
+                }
+            }
+        }
+        Err(last_err.unwrap_or_else(|| anyhow::anyhow!(i18n::t(Msg::LlmUnavailable))))
+    }
+
+    fn execute_reads_parallel(
+        &self,
+        batch: &[haratsan_providers::AssistantToolCall],
+    ) -> Vec<String> {
+        if batch.len() <= 1 {
+            return batch
+                .iter()
+                .map(
+                    |tc| match self.execute_one(&tc.function.name, &tc.function.arguments) {
+                        Ok(s) => s,
+                        Err(err) => i18n::tr(Msg::AgentToolError, &[("err", &format!("{err:#}"))]),
+                    },
+                )
+                .collect();
+        }
+
+        let mut slots: Vec<Option<String>> = (0..batch.len()).map(|_| None).collect();
+        std::thread::scope(|scope| {
+            let mut handles = Vec::with_capacity(batch.len());
+            for (idx, tc) in batch.iter().enumerate() {
+                let name = tc.function.name.clone();
+                let arguments = tc.function.arguments.clone();
+                handles.push(scope.spawn(move || {
+                    let content = match self.execute_one(&name, &arguments) {
+                        Ok(s) => s,
+                        Err(err) => i18n::tr(Msg::AgentToolError, &[("err", &format!("{err:#}"))]),
+                    };
+                    (idx, content)
+                }));
+            }
+            for handle in handles {
+                if let Ok((idx, content)) = handle.join() {
+                    if let Some(slot) = slots.get_mut(idx) {
+                        *slot = Some(content);
+                    }
+                }
+            }
+        });
+        slots
+            .into_iter()
+            .map(|s| s.unwrap_or_else(|| i18n::tr(Msg::AgentToolError, &[("err", "join failed")])))
+            .collect()
     }
 
     fn execute_one(&self, name: &str, arguments: &str) -> Result<String> {
@@ -213,6 +323,13 @@ impl<'a> AgentLoop<'a> {
         }
         tool.execute(self.ctx, &args)
     }
+}
+
+fn progress_reconnect(attempt: u32) {
+    warn!(
+        "{}",
+        i18n::tr(Msg::LlmReconnecting, &[("n", &attempt.to_string())])
+    );
 }
 
 fn checkpoint_paths(args: &serde_json::Value) -> Vec<String> {

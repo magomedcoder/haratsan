@@ -152,7 +152,7 @@ Composer доступен, пока идёт job. Очередь: `/pending list
 | `/move_directory`   | Переместить каталог                            |
 | `/delete_directory` | Удалить пустой каталог                         |
 
-Бинарники в `PATH` или `[documents]` в [config.md](config.md). Результат конвертации - `.haratsan/docs/converted/`.
+Бинарники в `PATH`. Результат конвертации - `.haratsan/docs/converted/`.
 
 ### Git и forge
 

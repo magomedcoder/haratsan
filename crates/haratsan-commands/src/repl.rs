@@ -3,7 +3,7 @@ use crate::slash_ext;
 use anyhow::Result;
 use haratsan_agent::{
     AgentContext, AgentSession, RestoreError, RunOneShotOpts, clear_session, force_compact,
-    load_session, run_one_shot, save_session, system_prompt, tools,
+    load_session, run_one_shot, save_session, system_prompt_for, tools,
 };
 use haratsan_core::i18n::{self, Msg};
 use haratsan_core::model::{AgentMode, TestKind};
@@ -20,11 +20,9 @@ pub fn run_repl(ctx: &mut AgentContext) -> Result<()> {
     );
     let mut session = load_session(&ctx.profile.root).unwrap_or_else(|_| AgentSession::new());
     if session.messages.is_empty() {
-        session.messages.push(ChatMessage::system(system_prompt(
-            &ctx.profile,
-            &ctx.config,
-            ctx.mode,
-        )));
+        session
+            .messages
+            .push(ChatMessage::system(system_prompt_for(ctx)));
     }
 
     loop {
@@ -120,8 +118,7 @@ fn handle_slash(
                     if let Some(sys) = session.messages.first_mut()
                         && sys.role == "system"
                     {
-                        *sys =
-                            ChatMessage::system(system_prompt(&ctx.profile, &ctx.config, ctx.mode));
+                        *sys = ChatMessage::system(system_prompt_for(ctx));
                     }
                     eprintln!(
                         "{}",
@@ -222,11 +219,9 @@ fn handle_slash(
         }
         "clear" => {
             session.messages.clear();
-            session.messages.push(ChatMessage::system(system_prompt(
-                &ctx.profile,
-                &ctx.config,
-                ctx.mode,
-            )));
+            session
+                .messages
+                .push(ChatMessage::system(system_prompt_for(ctx)));
             clear_session(&ctx.profile.root)?;
             eprintln!("{}", i18n::t(Msg::SessionCleared));
             Ok(SlashAction::Continue)

@@ -2,15 +2,53 @@ use haratsan_core::config::Config;
 use haratsan_core::i18n::{self, Locale, Msg};
 use haratsan_core::model::{AgentMode, ProjectProfile};
 
-pub fn system_prompt(profile: &ProjectProfile, config: &Config, mode: AgentMode) -> String {
+pub fn system_prompt(
+    profile: &ProjectProfile,
+    config: &Config,
+    mode: AgentMode,
+    tool_names: &[String],
+) -> String {
     let analysis = analysis_context(profile, config);
     let agents_md = load_agents_md(&profile.root);
     let memory_md = load_memory_md(&profile.root);
+    let tests_run_md = load_tests_run_md(&profile.root, mode);
+    let tools_section = format_tools_section(tool_names);
+    let memory_block = format!("{memory_md}{tests_run_md}");
 
     match i18n::locale() {
-        Locale::Ru => system_prompt_ru(profile, config, mode, &analysis, &agents_md, &memory_md),
-        Locale::En => system_prompt_en(profile, config, mode, &analysis, &agents_md, &memory_md),
+        Locale::Ru => system_prompt_ru(
+            profile,
+            config,
+            mode,
+            &analysis,
+            &agents_md,
+            &memory_block,
+            &tools_section,
+        ),
+        Locale::En => system_prompt_en(
+            profile,
+            config,
+            mode,
+            &analysis,
+            &agents_md,
+            &memory_block,
+            &tools_section,
+        ),
     }
+}
+
+fn format_tools_section(tool_names: &[String]) -> String {
+    if tool_names.is_empty() {
+        return String::new();
+    }
+    let mut names = tool_names.to_vec();
+    names.sort();
+    let mut lines = String::from("# Tools\n");
+    for chunk in names.chunks(8) {
+        lines.push_str(&chunk.join(", "));
+        lines.push('\n');
+    }
+    lines
 }
 
 fn analysis_context(profile: &ProjectProfile, config: &Config) -> String {
@@ -90,6 +128,7 @@ fn system_prompt_ru(
     analysis: &str,
     agents_md: &str,
     memory_md: &str,
+    tools_section: &str,
 ) -> String {
     let policy = match mode {
         AgentMode::Coding => {
@@ -105,7 +144,8 @@ fn system_prompt_ru(
 - Уважай write policy адаптера языка. Пути с .. запрещены.
 - Команды запускай только через run_tests / run_argv (whitelist адаптера).
 - Docker только если allow_docker=true и tool docker_info доступен.
-- Комментарии в тестах - на русском."#
+- Комментарии в тестах - на русском.
+- Forge / SSH / git commit-push недоступны в этом режиме."#
         }
     };
 
@@ -123,7 +163,7 @@ fn system_prompt_ru(
 1. Уточнение: если неясно что тестировать, kind, путь или критерий успеха - напиши в чат конкретные вопросы (не пустую строку!) и заверши ход БЕЗ tool calls. Жди ответ пользователя.
 2. Explore: scan_project / build_plan / find_symbol / grep / outline_file (карта и символы уже в контексте).
 3. Пиши тесты сразу в файлы через write_test / write_file / apply_patch. Не вставляй полные тестовые файлы в чат.
-4. Проверка: run_tests (при падении - repair_test / правки и повтор) до зелёного результата.
+4. Проверка: run_tests (при падении - repair_test / правки и повтор) до зелёного результата. Используй общий tests run state (.haratsan/tests_run.json / last_repair.json).
 5. Итог: какие тесты добавлены/изменены и результат прогона, без tool calls и без простыни кода."#
         }
     };
@@ -152,17 +192,8 @@ fn system_prompt_ru(
 - agent_mode: {mode}
 
 {analysis}{agents_md}{memory_md}
-# Инструменты
-Анализ: project_map, outline_file, find_symbol, find_definition, find_references,
-graph_lookup, graph_callers, graph_callees, graph_path, graph_neighbors,
-semantic_search, expand_context, index_status, changed_symbols,
-read_file, list_dir, glob, grep, git_status, git_diff.
-Домен: scan_project, build_plan, write_test, run_tests, repair_test, debug_failure,
-write_file, apply_patch, run_argv.
-Безопасность (только защита): security_scan, security_explain, security_patch.
-Документы: show_file (PDF/office/image + OCR cache), convert_document (txt/md/pdf).
-Wiki: wiki_sync, wiki_search, wiki_scenario_list.
-При вопросах об уязвимостях / RCE сначала security_scan; патчи - harden-only, без эксплойтов.
+{tools}
+Используй только tools из списка выше (схемы приходят отдельно). Не вызывай недоступные.
 
 {workflow}
 "#,
@@ -180,6 +211,7 @@ Wiki: wiki_sync, wiki_search, wiki_scenario_list.
         analysis = analysis,
         agents_md = agents_md,
         memory_md = memory_md,
+        tools = tools_section,
     )
 }
 
@@ -190,6 +222,7 @@ fn system_prompt_en(
     analysis: &str,
     agents_md: &str,
     memory_md: &str,
+    tools_section: &str,
 ) -> String {
     let policy = match mode {
         AgentMode::Coding => {
@@ -204,7 +237,8 @@ fn system_prompt_en(
 - Do not change production code. Write only test files via write_test / write_file / apply_patch.
 - Respect the language adapter write policy. Paths with .. are forbidden.
 - Run commands only through run_tests / run_argv (adapter whitelist).
-- Docker only if allow_docker=true and docker_info is available."#
+- Docker only if allow_docker=true and docker_info is available.
+- Forge / SSH / git commit-push are unavailable in this mode."#
         }
     };
 
@@ -222,7 +256,7 @@ fn system_prompt_en(
 1. Clarify what to test, kind, path, or success criteria if unclear - ask concrete questions, no tools.
 2. Explore: scan_project / build_plan / find_symbol / grep / outline_file (map + symbols already in context).
 3. Write tests via write_test / write_file / apply_patch - not full files in chat.
-4. Verify with run_tests; on failure use repair_test and re-run until green.
+4. Verify with run_tests; on failure use repair_test and re-run until green. Use shared tests run state (.haratsan/tests_run.json / last_repair.json).
 5. Summarize added/changed tests and run result - no tool calls, no code walls."#
         }
     };
@@ -250,17 +284,8 @@ fn system_prompt_en(
 - agent_mode: {mode}
 
 {analysis}{agents_md}{memory_md}
-# Tools
-Analysis: project_map, outline_file, find_symbol, find_definition, find_references,
-graph_lookup, graph_callers, graph_callees, graph_path, graph_neighbors,
-semantic_search, expand_context, index_status, changed_symbols,
-read_file, list_dir, glob, grep, git_status, git_diff.
-Domain: scan_project, build_plan, write_test, run_tests, repair_test, debug_failure,
-write_file, apply_patch, run_argv.
-Security (defensive only): security_scan, security_explain, security_patch.
-Documents: show_file (PDF/office/image + OCR), convert_document (txt/md/pdf).
-Wiki: wiki_sync, wiki_search, wiki_scenario_list.
-For vulnerability / RCE questions start with security_scan; patches are harden-only, no exploits.
+{tools}
+Use only tools from the list above (schemas are provided separately). Do not call unavailable tools.
 
 {workflow}
 "#,
@@ -278,6 +303,7 @@ For vulnerability / RCE questions start with security_scan; patches are harden-o
         analysis = analysis,
         agents_md = agents_md,
         memory_md = memory_md,
+        tools = tools_section,
     )
 }
 
@@ -300,5 +326,15 @@ fn load_memory_md(root: &std::path::Path) -> String {
             format!("\n# MEMORY.md\n{clipped}\n")
         }
         _ => String::new(),
+    }
+}
+
+fn load_tests_run_md(root: &std::path::Path, mode: AgentMode) -> String {
+    if mode != AgentMode::Tests {
+        return String::new();
+    }
+    match haratsan_pipeline::tests_run::load_tests_run_opt(root) {
+        Some(run) => format!("\n# Shared tests run state\n{}\n", run.prompt_context()),
+        None => String::new(),
     }
 }

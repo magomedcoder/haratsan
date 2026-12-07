@@ -8,57 +8,77 @@ mod ssh;
 mod web;
 
 use crate::AgentContext;
-use crate::tools::{Tool, ToolKind};
+use crate::tools::{Tool, ToolKind, ToolPack, packs};
 use serde_json::Value;
 use std::sync::Arc;
 
-pub fn register_extra(tools: &mut Vec<Arc<dyn Tool>>, ctx: &AgentContext) {
-    tools.push(Arc::new(web::FetchUrl));
-    tools.push(Arc::new(web::Browse));
-    tools.push(Arc::new(web::WebSearch));
-    tools.push(Arc::new(shell_stream::RunShellCommand));
-    tools.push(Arc::new(build::BuildProject));
-    tools.push(Arc::new(git_extra::GitLog));
-    tools.push(Arc::new(git_extra::GitShow));
-    tools.push(Arc::new(git_extra::GitAdd));
-    tools.push(Arc::new(git_extra::GitCommit));
-    tools.push(Arc::new(git_extra::GitPush));
-    tools.push(Arc::new(git_extra::GitPull));
-    tools.push(Arc::new(git_extra::GitFetch));
-    tools.push(Arc::new(git_extra::GitStash));
-    tools.push(Arc::new(git_extra::GitBranchCreate));
-    tools.push(Arc::new(git_extra::GitMerge));
-    tools.push(Arc::new(git_extra::GitRebase));
-    tools.push(Arc::new(git_extra::GitSquash));
-    tools.push(Arc::new(git_extra::GitCherryPick));
-    tools.push(Arc::new(git_extra::GitRevert));
-    tools.push(Arc::new(git_extra::GitRestore));
-    tools.push(Arc::new(git_extra::GitInit));
-    tools.push(Arc::new(git_extra::GitBisect));
-    tools.push(Arc::new(git_extra::GitAbort));
-    tools.push(Arc::new(forge::CreatePullRequest));
-    tools.push(Arc::new(forge::ListPullRequests));
-    tools.push(Arc::new(forge::CreateIssue));
-    tools.push(Arc::new(forge::CommentIssue));
-    tools.push(Arc::new(forge::CloseIssue));
-    tools.push(Arc::new(review::CreatePatch));
-    tools.push(Arc::new(review::ReviewDiff));
-    tools.push(Arc::new(skills::UseSkill));
-    tools.push(Arc::new(skills::Knowledge));
-    tools.push(Arc::new(skills::SaveMemory));
-    tools.push(Arc::new(skills::RunAgent));
-    tools.push(Arc::new(skills::ContinueAgent));
-    tools.push(Arc::new(skills::WriteDocument));
-    tools.push(Arc::new(skills::ListSkills));
-    tools.push(Arc::new(ssh::UseSsh));
-    tools.push(Arc::new(ssh::SshLogin));
-    tools.push(Arc::new(ssh::SshCopy));
-    tools.push(Arc::new(ssh::SshLogout));
-    tools.push(Arc::new(ssh::SftpUpload));
-    tools.push(Arc::new(ssh::SftpDownload));
-    tools.push(Arc::new(analysis_extra::Duplicates));
-    tools.push(Arc::new(analysis_extra::Infill));
-    if ctx.config.mcp.enabled {
+pub fn register_extra(tools: &mut Vec<Arc<dyn Tool>>, ctx: &AgentContext, packs: &[ToolPack]) {
+    if packs::has_pack(packs, ToolPack::Web) {
+        tools.push(Arc::new(web::FetchUrl));
+        tools.push(Arc::new(web::Browse));
+        tools.push(Arc::new(web::WebSearch));
+    }
+    if packs::has_pack(packs, ToolPack::Core) {
+        tools.push(Arc::new(shell_stream::RunShellCommand));
+    }
+    if packs::has_pack(packs, ToolPack::Build) {
+        tools.push(Arc::new(build::BuildProject));
+    }
+    if packs::has_pack(packs, ToolPack::GitRead) {
+        tools.push(Arc::new(git_extra::GitLog));
+        tools.push(Arc::new(git_extra::GitShow));
+    }
+    if packs::has_pack(packs, ToolPack::GitWrite) {
+        tools.push(Arc::new(git_extra::GitAdd));
+        tools.push(Arc::new(git_extra::GitCommit));
+        tools.push(Arc::new(git_extra::GitPush));
+        tools.push(Arc::new(git_extra::GitPull));
+        tools.push(Arc::new(git_extra::GitFetch));
+        tools.push(Arc::new(git_extra::GitStash));
+        tools.push(Arc::new(git_extra::GitBranchCreate));
+        tools.push(Arc::new(git_extra::GitMerge));
+        tools.push(Arc::new(git_extra::GitRebase));
+        tools.push(Arc::new(git_extra::GitSquash));
+        tools.push(Arc::new(git_extra::GitCherryPick));
+        tools.push(Arc::new(git_extra::GitRevert));
+        tools.push(Arc::new(git_extra::GitRestore));
+        tools.push(Arc::new(git_extra::GitInit));
+        tools.push(Arc::new(git_extra::GitBisect));
+        tools.push(Arc::new(git_extra::GitAbort));
+    }
+    if packs::has_pack(packs, ToolPack::Forge) {
+        tools.push(Arc::new(forge::CreatePullRequest));
+        tools.push(Arc::new(forge::ListPullRequests));
+        tools.push(Arc::new(forge::CreateIssue));
+        tools.push(Arc::new(forge::CommentIssue));
+        tools.push(Arc::new(forge::CloseIssue));
+    }
+    if packs::has_pack(packs, ToolPack::Review) {
+        tools.push(Arc::new(review::CreatePatch));
+        tools.push(Arc::new(review::ReviewDiff));
+    }
+    if packs::has_pack(packs, ToolPack::Skills) {
+        tools.push(Arc::new(skills::UseSkill));
+        tools.push(Arc::new(skills::Knowledge));
+        tools.push(Arc::new(skills::SaveMemory));
+        tools.push(Arc::new(skills::RunAgent));
+        tools.push(Arc::new(skills::ContinueAgent));
+        tools.push(Arc::new(skills::WriteDocument));
+        tools.push(Arc::new(skills::ListSkills));
+    }
+    if packs::has_pack(packs, ToolPack::Ssh) {
+        tools.push(Arc::new(ssh::UseSsh));
+        tools.push(Arc::new(ssh::SshLogin));
+        tools.push(Arc::new(ssh::SshCopy));
+        tools.push(Arc::new(ssh::SshLogout));
+        tools.push(Arc::new(ssh::SftpUpload));
+        tools.push(Arc::new(ssh::SftpDownload));
+    }
+    if packs::has_pack(packs, ToolPack::Analysis) {
+        tools.push(Arc::new(analysis_extra::Duplicates));
+        tools.push(Arc::new(analysis_extra::Infill));
+    }
+    if packs::has_pack(packs, ToolPack::Mcp) && ctx.config.mcp.enabled {
         for t in mcp::dynamic_tools(ctx) {
             tools.push(t);
         }

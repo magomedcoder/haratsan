@@ -105,11 +105,14 @@ pub fn run_doctor(path: &Path) -> Result<DoctorReport> {
 
 pub fn run_ui_doctor(path: &Path) -> Result<DoctorReport> {
     let profile = discover(path)?;
-    let config = Config::load()?;
     let mut checks = Vec::new();
     checks.push(check_ui(&profile));
-    let base = &config.tests.ui.base_url;
-    checks.push(("ui.base_url".into(), !base.is_empty(), base.clone()));
+    let base = haratsan_core::ui_target::ui_base_url(&profile.root);
+    checks.push((
+        "ui.base_url".into(),
+        base.is_some(),
+        base.unwrap_or_else(|| i18n::t(Msg::ErrUiBaseMissing).into()),
+    ));
     checks.push((
         i18n::t(Msg::DoctorCheckPlaywrightConfig).into(),
         profile.root.join("playwright.config.ts").exists()
