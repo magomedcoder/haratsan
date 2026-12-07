@@ -121,6 +121,7 @@ const SLASH_CMDS: &[&str] = &[
     "manual",
     "recent",
     "session",
+    "tab",
     "prune",
     "diff",
     "branch",
@@ -161,6 +162,7 @@ fn slash_desc(cmd: &str) -> &'static str {
         "manual" => i18n::t(Msg::SlashManual),
         "recent" => i18n::t(Msg::SlashRecent),
         "session" => i18n::t(Msg::SlashSession),
+        "tab" => "new session tab (Ctrl+T)",
         "prune" => i18n::t(Msg::SlashPrune),
         "diff" => i18n::t(Msg::SlashDiff),
         "branch" => i18n::t(Msg::SlashBranch),
@@ -279,6 +281,7 @@ pub enum SessionAction {
     OpenPicker,
     ExternalEditor,
     OpenPath(PathBuf),
+    NewSessionTab,
 }
 
 struct PermReq {
@@ -290,6 +293,7 @@ struct PermReq {
 struct Job {
     rx: Receiver<std::result::Result<AgentOutcome, String>>,
     cancel: Arc<AtomicBool>,
+    steer: Arc<Mutex<VecDeque<String>>>,
     stream_buf: Arc<Mutex<String>>,
     perm_rx: Receiver<PermReq>,
     started: Instant,
@@ -451,6 +455,29 @@ impl SessionScreen {
 
     pub fn is_busy(&self) -> bool {
         self.job.is_some() || self.wiki_rx.is_some()
+    }
+
+    pub fn session_id(&self) -> &str {
+        &self.session_id
+    }
+
+    pub fn tab_title(&self) -> String {
+        let name = self
+            .path
+            .file_name()
+            .and_then(|s| s.to_str())
+            .unwrap_or("session");
+        if self.session_id.is_empty() {
+            return name.to_string();
+        }
+        format!(
+            "{name}·{}",
+            &self.session_id[..self.session_id.len().min(6)]
+        )
+    }
+
+    pub fn pending_count(&self) -> usize {
+        self.pending_prompts.len()
     }
 
     pub fn cancel_job(&mut self) {
@@ -788,15 +815,20 @@ impl SessionScreen {
                 self.status = i18n::t(Msg::SessionCancelReq).into();
                 return SessionAction::None;
             }
-            if matches!(key.code, KeyCode::PageUp | KeyCode::Up) {
+            if matches!(key.code, KeyCode::PageUp) {
                 self.transcript.scroll_up(3);
                 return SessionAction::None;
             }
-            if matches!(key.code, KeyCode::PageDown | KeyCode::Down) {
+            if matches!(key.code, KeyCode::PageDown) {
                 self.transcript.scroll_down(3);
                 return SessionAction::None;
             }
-            return SessionAction::None;
+            if key.code == KeyCode::Enter && key.modifiers.contains(KeyModifiers::ALT) {
+                return self.submit_composer_queued();
+            }
+            if key.code == KeyCode::Enter && !is_prompt_newline_key(&key) {
+                return self.submit_composer_steer();
+            }
         }
 
         if key.modifiers.contains(KeyModifiers::CONTROL) && key.code == KeyCode::Char('o') {
@@ -1291,23 +1323,20 @@ impl SessionScreen {
         active_at_needle(&self.prompt.text).is_some() && !self.at_files.is_empty()
     }
 
-    fn submit_composer(&mut self) -> SessionAction {
+    fn build_prompt_from_composer(&mut self) -> Option<(String, String)> {
         if self.pending_askpass.is_some() {
-            return SessionAction::None;
+            return None;
         }
         let text = self.prompt.text.trim().to_string();
         if text.is_empty() {
-            return SessionAction::None;
+            return None;
         }
         self.prompt.push_history(&text);
         self.prompt.clear();
         self.refresh_at_files();
         self.update_ghost();
-        if let Some(cmd) = text.strip_prefix('/') {
-            return self.handle_slash(cmd);
-        }
-        if let Some(cmd) = haratsan_commands::resolve_nl(&text) {
-            return self.handle_slash(&cmd);
+        if text.starts_with('/') || haratsan_commands::resolve_nl(&text).is_some() {
+            return Some((text.clone(), text));
         }
 
         let specs = extract_at_specs(&text);
@@ -1320,18 +1349,66 @@ impl SessionScreen {
                 }
             }
         }
+        Some((text, prompt))
+    }
+
+    fn submit_composer(&mut self) -> SessionAction {
+        let Some((text, prompt)) = self.build_prompt_from_composer() else {
+            return SessionAction::None;
+        };
+        if let Some(cmd) = text.strip_prefix('/') {
+            return self.handle_slash(cmd);
+        }
+        if let Some(cmd) = haratsan_commands::resolve_nl(&text) {
+            return self.handle_slash(&cmd);
+        }
 
         self.transcript.push("you", text);
         if self.job.is_some() {
-            self.pending_prompts.push_back(prompt);
-            self.push_system(i18n::tr(
-                Msg::PendingQueued,
-                &[("n", &self.pending_prompts.len().to_string())],
-            ));
+            self.enqueue_pending(prompt);
         } else {
             self.start_agent(prompt);
         }
         SessionAction::None
+    }
+
+    fn submit_composer_steer(&mut self) -> SessionAction {
+        let Some((text, prompt)) = self.build_prompt_from_composer() else {
+            return SessionAction::None;
+        };
+        if text.starts_with('/') {
+            return self.handle_slash(text.trim_start_matches('/'));
+        }
+        self.transcript.push("you", text);
+        if let Some(job) = &self.job {
+            if let Ok(mut q) = job.steer.lock() {
+                q.push_back(prompt);
+            }
+            self.push_system(i18n::t(Msg::PendingSteered).into());
+        } else {
+            self.start_agent(prompt);
+        }
+        SessionAction::None
+    }
+
+    fn submit_composer_queued(&mut self) -> SessionAction {
+        let Some((text, prompt)) = self.build_prompt_from_composer() else {
+            return SessionAction::None;
+        };
+        if text.starts_with('/') {
+            return self.handle_slash(text.trim_start_matches('/'));
+        }
+        self.transcript.push("you", text);
+        self.enqueue_pending(prompt);
+        SessionAction::None
+    }
+
+    fn enqueue_pending(&mut self, prompt: String) {
+        self.pending_prompts.push_back(prompt);
+        self.push_system(i18n::tr(
+            Msg::PendingQueued,
+            &[("n", &self.pending_prompts.len().to_string())],
+        ));
     }
 
     fn handle_slash(&mut self, cmd: &str) -> SessionAction {
@@ -1802,6 +1879,7 @@ impl SessionScreen {
                     self.path.clone(),
                 ))))
             }
+            "tab" => return SessionAction::NewSessionTab,
             "session" | "sessions" => {
                 let arg = parts.next().unwrap_or("");
                 match arg {
@@ -2139,6 +2217,10 @@ impl SessionScreen {
     }
 
     fn switch_chat_session(&mut self, id: Option<String>) {
+        if self.job.is_some() {
+            self.push_system(i18n::t(Msg::SessionBusyNoSwitch).into());
+            return;
+        }
         let loaded = match id {
             Some(id) => session_store::resolve_id(&id).and_then(|id| {
                 let (meta, session) = session_store::load(&id)?;
@@ -2235,14 +2317,21 @@ impl SessionScreen {
         if !self.require_model() {
             return;
         }
+        if self.job.is_some() {
+            self.enqueue_pending(prompt);
+            return;
+        }
         let path = self.path.clone();
         let model = self.model.clone();
         let mode = self.mode;
         let plan_mode = self.plan_mode;
         let perm_mode = self.perm_mode;
         let dry_run = self.dry_run;
+        let session_id = self.session_id.clone();
         let cancel = Arc::new(AtomicBool::new(false));
         let cancel_job = Arc::clone(&cancel);
+        let steer = Arc::new(Mutex::new(VecDeque::new()));
+        let steer_job = Arc::clone(&steer);
         let stream_buf = Arc::new(Mutex::new(String::new()));
         let stream_job = Arc::clone(&stream_buf);
         let (tx, rx) = mpsc::channel();
@@ -2250,6 +2339,7 @@ impl SessionScreen {
         self.job = Some(Job {
             rx,
             cancel,
+            steer,
             stream_buf,
             perm_rx,
             started: Instant::now(),
@@ -2261,6 +2351,7 @@ impl SessionScreen {
             let result = (|| {
                 let mut ctx = open_context(&path, dry_run, true, true, Some(&model), Some(mode))?;
                 ctx.cancel = cancel_job;
+                ctx.steer = steer_job;
                 ctx.plan.set_enabled(plan_mode);
                 if let Some(pm) = perm_mode {
                     match pm {
@@ -2309,6 +2400,11 @@ impl SessionScreen {
                     RunOneShotOpts {
                         resume: true,
                         on_delta: Some(on_delta),
+                        session_id: if session_id.is_empty() {
+                            None
+                        } else {
+                            Some(session_id)
+                        },
                     },
                 )
             })()

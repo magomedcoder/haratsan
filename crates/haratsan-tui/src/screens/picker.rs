@@ -82,6 +82,26 @@ impl PickerScreen {
             KeyCode::Right => {
                 self.enter_worktree_mode();
             }
+            KeyCode::Char('+')
+                if self.worktree_mode && !key.modifiers.contains(KeyModifiers::CONTROL) =>
+            {
+                self.create_worktree();
+            }
+            KeyCode::Char('n')
+                if self.worktree_mode && key.modifiers.contains(KeyModifiers::CONTROL) =>
+            {
+                self.create_worktree();
+            }
+            KeyCode::Delete | KeyCode::Backspace
+                if self.worktree_mode
+                    && key.modifiers.contains(KeyModifiers::CONTROL)
+                    && self.filter.is_empty() =>
+            {
+                self.remove_selected_worktree();
+            }
+            KeyCode::Delete if self.worktree_mode && self.filter.is_empty() => {
+                self.remove_selected_worktree();
+            }
             KeyCode::Left => {
                 if self.worktree_mode {
                     self.worktree_mode = false;
@@ -150,8 +170,7 @@ impl PickerScreen {
     }
 
     fn enter_worktree_mode(&mut self) {
-        let trees = list_worktrees(&self.cwd);
-        if trees.is_empty() {
+        if git_common_dir(&self.cwd).is_none() {
             self.status = i18n::t(Msg::EmptyWorktrees).into();
             return;
         }
@@ -159,6 +178,110 @@ impl PickerScreen {
         self.filter.clear();
         self.show_recents = false;
         self.refresh_rows();
+    }
+
+    fn create_worktree(&mut self) {
+        let name = self.filter.trim().to_string();
+        if name.is_empty() {
+            self.status = i18n::t(Msg::PickerWorktreeNeedName).into();
+            return;
+        }
+        let Some(root) = git_common_dir(&self.cwd) else {
+            self.status = i18n::t(Msg::EmptyWorktrees).into();
+            return;
+        };
+        let safe = name
+            .chars()
+            .map(|c| {
+                if c.is_ascii_alphanumeric() || c == '-' || c == '_' || c == '/' || c == '.' {
+                    c
+                } else {
+                    '-'
+                }
+            })
+            .collect::<String>();
+        let dest = root.parent().unwrap_or(&root).join(format!(
+            "{}-{}",
+            root.file_name().and_then(|s| s.to_str()).unwrap_or("wt"),
+            safe.replace('/', "-")
+        ));
+        let output = Command::new("git")
+            .args([
+                "-C",
+                &root.to_string_lossy(),
+                "worktree",
+                "add",
+                "-b",
+                &safe,
+                &dest.to_string_lossy(),
+            ])
+            .output();
+        match output {
+            Ok(out) if out.status.success() => {
+                self.filter.clear();
+                self.status = i18n::tr(
+                    Msg::PickerWorktreeCreated,
+                    &[("path", &dest.display().to_string())],
+                );
+                self.refresh_rows();
+            }
+            Ok(out) => {
+                let err = String::from_utf8_lossy(&out.stderr);
+                self.status = i18n::tr(Msg::PickerWorktreeCreateFailed, &[("err", err.trim())]);
+            }
+            Err(err) => {
+                self.status = i18n::tr(
+                    Msg::PickerWorktreeCreateFailed,
+                    &[("err", &err.to_string())],
+                );
+            }
+        }
+    }
+
+    fn remove_selected_worktree(&mut self) {
+        let Some(Row::Worktree(path)) = self.rows.get(self.selected).cloned() else {
+            return;
+        };
+        let Some(root) = git_common_dir(&self.cwd) else {
+            self.status = i18n::t(Msg::EmptyWorktrees).into();
+            return;
+        };
+        if path.canonicalize().ok().as_ref() == root.canonicalize().ok().as_ref() {
+            self.status = i18n::tr(
+                Msg::PickerWorktreeRemoveFailed,
+                &[("err", "cannot remove main worktree")],
+            );
+            return;
+        }
+        let output = Command::new("git")
+            .args([
+                "-C",
+                &root.to_string_lossy(),
+                "worktree",
+                "remove",
+                "--force",
+                &path.to_string_lossy(),
+            ])
+            .output();
+        match output {
+            Ok(out) if out.status.success() => {
+                self.status = i18n::tr(
+                    Msg::PickerWorktreeRemoved,
+                    &[("path", &path.display().to_string())],
+                );
+                self.refresh_rows();
+            }
+            Ok(out) => {
+                let err = String::from_utf8_lossy(&out.stderr);
+                self.status = i18n::tr(Msg::PickerWorktreeRemoveFailed, &[("err", err.trim())]);
+            }
+            Err(err) => {
+                self.status = i18n::tr(
+                    Msg::PickerWorktreeRemoveFailed,
+                    &[("err", &err.to_string())],
+                );
+            }
+        }
     }
 
     fn activate_selected(&mut self) -> PickerAction {
@@ -408,11 +531,25 @@ fn list_dirs(cwd: &Path) -> Vec<PathBuf> {
         .collect()
 }
 
+fn git_common_dir(cwd: &Path) -> Option<PathBuf> {
+    let output = Command::new("git")
+        .args(["-C", &cwd.to_string_lossy(), "rev-parse", "--show-toplevel"])
+        .output()
+        .ok()?;
+    if !output.status.success() {
+        return None;
+    }
+    let text = String::from_utf8_lossy(&output.stdout);
+    let path = PathBuf::from(text.trim());
+    if path.is_dir() { Some(path) } else { None }
+}
+
 fn list_worktrees(cwd: &Path) -> Vec<PathBuf> {
+    let root = git_common_dir(cwd).unwrap_or_else(|| cwd.to_path_buf());
     let output = Command::new("git")
         .args([
             "-C",
-            &cwd.to_string_lossy(),
+            &root.to_string_lossy(),
             "worktree",
             "list",
             "--porcelain",

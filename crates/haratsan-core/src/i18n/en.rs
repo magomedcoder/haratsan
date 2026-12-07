@@ -64,8 +64,13 @@ pub(crate) fn t(msg: Msg) -> &'static str {
             "↑↓ navigate  Enter open folder  -> worktrees  Ctrl+Enter select  Esc cancel"
         }
         Msg::PickerStatusWorktrees => {
-            "worktrees - Enter/Ctrl+Enter open  <- back to folders  Esc cancel"
+            "worktrees - Enter open  type name then +/Ctrl+N create  Del remove  <- back  Esc"
         }
+        Msg::PickerWorktreeCreated => "worktree created: {path}",
+        Msg::PickerWorktreeCreateFailed => "worktree create failed: {err}",
+        Msg::PickerWorktreeRemoved => "worktree removed: {path}",
+        Msg::PickerWorktreeRemoveFailed => "worktree remove failed: {err}",
+        Msg::PickerWorktreeNeedName => "type a branch name in the filter, then press + or Ctrl+N",
         Msg::PickerFilter => "filter",
         Msg::PickerProjectTag => "[project]",
         Msg::PickerWorktreeTag => "[worktree]",
@@ -83,11 +88,15 @@ pub(crate) fn t(msg: Msg) -> &'static str {
 Haratsan help
 
 Keys
-  Enter            send message
+  Enter            send (while busy: steer current turn)
+  Alt+Enter        queue prompt for after the run
   Shift+Enter / Ctrl+Enter / Ctrl+J   new line in prompt
   Esc Esc          cancel / close overlay
   Ctrl+C Ctrl+C    quit
   Ctrl+O           open project
+  Ctrl+T           new session tab
+  Ctrl+Tab         next tab
+  Ctrl+Shift+Tab   previous tab
   Ctrl+R           search prompt history
   Ctrl+X Ctrl+E    external editor
   ↑↓ / PgUp PgDn   scroll transcript
@@ -124,7 +133,7 @@ Commands"
         Msg::UnsupportedWord => "unsupported",
         Msg::PermTitle => " allow tool? ",
         Msg::PermPrompt => "permission required - y/n",
-        Msg::ComposerPlaceholder => "Ask haratsan...  (@file  /commands)",
+        Msg::ComposerPlaceholder => "Ask Haratsan...  (@file  /commands)",
         Msg::EmptyTranscript => "Start a prompt, or /help",
         Msg::EmptyWorktrees => "no git worktrees",
         Msg::DoctorTitle => "# haratsan doctor\n\n",
@@ -513,6 +522,10 @@ Commands:
         Msg::PendingNotFound => "no pending #{n}",
         Msg::PendingCleared => "pending cleared",
         Msg::PendingQueued => "queued as pending #{n}",
+        Msg::PendingSteered => "steered into the current agent turn",
+        Msg::SessionBusyNoSwitch => {
+            "agent is running - open a new tab (Ctrl+T) instead of switching"
+        }
         Msg::PendingRunningNext => "pending: running next ({n} left)",
         Msg::UsagePending => "usage: /pending [list|delete N|clear] (got {sub})",
         Msg::UsagePendingDelete => "usage: /pending delete <n>",
@@ -755,7 +768,7 @@ Commands:
         Msg::BadgeTests => "TESTS",
         Msg::BadgeModeCoding => "coding",
         Msg::SessionWelcome => {
-            "Welcome. Unique pipelines: /tests  /security  /wiki\nDocuments: /show_file report.pdf · /convert notes.docx · agent tools show_file / convert_document\nAnalysis context (map + symbols) is injected automatically. /init seeds project files. /manual for full help."
+            "Welcome.\nPipelines: /tests  /security  /wiki\nDocuments: /show_file report.pdf · /convert notes.docx\nAnalysis (map + symbols) is injected automatically. /init - project · /manual - help"
         }
         Msg::TestsOverlayTitle => " tests pipeline ",
         Msg::TestsOverlayFooter => {

@@ -22,13 +22,14 @@ haratsan /путь/к/проекту --session <id>
 2. Контекст: `@src/foo.rs`, `@SymbolName`.
 3. Промпт или `/run ...`.
 4. Если агент задал уточняющие вопросы - ответьте следующим сообщением.
-5. Approve Write/Shell (`y`/`n`), если нужно.
-6. Агент пишет на диск tools’ами, гоняет проверки, даёт краткий итог.
-7. `/diff`, `/branch`, коммит через агент/git.
+5. Пока идёт job: `Enter` - steer текущего хода; `Alt+Enter` - в очередь **pending** (`/pending list|delete N|clear`).
+6. Approve Write/Shell (`y`/`n`), если нужно.
+7. Агент пишет на диск tools’ами, гоняет проверки, даёт краткий итог.
+8. `/diff`, `/branch`, коммит через агент/git.
 
-Очередь пока идёт job: `/pending ...`.
+Параллельно: `Ctrl+T` / `/tab` - ещё одна вкладка на том же проекте; `Ctrl+Tab` - переключение. У каждой вкладки свой job.
 
-См. [modes.md](modes.md) § Цикл агента (write-first).
+См. [modes.md](modes.md) § Цикл агента (write-first). Клавиши: [ui.md](ui.md).
 
 ## Возможности
 
@@ -43,7 +44,8 @@ haratsan /путь/к/проекту --session <id>
 
 ## Сессии
 
-`--session <id>` или в TUI: `/session`, `/session new`, `/prune ...`.  
+`--session <id>` или в TUI: `/session`, `/session new`, `/tab`, `/prune ...`.  
+`/session` меняет чат в текущей вкладке (во время job - откройте `/tab`).  
 `/recent` - **проекты**, не чаты.
 
 Дальше: [testing.md](testing.md) [ui.md](ui.md) [cli.md](cli.md).

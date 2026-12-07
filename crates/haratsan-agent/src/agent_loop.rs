@@ -75,6 +75,17 @@ impl<'a> AgentLoop<'a> {
                 ));
             }
 
+            if let Ok(mut q) = self.ctx.steer.lock() {
+                while let Some(follow_up) = q.pop_front() {
+                    let text = follow_up.trim();
+                    if text.is_empty() {
+                        continue;
+                    }
+                    session.messages.push(ChatMessage::user(text.to_string()));
+                    info!("steer follow-up injected");
+                }
+            }
+
             maybe_compact(
                 self.ctx.llm.as_ref(),
                 session,

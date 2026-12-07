@@ -16,6 +16,7 @@ use std::time::{Duration, Instant};
 #[derive(Debug, Clone)]
 pub struct WorkspaceTab {
     pub path: PathBuf,
+    pub session_id: String,
     pub title: String,
     pub pending: bool,
 }
@@ -30,6 +31,7 @@ pub struct App {
     pub theme: Theme,
     pub tabs: Vec<WorkspaceTab>,
     pub tab_idx: usize,
+    parked: Vec<Option<Box<SessionScreen>>>,
     ctrl_c_armed: Option<Instant>,
     external_editor: Option<String>,
     bell: bool,
@@ -54,6 +56,7 @@ impl App {
             theme: Theme::default(),
             tabs: Vec::new(),
             tab_idx: 0,
+            parked: Vec::new(),
             ctrl_c_armed: None,
             external_editor: None,
             bell: false,
@@ -71,34 +74,123 @@ impl App {
         app
     }
 
+    fn park_active_session(&mut self) {
+        if let Screen::Session(session) = std::mem::replace(
+            &mut self.screen,
+            Screen::Picker(PickerScreen::new(self.project.clone())),
+        ) {
+            if self.tab_idx < self.parked.len() {
+                self.parked[self.tab_idx] = Some(session);
+            }
+        }
+    }
+
+    fn activate_tab(&mut self, idx: usize) {
+        if idx >= self.tabs.len() {
+            return;
+        }
+        if matches!(self.screen, Screen::Session(_)) && idx == self.tab_idx {
+            return;
+        }
+        self.park_active_session();
+        self.tab_idx = idx;
+        let path = self.tabs[idx].path.clone();
+        let session_id = self.tabs[idx].session_id.clone();
+        let screen = if let Some(parked) = self.parked.get_mut(idx).and_then(|s| s.take()) {
+            parked
+        } else {
+            let sid = if session_id.is_empty() {
+                None
+            } else {
+                Some(session_id)
+            };
+            Box::new(SessionScreen::open(
+                path.clone(),
+                self.dry_run,
+                sid,
+                self.mode,
+            ))
+        };
+        self.sync_tab_meta(idx, &screen);
+        self.project = Some(screen.root().to_path_buf());
+        let _ = haratsan_agent::session_store::set_active(screen.root(), screen.session_id());
+        self.screen = Screen::Session(screen);
+    }
+
+    fn sync_tab_meta(&mut self, idx: usize, screen: &SessionScreen) {
+        if let Some(tab) = self.tabs.get_mut(idx) {
+            tab.path = screen.root().to_path_buf();
+            tab.session_id = screen.session_id().to_string();
+            tab.title = screen.tab_title();
+            tab.pending = screen.is_busy() || screen.pending_count() > 0;
+        }
+    }
+
     fn set_project(&mut self, path: PathBuf) {
         let mut recents = Recents::load();
         recents.push(&path);
         let _ = recents.save();
         let session = SessionScreen::open(path, self.dry_run, self.session_id.clone(), self.mode);
         self.project = Some(session.root().to_path_buf());
-        let title = self
-            .project
-            .as_ref()
-            .and_then(|p| p.file_name())
-            .and_then(|s| s.to_str())
-            .unwrap_or("session")
-            .to_string();
+        let session_id = session.session_id().to_string();
+        let title = session.tab_title();
+        let root = session.root().to_path_buf();
+
         if let Some(existing) = self
             .tabs
             .iter()
-            .position(|t| Some(&t.path) == self.project.as_ref())
+            .position(|t| t.path == root && t.session_id == session_id)
         {
+            self.park_active_session();
             self.tab_idx = existing;
-        } else {
-            self.tabs.push(WorkspaceTab {
-                path: self.project.clone().unwrap(),
-                title,
-                pending: false,
-            });
-            self.tab_idx = self.tabs.len() - 1;
+            if let Some(parked) = self.parked.get_mut(existing).and_then(|s| s.take()) {
+                self.sync_tab_meta(existing, &parked);
+                self.screen = Screen::Session(parked);
+                return;
+            }
+            self.sync_tab_meta(existing, &session);
+            self.screen = Screen::Session(Box::new(session));
+            return;
         }
+
+        self.park_active_session();
+        self.tabs.push(WorkspaceTab {
+            path: root,
+            session_id,
+            title,
+            pending: false,
+        });
+        self.parked.push(None);
+        self.tab_idx = self.tabs.len() - 1;
         self.screen = Screen::Session(Box::new(session));
+    }
+
+    fn open_new_session_tab(&mut self) {
+        let Some(path) = self.project.clone().or_else(|| {
+            if let Screen::Session(s) = &self.screen {
+                Some(s.root().to_path_buf())
+            } else {
+                None
+            }
+        }) else {
+            self.screen = Screen::Picker(PickerScreen::new(None));
+            return;
+        };
+        match haratsan_agent::session_store::create(&path) {
+            Ok((meta, _)) => {
+                self.session_id = Some(meta.id);
+                self.set_project(path);
+                self.session_id = None;
+            }
+            Err(e) => {
+                if let Screen::Session(s) = &mut self.screen {
+                    s.push_status(i18n::tr(
+                        Msg::SessionSwitchFailed,
+                        &[("err", &format!("{e:#}"))],
+                    ));
+                }
+            }
+        }
     }
 
     pub fn window_title(&mut self) -> Option<String> {
@@ -143,6 +235,48 @@ impl App {
         if let Screen::Session(session) = &mut self.screen {
             session.cancel_job();
         }
+        for session in self.parked.iter_mut().flatten() {
+            session.cancel_job();
+        }
+    }
+
+    fn tick_sessions(&mut self) {
+        if let Some(rx) = &self.askpass_rx {
+            if let Screen::Session(session) = &mut self.screen {
+                session.poll_askpass(rx);
+            }
+            for session in self.parked.iter_mut().flatten() {
+                session.poll_askpass(rx);
+            }
+        }
+
+        if let Screen::Session(session) = &mut self.screen {
+            session.tick();
+            if let Some(i) = self.tabs.get_mut(self.tab_idx) {
+                i.pending = session.is_busy() || session.pending_count() > 0;
+                i.title = session.tab_title();
+                i.session_id = session.session_id().to_string();
+            }
+            if session.consume_bell() {
+                self.bell = true;
+            }
+            if session.wants_external_editor() {
+                self.external_editor = Some(session.composer_text());
+            }
+        }
+
+        for (i, parked) in self.parked.iter_mut().enumerate() {
+            if let Some(session) = parked {
+                session.tick();
+                if let Some(tab) = self.tabs.get_mut(i) {
+                    tab.pending = session.is_busy() || session.pending_count() > 0;
+                    tab.title = session.tab_title();
+                }
+                if session.consume_bell() {
+                    self.bell = true;
+                }
+            }
+        }
     }
 
     pub fn handle(&mut self, event: Event) {
@@ -161,63 +295,72 @@ impl App {
                 }
             }
             Event::Resize => {}
-            Event::Tick => {
-                if let Some(rx) = &self.askpass_rx {
-                    if let Screen::Session(session) = &mut self.screen {
-                        session.poll_askpass(rx);
-                    }
-                }
-                if let Screen::Session(session) = &mut self.screen {
-                    session.tick();
-                    if let Some(i) = self.tabs.get_mut(self.tab_idx) {
-                        i.pending = session.is_busy();
-                    }
-                    if session.consume_bell() {
-                        self.bell = true;
-                    }
-                    if session.wants_external_editor() {
-                        self.external_editor = Some(session.composer_text());
-                    }
-                }
-            }
+            Event::Tick => self.tick_sessions(),
         }
     }
 
     fn handle_workspace_keys(&mut self, key: KeyEvent) -> bool {
         let ctrl = key.modifiers.contains(KeyModifiers::CONTROL);
         let alt = key.modifiers.contains(KeyModifiers::ALT);
+        let shift = key.modifiers.contains(KeyModifiers::SHIFT);
+
+        if ctrl && matches!(key.code, KeyCode::Tab | KeyCode::BackTab) {
+            if self.tabs.is_empty() {
+                return true;
+            }
+            let next = if key.code == KeyCode::BackTab || shift {
+                if self.tab_idx == 0 {
+                    self.tabs.len() - 1
+                } else {
+                    self.tab_idx - 1
+                }
+            } else {
+                (self.tab_idx + 1) % self.tabs.len()
+            };
+            self.activate_tab(next);
+            return true;
+        }
+
+        if ctrl && key.code == KeyCode::Char('t') {
+            self.open_new_session_tab();
+            return true;
+        }
+
         if (ctrl && key.code == KeyCode::PageUp) || (alt && key.code == KeyCode::Char(',')) {
             if self.tab_idx > 0 {
-                self.tab_idx -= 1;
-                if let Some(t) = self.tabs.get(self.tab_idx) {
-                    self.set_project(t.path.clone());
-                }
+                self.activate_tab(self.tab_idx - 1);
             }
             return true;
         }
         if (ctrl && key.code == KeyCode::PageDown) || (alt && key.code == KeyCode::Char('.')) {
             if self.tab_idx + 1 < self.tabs.len() {
-                self.tab_idx += 1;
-                if let Some(t) = self.tabs.get(self.tab_idx) {
-                    self.set_project(t.path.clone());
-                }
+                self.activate_tab(self.tab_idx + 1);
             }
             return true;
         }
         if alt && key.code == KeyCode::Insert {
+            self.park_active_session();
             self.screen = Screen::Picker(PickerScreen::new(self.project.clone()));
             return true;
         }
         if alt && key.code == KeyCode::Delete {
             if !self.tabs.is_empty() {
+                if let Screen::Session(session) = &mut self.screen {
+                    session.cancel_job();
+                }
                 self.tabs.remove(self.tab_idx);
+                if self.tab_idx < self.parked.len() {
+                    self.parked.remove(self.tab_idx);
+                }
                 if self.tabs.is_empty() {
                     self.project = None;
                     self.screen = Screen::Picker(PickerScreen::new(None));
+                    self.tab_idx = 0;
                 } else {
                     self.tab_idx = self.tab_idx.min(self.tabs.len() - 1);
-                    let path = self.tabs[self.tab_idx].path.clone();
-                    self.set_project(path);
+                    let idx = self.tab_idx;
+                    self.tab_idx = usize::MAX;
+                    self.activate_tab(idx);
                 }
             }
             return true;
@@ -246,6 +389,7 @@ impl App {
                         self.should_quit = true;
                     }
                     SessionAction::OpenPicker => {
+                        self.park_active_session();
                         self.screen = Screen::Picker(PickerScreen::new(self.project.clone()));
                     }
                     SessionAction::None => {}
@@ -253,6 +397,7 @@ impl App {
                         self.external_editor = Some(session.composer_text());
                     }
                     SessionAction::OpenPath(p) => self.set_project(p),
+                    SessionAction::NewSessionTab => self.open_new_session_tab(),
                 }
             } else {
                 self.should_quit = true;
@@ -272,8 +417,10 @@ impl App {
                 match picker.handle_key(key) {
                     PickerAction::None => {}
                     PickerAction::Cancel => {
-                        if let Some(path) = self.project.clone() {
-                            self.set_project(path);
+                        if !self.tabs.is_empty() {
+                            let idx = self.tab_idx.min(self.tabs.len() - 1);
+                            self.tab_idx = usize::MAX;
+                            self.activate_tab(idx);
                         } else if matches!(key.code, KeyCode::Char('q')) {
                             self.should_quit = true;
                         }
@@ -291,12 +438,14 @@ impl App {
                         self.should_quit = true;
                     }
                     SessionAction::OpenPicker => {
+                        self.park_active_session();
                         self.screen = Screen::Picker(PickerScreen::new(self.project.clone()));
                     }
                     SessionAction::ExternalEditor => {
                         self.external_editor = Some(session.composer_text());
                     }
                     SessionAction::OpenPath(p) => self.set_project(p),
+                    SessionAction::NewSessionTab => self.open_new_session_tab(),
                 }
             }
         }

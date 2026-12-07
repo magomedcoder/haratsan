@@ -18,14 +18,14 @@ haratsan /путь-проекту --model <ID>
 `<PATH>` - корень проекта или любой файл внутри (discover по манифесту).  
 Без subcommand открывается TUI. Slash и клавиши: [ui.md](ui.md).
 
-| В TUI                    | Вместо CLI-пайплайнов             |
-| ------------------------ | --------------------------------- |
-| `/tests`                 | test scan / plan / generate / run |
-| `/security`              | security scan / explain / patch   |
-| `/wiki`                  | wiki sync / analyze / plan / run  |
-| промпт / `/run`          | agent / chat one-shot             |
-| `/session`               | sessions list / switch            |
-| `/show_file`, `/convert` | документы                         |
+| В TUI                    | Вместо CLI-пайплайнов                  |
+| ------------------------ | -------------------------------------- |
+| `/tests`                 | test scan / plan / generate / run      |
+| `/security`              | security scan / explain / patch        |
+| `/wiki`                  | wiki sync / analyze / plan / run       |
+| промпт / `/run`          | agent / chat one-shot                  |
+| `/session`, `/tab`       | sessions list / switch / новая вкладка |
+| `/show_file`, `/convert` | документы                              |
 
 ## Глобальные опции
 

@@ -172,7 +172,6 @@ pub fn save(id: &str, session: &AgentSession) -> Result<()> {
     }
     write_meta(&meta)?;
     save_body(id, session)?;
-    set_active(&meta.workspace, id)?;
     Ok(())
 }
 

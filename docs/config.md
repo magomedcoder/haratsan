@@ -123,10 +123,11 @@ Unknown keys in these sections fail loading (`deny_unknown_fields`).
 
 ## Section notes
 
-| Section                 | Notes                                                                               |
-| ----------------------- | ----------------------------------------------------------------------------------- |
-| `[[providers]]`         | OpenAI-compat only today. Switch with `haratsan providers` / `~/.haratsan/provider` |
-| `[run]`                 | Agent limits + `agent_auto_approve` (Write/Shell without confirm)                   |
+| Section         | Notes                                                                                                                           |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `[[providers]]` | OpenAI-compat only today. Switch with `haratsan providers` / `~/.haratsan/provider`                                             |
+| `[run]`         | Agent limits + `agent_auto_approve` (Write/Shell without confirm). `max_context_chars` also drives TUI context gauge (~chars/4) |
+
 | `[agent].mode`          | See [modes.md](modes.md)                                                            |
 | `[analysis].embeddings` | Opt-in `/search` semantic (needs embeddings API)                                    |
 | `[mcp]`                 | Enable + `servers` map; slash `/mcp`                                                |

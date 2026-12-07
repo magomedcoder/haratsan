@@ -2,14 +2,13 @@
 
 ## Exit codes
 
-| Code | Meaning                                             |
-| ---- | --------------------------------------------------- |
-| `0`  | Success                                             |
-| `1`  | Generic error                                       |
+| Code | Meaning                                                                                                                   |
+| ---- | ------------------------------------------------------------------------------------------------------------------------- |
+| `0`  | Success                                                                                                                   |
+| `1`  | Generic error                                                                                                             |
 | `2`  | No goals in plan (`NO_GOALS`); security fail-on is a CI-gate helper / TUI display, not a typical `/security` process exit |
-| `3`  | Model / LLM unavailable                             |
-| `4`  | Test not fixed within repair budget                 |
-| `5`  | Path / write policy / update confirmation required  |
+| `3`  | Model / LLM unavailable                                                                                                   |
+| `5`  | Path / write policy / update confirmation required                                                                        |
 
 ## Threats and mitigations
 
@@ -40,14 +39,15 @@ Order: `--locale` -> `HARATSAN_LOCALE` -> `LC_*`/`LANG` -> default `en` -> else 
 
 ### Workspace (`.haratsan/`)
 
-| Path                  | Role                      |
-| --------------------- | ------------------------- |
-| `session_id`          | Pointer to active session |
-| `plan.json`           | Test plan                 |
-| `audit.jsonl`         | Tool / security audit     |
-| `checkpoints/`        | Rewind                    |
-| `wiki/`, `docs/`      | Wiki / document caches    |
-| `traces/`, `*repair*` | Pipeline artifacts        |
+| Path                  | Role                                                                   |
+| --------------------- | ---------------------------------------------------------------------- |
+| `session_id`          | Pointer to active session (UI focus; parallel tabs keep their own ids) |
+| `plan.json`           | Test plan                                                              |
+| `audit.jsonl`         | Tool / security audit                                                  |
+| `checkpoints/`        | Rewind                                                                 |
+| `wiki/`, `docs/`      | Wiki / document caches                                                 |
+| `traces/`, `*repair*` | Pipeline artifacts                                                     |
+| `workspace/<hash>/`   | Analysis caches (graph / embeddings), not a legacy `graph.json`        |
 
 ## Local CI checks
 

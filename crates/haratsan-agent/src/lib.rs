@@ -45,8 +45,9 @@ use haratsan_core::config::Config;
 use haratsan_core::i18n::{self, Msg};
 use haratsan_core::model::{AgentMode, ProjectProfile};
 use haratsan_providers::Llm;
-use std::sync::Arc;
+use std::collections::VecDeque;
 use std::sync::atomic::AtomicBool;
+use std::sync::{Arc, Mutex};
 
 pub struct AgentContext {
     pub profile: ProjectProfile,
@@ -57,6 +58,7 @@ pub struct AgentContext {
     pub yes: bool,
     pub stream: bool,
     pub cancel: Arc<AtomicBool>,
+    pub steer: Arc<Mutex<VecDeque<String>>>,
     pub audit: AuditLog,
     pub permissions: PermissionPolicy,
     pub checkpoints: Checkpoints,
@@ -137,6 +139,7 @@ pub fn open_context(
         yes,
         stream,
         cancel: Arc::new(AtomicBool::new(false)),
+        steer: Arc::new(Mutex::new(VecDeque::new())),
         audit: AuditLog::new(),
         permissions,
         checkpoints,
@@ -148,6 +151,7 @@ pub fn open_context(
 pub struct RunOneShotOpts {
     pub resume: bool,
     pub on_delta: Option<OnDelta>,
+    pub session_id: Option<String>,
 }
 
 impl RunOneShotOpts {
@@ -155,6 +159,7 @@ impl RunOneShotOpts {
         Self {
             resume,
             on_delta: None,
+            session_id: None,
         }
     }
 }
@@ -165,7 +170,13 @@ pub fn run_one_shot(
     run_opts: RunOneShotOpts,
 ) -> Result<AgentOutcome> {
     let mut session = if run_opts.resume {
-        load_session(&ctx.profile.root).unwrap_or_else(|_| AgentSession::new())
+        if let Some(id) = run_opts.session_id.as_deref() {
+            session_store::load(id)
+                .map(|(_, s)| s)
+                .unwrap_or_else(|_| AgentSession::new())
+        } else {
+            load_session(&ctx.profile.root).unwrap_or_else(|_| AgentSession::new())
+        }
     } else {
         AgentSession::new()
     };
@@ -191,6 +202,10 @@ pub fn run_one_shot(
     let outcome = engine.run(&mut session);
     ctx.checkpoints.finish_turn();
     let outcome = outcome?;
-    save_session(&ctx.profile.root, &session)?;
+    if let Some(id) = run_opts.session_id.as_deref() {
+        session_store::save(id, &session)?;
+    } else {
+        save_session(&ctx.profile.root, &session)?;
+    }
     Ok(outcome)
 }

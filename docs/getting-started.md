@@ -69,6 +69,7 @@ haratsan doctor /path/to/project
 ```
 
 In the TUI: type a prompt, or `/tests`, `/security`, `/wiki`, `/model`, `/help`.  
+Tabs: `Ctrl+T` new session, `Ctrl+Tab` switch; while busy `Enter` steers, `Alt+Enter` queues.  
 Slash commands and keys: [ui.md](ui.md).
 
 UI language: `haratsan --locale ru ...` or `locale = "ru"` in toml / `HARATSAN_LOCALE`.

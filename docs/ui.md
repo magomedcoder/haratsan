@@ -24,27 +24,49 @@ Guides: [coding](coding.md) [testing](testing.md) [modes](modes.md).
 
 ## Session keys
 
-| Key                                     | Action                                   |
-| --------------------------------------- | ---------------------------------------- |
-| `Enter`                                 | Send                                     |
-| `Shift+Enter` / `Ctrl+Enter` / `Ctrl+J` | Newline                                  |
-| `Esc` `Esc`                             | Cancel job / close overlay               |
-| `Ctrl+C` `Ctrl+C`                       | Quit                                     |
-| `Ctrl+O`                                | Project picker                           |
-| `Ctrl+R`                                | Search input history                     |
-| `Ctrl+X` `Ctrl+E`                       | External editor                          |
-| Mouse                                   | Select / copy / paste as in the terminal |
-| `Up` / `Down` / `PgUp` / `PgDn`         | Scroll chat messages                     |
-| `y` / `Enter`                           | Allow tool (confirm)                     |
-| `n` / `Esc`                             | Deny tool                                |
-| `Ctrl+A` / `Ctrl+E`                     | Line start / end                         |
-| `Ctrl+W` / `Ctrl+U` / `Ctrl+K`          | Delete word / to start / to end          |
-| `Ctrl+Y`                                | Yank                                     |
-| `Ctrl+P` / `Ctrl+N`                     | History                                  |
-| `Ctrl+←` / `Ctrl+→`                     | Word move                                |
-| `Ctrl+V` / `Shift+Insert`               | Paste                                    |
+| Key                                     | Action                                                        |
+| --------------------------------------- | ------------------------------------------------------------- |
+| `Enter`                                 | Send; while busy - **steer** current agent turn               |
+| `Alt+Enter`                             | While busy - queue prompt as **pending** (runs after the job) |
+| `Shift+Enter` / `Ctrl+Enter` / `Ctrl+J` | Newline                                                       |
+| `Esc` `Esc`                             | Cancel job / close overlay                                    |
+| `Ctrl+C` `Ctrl+C`                       | Quit                                                          |
+| `Ctrl+O`                                | Project picker                                                |
+| `Ctrl+T` / `/tab`                       | New chat session **tab** on the current project               |
+| `Ctrl+Tab` / `Ctrl+Shift+Tab`           | Next / previous tab                                           |
+| `Ctrl+PgDown` / `Ctrl+PgUp`             | Next / previous tab (also `Alt+.` / `Alt+,`)                  |
+| `Alt+Insert`                            | Open project picker (keep tabs)                               |
+| `Alt+Delete`                            | Close current tab                                             |
+| `Ctrl+R`                                | Search input history                                          |
+| `Ctrl+X` `Ctrl+E`                       | External editor                                               |
+| Mouse                                   | Select / copy / paste as in the terminal                      |
+| `Up` / `Down` / `PgUp` / `PgDn`         | Scroll chat messages                                          |
+| `y` / `Enter`                           | Allow tool (confirm)                                          |
+| `n` / `Esc`                             | Deny tool                                                     |
+| `Ctrl+A` / `Ctrl+E`                     | Line start / end                                              |
+| `Ctrl+W` / `Ctrl+U` / `Ctrl+K`          | Delete word / to start / to end                               |
+| `Ctrl+Y`                                | Yank                                                          |
+| `Ctrl+P` / `Ctrl+N`                     | History                                                       |
+| `Ctrl+←` / `Ctrl+→`                     | Word move                                                     |
+| `Ctrl+V` / `Shift+Insert`               | Paste                                                         |
 
-Picker: `Up`/`Down`, `Enter` folder, `Right` worktrees, `Ctrl+Enter`/`Ctrl+S` open.
+Composer stays usable while an agent job runs. Pending queue: `/pending list|delete N|clear`.
+
+## Tabs and parallel agents
+
+Each tab is an isolated chat (`session_id`) with its own agent job. Switching tabs parks the screen - background jobs keep running. Same project can have several tabs (`Ctrl+T`).
+
+## Project picker
+
+| Key                                     | Action                                      |
+| --------------------------------------- | ------------------------------------------- |
+| `Up` / `Down`                           | Navigate                                    |
+| `Enter`                                 | Open folder / selected path                 |
+| `Right`                                 | Git **worktrees** mode                      |
+| `Left` / `Esc`                          | Leave worktrees / cancel                    |
+| `Ctrl+Enter` / `Ctrl+S`                 | Open project root                           |
+| In worktrees: type name, `+` / `Ctrl+N` | Create worktree (`git worktree add -b ...`) |
+| In worktrees: `Del`                     | Remove selected worktree (not the main one) |
 
 ## Attachments
 
@@ -73,6 +95,7 @@ There is **no** `/theme` - one fixed palette.
 | `/plan_mode`               | Plan mode (`on` \| `off` \| `toggle` \| `approve` \| `reject`)            |
 | `/permissions`             | Write approvals (`auto` \| `prompt` \| `readonly` \| `dry-run` \| `show`) |
 | `/pending`                 | Queued prompts while busy (`list` \| `clear` \| `delete`)                 |
+| `/tab`                     | Open a new session tab on the current project                             |
 | `/run <prompt>`            | Run agent with prompt                                                     |
 | `/clear`                   | Clear current chat messages                                               |
 | `/compact`                 | Compress chat history                                                     |
@@ -181,6 +204,6 @@ Bins on `PATH` or `[documents]` in [config.md](config.md). Converted output unde
 | `/schedule`                | Schedule help / list                                                                              |
 | `/manual`                  | Built-in manual overlay                                                                           |
 | `/recent`                  | Recent **projects**                                                                               |
-| `/session` [`new`\|`<id>`] | Chat sessions                                                                                     |
+| `/session` [`new`\|`<id>`] | Switch chat in the **current** tab (blocked while a job runs - use `/tab`)                        |
 | `/prune`                   | Delete stored sessions                                                                            |
 | `/model`                   | Select LLM model                                                                                  |

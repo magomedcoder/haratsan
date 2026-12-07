@@ -61,6 +61,7 @@ haratsan doctor /путь/к/проекту
 ```
 
 В TUI: промпт или `/tests`, `/security`, `/wiki`, `/model`, `/help`.  
+Вкладки: `Ctrl+T` - новая сессия, `Ctrl+Tab` - переключение; во время работы `Enter` - steer, `Alt+Enter` - очередь.  
 Slash и клавиши: [ui.md](ui.md).
 
 Язык UI: `--locale ru` / `locale = "ru"` / `HARATSAN_LOCALE`.

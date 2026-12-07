@@ -64,8 +64,13 @@ pub(crate) fn t(msg: Msg) -> &'static str {
             "↑↓ навигация  Enter папка  -> worktrees  Ctrl+Enter выбрать  Esc отмена"
         }
         Msg::PickerStatusWorktrees => {
-            "worktrees - Enter/Ctrl+Enter открыть  <- к папкам  Esc отмена"
+            "worktrees - Enter открыть  имя в filter затем +/Ctrl+N  Del удалить  <- назад  Esc"
         }
+        Msg::PickerWorktreeCreated => "worktree создан: {path}",
+        Msg::PickerWorktreeCreateFailed => "не удалось создать worktree: {err}",
+        Msg::PickerWorktreeRemoved => "worktree удалён: {path}",
+        Msg::PickerWorktreeRemoveFailed => "не удалось удалить worktree: {err}",
+        Msg::PickerWorktreeNeedName => "введите имя ветки в filter, затем + или Ctrl+N",
         Msg::PickerFilter => "фильтр",
         Msg::PickerProjectTag => "[проект]",
         Msg::PickerWorktreeTag => "[worktree]",
@@ -83,11 +88,15 @@ pub(crate) fn t(msg: Msg) -> &'static str {
 Haratsan - справка
 
 Клавиши
-  Enter            отправить сообщение
+  Enter            отправить (во время работы: steer текущего хода)
+  Alt+Enter        поставить prompt в очередь после run
   Shift+Enter / Ctrl+Enter / Ctrl+J   новая строка в вводе
   Esc Esc          отмена / закрыть overlay
   Ctrl+C Ctrl+C    выход
   Ctrl+O           открыть проект
+  Ctrl+T           новая вкладка сессии
+  Ctrl+Tab         следующая вкладка
+  Ctrl+Shift+Tab   предыдущая вкладка
   Ctrl+R           поиск по истории ввода
   Ctrl+X Ctrl+E    внешний редактор
   ↑↓ / PgUp PgDn   прокрутка диалога
@@ -124,7 +133,7 @@ Haratsan - справка
         Msg::UnsupportedWord => "не поддерживается",
         Msg::PermTitle => " разрешить tool? ",
         Msg::PermPrompt => "нужно разрешение - y/n",
-        Msg::ComposerPlaceholder => "Спросите haratsan...  (@файл  /команды)",
+        Msg::ComposerPlaceholder => "Спросите Haratsan...  (@файл  /команды)",
         Msg::EmptyTranscript => "Напишите промпт или /help",
         Msg::EmptyWorktrees => "нет git worktrees",
         Msg::DoctorTitle => "# haratsan doctor\n\n",
@@ -509,6 +518,10 @@ y/N для write/shell; approve/reject плана через /propose_plan
         Msg::PendingNotFound => "нет pending #{n}",
         Msg::PendingCleared => "очередь pending очищена",
         Msg::PendingQueued => "в очередь pending #{n}",
+        Msg::PendingSteered => "добавлено в текущий ход агента (steer)",
+        Msg::SessionBusyNoSwitch => {
+            "агент занят - откройте новую вкладку (Ctrl+T), не переключайте сессию"
+        }
         Msg::PendingRunningNext => "pending: следующий ({n} осталось)",
         Msg::UsagePending => "usage: /pending [list|delete N|clear] (получено {sub})",
         Msg::UsagePendingDelete => "usage: /pending delete <n>",
@@ -751,7 +764,7 @@ y/N для write/shell; approve/reject плана через /propose_plan
         Msg::BadgeTests => "ТЕСТЫ",
         Msg::BadgeModeCoding => "coding",
         Msg::SessionWelcome => {
-            "Добро пожаловать. Конвейеры: /tests  /security  /wiki\nДокументы: /show_file report.pdf · /convert notes.docx · tools show_file / convert_document\nКонтекст анализа (карта + символы) подмешивается автоматически. /init - файлы проекта. /manual - справка."
+            "Добро пожаловать.\nКонвейеры: /tests  /security  /wiki\nДокументы: /show_file report.pdf · /convert notes.docx\nАнализ (карта + символы) подмешивается сам. /init - проект · /manual - справка"
         }
         Msg::TestsOverlayTitle => " конвейер тестов ",
         Msg::TestsOverlayFooter => {

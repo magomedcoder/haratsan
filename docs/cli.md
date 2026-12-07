@@ -24,7 +24,7 @@ Without a subcommand, Haratsan opens the TUI. Slash commands and keybinds: [ui.m
 | `/security`              | security scan / explain / patch   |
 | `/wiki`                  | wiki sync / analyze / plan / run  |
 | prompt / `/run`          | agent / chat one-shots            |
-| `/session`               | sessions list / switch            |
+| `/session`, `/tab`       | sessions list / switch / new tab  |
 | `/show_file`, `/convert` | documents                         |
 
 ## Global options

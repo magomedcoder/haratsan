@@ -22,13 +22,14 @@ See [modes](modes.md) for `coding` vs `tests` and plan mode.
 2. Attach context: `@src/foo.rs` or `@SymbolName`.
 3. Ask in natural language, or `/run <prompt>`.
 4. If the agent asks clarifying questions, answer in the next message (no special command).
-5. Approve Write/Shell if permissions require it (`y` / `n`).
-6. Agent writes to disk via tools, runs checks, then gives a short summary (not a code dump).
-7. Inspect `/diff`, `/branch`, commit via agent or git slash.
+5. While a job is running you can still type: `Enter` steers the current turn; `Alt+Enter` queues a **pending** prompt for after the run (`/pending list|delete N|clear`).
+6. Approve Write/Shell if permissions require it (`y` / `n`).
+7. Agent writes to disk via tools, runs checks, then gives a short summary (not a code dump).
+8. Inspect `/diff`, `/branch`, commit via agent or git slash.
 
-Pending prompts while a job runs: queued as pending; `/pending list|delete N|clear`.
+Parallel work: `Ctrl+T` / `/tab` opens another session tab on the same project; `Ctrl+Tab` switches. Each tab has its own agent job.
 
-See [modes.md](modes.md) § Agent loop (write-first).
+See [modes.md](modes.md) § Agent loop (write-first). Full keys: [ui.md](ui.md).
 
 ## What the agent can do
 
@@ -55,7 +56,8 @@ Full slash list: [ui.md](ui.md).
 
 ## Sessions
 
-Open with `--session <id>`, or in TUI: `/session`, `/session new`, `/prune ...`.  
+Open with `--session <id>`, or in TUI: `/session`, `/session new`, `/tab`, `/prune ...`.  
+`/session` switches chat inside the current tab (blocked while a job runs - open `/tab` instead).  
 `/recent` lists **projects**, not chats.
 
 ## Next

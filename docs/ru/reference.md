@@ -8,7 +8,6 @@
 | `1` | Общая ошибка                                                                                                     |
 | `2` | Нет целей в плане (`NO_GOALS`); security fail-on - CI-gate helper / текст в TUI, не типичный exit из `/security` |
 | `3` | Модель / LLM недоступна                                                                                          |
-| `4` | Тест не починен за budget repair                                                                                 |
 | `5` | Path / write policy / нужно подтверждение update                                                                 |
 
 ## Угрозы и защиты
@@ -30,7 +29,7 @@
 
 **Home** (`~/.haratsan/`): `haratsan.toml`, `model`, `provider`, `sessions/`, `workflows/`, `logs/tui.log`.
 
-**Workspace** (`.haratsan/`): `session_id`, `plan.json`, `audit.jsonl`, `checkpoints/`, `wiki/`, `docs/`, `traces/`, repair-файлы.
+**Workspace** (`.haratsan/`): `session_id` (фокус UI; у параллельных вкладок свои id), `plan.json`, `audit.jsonl`, `checkpoints/`, `wiki/`, `docs/`, `traces/`, repair-файлы, `workspace/<hash>/` (кэши analysis/graph, без legacy `graph.json`).
 
 ## Локальные проверки CI
 
