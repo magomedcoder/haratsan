@@ -2,6 +2,7 @@ use crate::AgentContext;
 use crate::tools::{Tool, ToolKind, arg_str, arg_str_opt, truncate};
 use anyhow::{Result, bail};
 use haratsan_agents::{continue_agent_llm, list_agents_report, list_custom_agents, run_agent_llm};
+use haratsan_core::i18n::{self, Msg};
 use haratsan_knowledge::{execute_knowledge_action, write_memory};
 use haratsan_skills::{list_skills, list_skills_meta, load_skill_with_arguments};
 use serde_json::{Value, json};
@@ -22,7 +23,7 @@ impl Tool for UseSkill {
         "use_skill"
     }
     fn description(&self) -> &str {
-        "Load a skill's SKILL.md instructions by name"
+        i18n::t(Msg::ToolLoadSkill)
     }
     fn parameters(&self) -> Value {
         json!({
@@ -52,7 +53,7 @@ impl Tool for Knowledge {
         "knowledge"
     }
     fn description(&self) -> &str {
-        "List/search/read knowledge bundles under .haratsan/knowledge"
+        i18n::t(Msg::ToolKnowledge)
     }
     fn parameters(&self) -> Value {
         json!({
@@ -88,7 +89,7 @@ impl Tool for SaveMemory {
         "save_memory"
     }
     fn description(&self) -> &str {
-        "Replace persistent MEMORY.md under .haratsan/"
+        i18n::t(Msg::ToolUpdateMemory)
     }
     fn parameters(&self) -> Value {
         json!({
@@ -116,7 +117,7 @@ impl Tool for RunAgent {
         "run_agent"
     }
     fn description(&self) -> &str {
-        "Run a named custom/builtin subagent task (explore|tests|docs|list)"
+        i18n::t(Msg::ToolSubagent)
     }
     fn parameters(&self) -> Value {
         json!({
@@ -153,7 +154,7 @@ impl Tool for ContinueAgent {
         "continue_agent"
     }
     fn description(&self) -> &str {
-        "Continue a finished subagent task by id with a follow-up message"
+        i18n::t(Msg::ToolContinueSubagent)
     }
     fn parameters(&self) -> Value {
         json!({
@@ -183,7 +184,7 @@ impl Tool for WriteDocument {
         "write_document"
     }
     fn description(&self) -> &str {
-        "Write a markdown/text document under the project (docs helper)"
+        i18n::t(Msg::ToolWriteDocument)
     }
     fn parameters(&self) -> Value {
         json!({
@@ -223,7 +224,7 @@ impl Tool for ListSkills {
         "list_skills"
     }
     fn description(&self) -> &str {
-        "List discovered skills from project and global skill directories"
+        i18n::t(Msg::ToolListSkills)
     }
     fn parameters(&self) -> Value {
         json!({"type": "object", "properties": {}})

@@ -1,6 +1,7 @@
 use crate::AgentContext;
 use crate::tools::{Tool, ToolKind, arg_str, arg_str_opt};
 use anyhow::Result;
+use haratsan_core::i18n::{self, Msg};
 use serde_json::{Value, json};
 
 fn ssh_permit(ctx: &AgentContext) -> impl Fn(&str, &str) -> bool + '_ {
@@ -13,7 +14,7 @@ impl Tool for UseSsh {
         "use_ssh"
     }
     fn description(&self) -> &str {
-        "Run a remote command via ssh (host from config or args); uses SSH_ASKPASS if set"
+        i18n::t(Msg::ToolSshExec)
     }
     fn parameters(&self) -> Value {
         json!({
@@ -54,7 +55,7 @@ impl Tool for SshLogin {
         "ssh_login"
     }
     fn description(&self) -> &str {
-        "Verify SSH connectivity and record host in .haratsan/ssh/sessions.json"
+        i18n::t(Msg::ToolSshConnect)
     }
     fn parameters(&self) -> Value {
         json!({
@@ -92,7 +93,7 @@ impl Tool for SshLogout {
         "ssh_logout"
     }
     fn description(&self) -> &str {
-        "Remove a host from .haratsan/ssh/sessions.json"
+        i18n::t(Msg::ToolSshDisconnect)
     }
     fn parameters(&self) -> Value {
         json!({
@@ -123,7 +124,7 @@ impl Tool for SshCopy {
         "ssh_copy"
     }
     fn description(&self) -> &str {
-        "Copy files via scp (direction: upload=local->remote or download=remote->local)"
+        i18n::t(Msg::ToolScp)
     }
     fn parameters(&self) -> Value {
         json!({
@@ -170,7 +171,7 @@ impl Tool for SftpUpload {
         "sftp_upload"
     }
     fn description(&self) -> &str {
-        "Upload a local file via sftp batch put"
+        i18n::t(Msg::ToolSftpPut)
     }
     fn parameters(&self) -> Value {
         json!({
@@ -198,7 +199,7 @@ impl Tool for SftpDownload {
         "sftp_download"
     }
     fn description(&self) -> &str {
-        "Download a remote file via sftp batch get"
+        i18n::t(Msg::ToolSftpGet)
     }
     fn parameters(&self) -> Value {
         json!({

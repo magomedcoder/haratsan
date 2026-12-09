@@ -56,7 +56,7 @@ Unknown keys fail loading (`deny_unknown_fields`).
 
 - LLM: `max_tokens`, connect/idle/request timeouts, stream reconnect + provider failover
 - Run limits: repair attempts, command timeout, context size, agent deadline, plan `max_items`
-- Analysis: index + graph on; AST chunking (tree-sitter + fallback windows) as shared index input; embeddings off until you enable via UI/tools
+- Analysis: index + graph on; IndexService (Merkle + AST chunks + sparse lexical + opt-in embeddings); embeddings off until enabled
 - Security scan defaults; deep/advisories via `/security` tools
 - Documents: PATH binaries, `eng+rus` OCR, cache on
 - Git: no auto-stage / auto-rebase

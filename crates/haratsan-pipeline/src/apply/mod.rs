@@ -58,6 +58,12 @@ pub fn apply_draft_mode(
     }
     std::fs::write(&abs, &final_content).with_context(|| i18n::io_ctx(Msg::IoWrite, &abs))?;
     let _ = cache::invalidate(&profile.root);
+    let rel = draft.path.to_string_lossy().replace('\\', "/");
+    let _ = haratsan_analysis::index_service::IndexService::touch(
+        &profile.root,
+        &[rel],
+        &haratsan_core::config::AnalysisConfig::default(),
+    );
     Ok(ApplyOutcome::Written(draft.path.clone()))
 }
 

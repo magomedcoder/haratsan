@@ -1,3 +1,4 @@
+use haratsan_core::i18n::{self, Msg};
 pub(crate) mod build;
 mod forge;
 mod git_extra;
@@ -105,7 +106,7 @@ mod shell_stream {
             "run_shell_command"
         }
         fn description(&self) -> &str {
-            "Run a shell command in the workspace (streamed to audit; capped output)"
+            i18n::t(Msg::ToolShell)
         }
         fn parameters(&self) -> Value {
             json!({
@@ -161,7 +162,7 @@ mod analysis_extra {
             "find_duplicates"
         }
         fn description(&self) -> &str {
-            "Find duplicate file contents (by hash) under the project"
+            i18n::t(Msg::ToolFindDupes)
         }
         fn parameters(&self) -> Value {
             json!({
@@ -193,7 +194,7 @@ mod analysis_extra {
             "infill"
         }
         fn description(&self) -> &str {
-            "Fill-in-the-middle: complete between prefix and suffix using the LLM"
+            i18n::t(Msg::ToolFillInMiddle)
         }
         fn parameters(&self) -> Value {
             json!({

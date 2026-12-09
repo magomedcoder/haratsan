@@ -11,7 +11,7 @@ impl Tool for SecurityScan {
         "security_scan"
     }
     fn description(&self) -> &str {
-        "Defensive security scan: secrets, RCE sinks, config risks (read-only)"
+        i18n::t(Msg::ToolSecurityScan)
     }
     fn parameters(&self) -> Value {
         json!({
@@ -45,7 +45,7 @@ impl Tool for SecurityExplain {
         "security_explain"
     }
     fn description(&self) -> &str {
-        "Explain a security finding by id (defensive remediation advice only)"
+        i18n::t(Msg::ToolSecurityExplain)
     }
     fn parameters(&self) -> Value {
         json!({
@@ -77,7 +77,7 @@ impl Tool for SecurityPatch {
         "security_patch"
     }
     fn description(&self) -> &str {
-        "Draft or apply a defensive harden patch for a finding (write; confirm required)"
+        i18n::t(Msg::ToolSecurityPatch)
     }
     fn parameters(&self) -> Value {
         json!({

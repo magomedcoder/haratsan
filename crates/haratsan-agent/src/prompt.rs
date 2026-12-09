@@ -43,7 +43,8 @@ fn format_tools_section(tool_names: &[String]) -> String {
     }
     let mut names = tool_names.to_vec();
     names.sort();
-    let mut lines = String::from("# Tools\n");
+    let mut lines = String::from(i18n::t(Msg::PromptToolsHeader));
+    lines.push('\n');
     for chunk in names.chunks(8) {
         lines.push_str(&chunk.join(", "));
         lines.push('\n');
@@ -51,8 +52,46 @@ fn format_tools_section(tool_names: &[String]) -> String {
     lines
 }
 
+fn freshness_label(raw: &str) -> String {
+    match raw {
+        "fresh" => i18n::t(Msg::IndexFresh).to_string(),
+        "stale" => i18n::t(Msg::IndexStale).to_string(),
+        "building" => i18n::t(Msg::IndexBuilding).to_string(),
+        "empty" => i18n::t(Msg::IndexEmpty).to_string(),
+        other => other.to_string(),
+    }
+}
+
 fn analysis_context(profile: &ProjectProfile, config: &Config) -> String {
     let mut out = String::new();
+
+    let _ = haratsan_analysis::index_service::IndexService::ensure(
+        &profile.root,
+        &config.analysis,
+        None,
+        None,
+    );
+    let status =
+        haratsan_analysis::index_service::IndexService::status(&profile.root, &config.analysis);
+    let merkle = if status.merkle_root.is_empty() {
+        "-"
+    } else {
+        &status.merkle_root[..status.merkle_root.len().min(12)]
+    };
+    out.push_str(i18n::t(Msg::PromptIndexHeader));
+    out.push('\n');
+    out.push_str(&i18n::tr(
+        Msg::PromptIndexBody,
+        &[
+            ("freshness", &freshness_label(&status.freshness)),
+            ("merkle", merkle),
+            ("chunks", &status.chunk_count.to_string()),
+            ("postings", &status.posting_count.to_string()),
+            ("vectors", &status.vector_count.to_string()),
+            ("summaries", &status.summary_count.to_string()),
+        ],
+    ));
+    out.push('\n');
 
     if config.analysis.index {
         if let Ok(m) = haratsan_analysis::map::build_project_map(&profile.root, 3) {
@@ -64,6 +103,26 @@ fn analysis_context(profile: &ProjectProfile, config: &Config) -> String {
             out.push('\n');
             out.push_str(&compact);
             out.push('\n');
+
+            let summaries = haratsan_analysis::summaries::SummaryStore::load(&profile.root);
+            let want: Vec<String> = m
+                .packages
+                .iter()
+                .map(|p| p.path.clone())
+                .chain(m.entrypoints.iter().filter_map(|e| {
+                    std::path::Path::new(e)
+                        .parent()
+                        .map(|p| p.to_string_lossy().replace('\\', "/"))
+                }))
+                .take(8)
+                .collect();
+            let sum = haratsan_analysis::summaries::render_compact(&summaries, &want, 6);
+            if !sum.is_empty() {
+                out.push_str(i18n::t(Msg::PromptModuleSummariesHeader));
+                out.push('\n');
+                out.push_str(&sum);
+                out.push('\n');
+            }
         }
 
         if let Ok(symbols) = haratsan_lang::index::index_symbols(profile) {
@@ -153,7 +212,7 @@ fn system_prompt_ru(
         AgentMode::Coding => {
             r#"# Рабочий цикл (mode=coding)
 1. Уточнение: если цель, пути, ограничения или ожидаемое поведение неясны - напиши в чат конкретные вопросы (не пустую строку!) и заверши ход БЕЗ tool calls. Жди ответ пользователя.
-2. Explore: find_symbol / grep / project_map / outline_file / read_file (точечно). Используй карту и выборку символов ниже.
+2. Explore: project_map / explore_project / find_symbol / lexical_search / outline_file; перед правкой prepare_edit_context; read_file только точечно.
 3. Пиши сразу в файлы через write_file / apply_patch. Не выводи полные исходники, большие diff или «примените этот код» в чат.
 4. Проверка: run_argv / run_tests по необходимости. При ошибке - разбери вывод, почини tools’ами, повтори до успеха.
 5. Итог: краткий список изменённых путей и статус проверок, без tool calls и без простыни кода."#
@@ -246,7 +305,7 @@ fn system_prompt_en(
         AgentMode::Coding => {
             r#"# Workflow (mode=coding)
 1. Clarify: if goal, paths, constraints, or expected behavior are unclear - ask concrete questions (never empty) and finish the turn with NO tool calls.
-2. Explore: find_symbol / grep / project_map / outline_file / read_file (targeted). Use the map and symbol sample below.
+2. Explore: project_map / explore_project / find_symbol / lexical_search / outline_file; call prepare_edit_context before edits; read_file only when needed.
 3. Write immediately via write_file / apply_patch. Do not dump full sources or large diffs in chat.
 4. Verify with run_argv / run_tests as needed; fix with tools until green.
 5. Finish with a short list of changed paths and check status - no tool calls, no code walls."#

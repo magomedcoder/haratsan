@@ -6,6 +6,7 @@
     clippy::collapsible_if
 )]
 
+pub mod audit_index;
 pub mod changed;
 pub mod chunking;
 pub mod context;
@@ -13,10 +14,15 @@ pub mod embeddings;
 #[cfg(test)]
 mod eval;
 pub mod graph;
+pub mod index_service;
+pub mod lexical;
 pub mod map;
+pub mod merkle;
 mod openai_endpoint;
+pub mod retrieval;
 pub mod search;
 pub mod semantic;
+pub mod summaries;
 mod workspace_cache;
 pub mod workspace_scan;
 

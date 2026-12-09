@@ -14,7 +14,7 @@ impl Tool for RunArgv {
         "run_argv"
     }
     fn description(&self) -> &str {
-        "Запустить whitelist argv адаптера для проверки теста (filter_name / path)"
+        i18n::t(Msg::ToolRunArgv)
     }
     fn parameters(&self) -> Value {
         json!({
@@ -84,7 +84,7 @@ impl Tool for DockerInfo {
         "docker_info"
     }
     fn description(&self) -> &str {
-        "Проверить доступность Docker (только если run.allow_docker=true)"
+        i18n::t(Msg::ToolDockerInfo)
     }
     fn parameters(&self) -> Value {
         json!({"type": "object", "properties": {}})

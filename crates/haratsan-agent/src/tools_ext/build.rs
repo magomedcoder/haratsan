@@ -1,6 +1,7 @@
 use crate::AgentContext;
 use crate::tools::{Tool, ToolKind};
 use anyhow::Result;
+use haratsan_core::i18n::{self, Msg};
 use serde_json::{Value, json};
 
 pub struct BuildProject;
@@ -9,7 +10,7 @@ impl Tool for BuildProject {
         "build_project"
     }
     fn description(&self) -> &str {
-        "Auto-detect and run the project build command (cargo/npm/go/...)"
+        i18n::t(Msg::ToolBuild)
     }
     fn parameters(&self) -> Value {
         json!({

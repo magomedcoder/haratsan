@@ -62,7 +62,7 @@ impl Tool for ReadFile {
         "read_file"
     }
     fn description(&self) -> &str {
-        "Прочитать файл проекта по относительному пути"
+        i18n::t(Msg::ToolReadFile)
     }
     fn parameters(&self) -> Value {
         json!({
@@ -124,7 +124,7 @@ impl Tool for ListDir {
         "list_dir"
     }
     fn description(&self) -> &str {
-        "Список файлов и каталогов"
+        i18n::t(Msg::ToolListDir)
     }
     fn parameters(&self) -> Value {
         json!({
@@ -166,7 +166,7 @@ impl Tool for GlobFiles {
         "glob"
     }
     fn description(&self) -> &str {
-        "Найти файлы по шаблону (substring/suffix, напр. *.rs или test_)"
+        i18n::t(Msg::ToolGlob)
     }
     fn parameters(&self) -> Value {
         json!({
@@ -232,7 +232,7 @@ impl Tool for GrepFiles {
         "grep"
     }
     fn description(&self) -> &str {
-        "Поиск regex по исходникам: path:line:col + snippet; фильтры glob/path_prefix/lang"
+        i18n::t(Msg::ToolGrep)
     }
     fn parameters(&self) -> Value {
         json!({
@@ -384,7 +384,7 @@ impl Tool for WriteFile {
         "write_file"
     }
     fn description(&self) -> &str {
-        "Записать файл (в mode=tests - только тестовые пути; в mode=coding - любой путь в корне проекта)"
+        i18n::t(Msg::ToolWriteFile)
     }
     fn parameters(&self) -> Value {
         json!({
@@ -497,7 +497,7 @@ impl Tool for ModifyFile {
         "modify_file"
     }
     fn description(&self) -> &str {
-        "Modify a file: replace a line range (start_line/end_line + content/new) or a single old->new fragment"
+        i18n::t(Msg::ToolModifyFile)
     }
     fn parameters(&self) -> Value {
         json!({
@@ -587,7 +587,7 @@ impl Tool for ApplyPatch {
         "apply_patch"
     }
     fn description(&self) -> &str {
-        "Применить простой unified-like patch: заменить old на new в файле"
+        i18n::t(Msg::ToolApplyPatch)
     }
     fn parameters(&self) -> Value {
         json!({
@@ -653,7 +653,7 @@ impl Tool for MoveFile {
         "move_file"
     }
     fn description(&self) -> &str {
-        "Move or rename a file within the project root"
+        i18n::t(Msg::ToolMoveFile)
     }
     fn parameters(&self) -> Value {
         json!({
@@ -725,7 +725,7 @@ impl Tool for DeleteFile {
         "delete_file"
     }
     fn description(&self) -> &str {
-        "Delete a file (not a directory) within the project root"
+        i18n::t(Msg::ToolDeleteFile)
     }
     fn parameters(&self) -> Value {
         json!({
@@ -764,7 +764,7 @@ impl Tool for CreateDirectory {
         "create_directory"
     }
     fn description(&self) -> &str {
-        "Create a directory; fails if the path already exists"
+        i18n::t(Msg::ToolCreateDirectory)
     }
     fn parameters(&self) -> Value {
         json!({
@@ -806,7 +806,7 @@ impl Tool for MoveDirectory {
         "move_directory"
     }
     fn description(&self) -> &str {
-        "Move a directory to a path that does not exist yet"
+        i18n::t(Msg::ToolMoveDirectory)
     }
     fn parameters(&self) -> Value {
         json!({
@@ -874,7 +874,7 @@ impl Tool for DeleteDirectory {
         "delete_directory"
     }
     fn description(&self) -> &str {
-        "Delete an empty directory within the project root"
+        i18n::t(Msg::ToolDeleteDirectory)
     }
     fn parameters(&self) -> Value {
         json!({

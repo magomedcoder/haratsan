@@ -1,6 +1,7 @@
 use crate::AgentContext;
 use crate::tools::{Tool, ToolKind, arg_str_opt};
 use anyhow::Result;
+use haratsan_core::i18n::{self, Msg};
 use serde_json::{Value, json};
 
 pub struct CreatePatch;
@@ -9,7 +10,7 @@ impl Tool for CreatePatch {
         "create_patch"
     }
     fn description(&self) -> &str {
-        "Create a unified diff patch of the working tree (optionally only tests/)"
+        i18n::t(Msg::ToolCreatePatch)
     }
     fn parameters(&self) -> Value {
         json!({
@@ -41,7 +42,7 @@ impl Tool for ReviewDiff {
         "review_diff"
     }
     fn description(&self) -> &str {
-        "LLM review of git diff: summary + risks + suggestions"
+        i18n::t(Msg::ToolReviewDiff)
     }
     fn parameters(&self) -> Value {
         json!({

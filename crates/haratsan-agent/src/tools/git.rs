@@ -1,6 +1,7 @@
 use super::{Tool, ToolKind, arg_str_opt, truncate};
 use crate::AgentContext;
 use anyhow::Result;
+use haratsan_core::i18n::{self, Msg};
 use serde_json::{Value, json};
 
 pub struct GitStatus;
@@ -9,7 +10,7 @@ impl Tool for GitStatus {
         "git_status"
     }
     fn description(&self) -> &str {
-        "git status --branch --short"
+        i18n::t(Msg::ToolGitStatus)
     }
     fn parameters(&self) -> Value {
         json!({"type": "object", "properties": {}})
@@ -30,7 +31,7 @@ impl Tool for GitDiff {
         "git_diff"
     }
     fn description(&self) -> &str {
-        "git diff; опционально base ref (как --base)"
+        i18n::t(Msg::ToolGitDiff)
     }
     fn parameters(&self) -> Value {
         json!({

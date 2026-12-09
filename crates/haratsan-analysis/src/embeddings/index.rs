@@ -158,10 +158,19 @@ impl EmbeddingIndex {
                 .unwrap_or(1)
         };
 
+        let store = crate::chunking::ChunkStore::load(workspace);
         let chunker = AstChunker::new()?;
-        let parse_one = |(_path, rel, _hash): &(PathBuf, String, String)| {
-            let content = std::fs::read_to_string(_path).ok()?;
-            Some((rel.clone(), chunk_file(&chunker, _path, rel, &content)))
+        let parse_one = |(path, rel, _hash): &(PathBuf, String, String)| {
+            let from_store: Vec<_> = store.chunks_for_file(rel).cloned().collect();
+            if !from_store.is_empty() {
+                let chunks = from_store
+                    .into_iter()
+                    .map(super::chunk::ast_to_embed_chunk)
+                    .collect();
+                return Some((rel.clone(), chunks));
+            }
+            let content = std::fs::read_to_string(path).ok()?;
+            Some((rel.clone(), chunk_file(&chunker, path, rel, &content)))
         };
 
         let parsed: Vec<(String, Vec<super::chunk::Chunk>)> = rayon::ThreadPoolBuilder::new()

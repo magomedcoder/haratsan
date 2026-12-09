@@ -56,7 +56,7 @@ enabled = false
 
 - LLM: `max_tokens`, таймауты, reconnect + failover провайдеров
 - Лимиты run: repair, timeout, context, deadline, `max_items`
-- Analysis: index + graph; AST chunking (tree-sitter + `fallback`) как общий вход индекса; embeddings opt-in
+- Analysis: index + graph; IndexService (Merkle + AST chunks + sparse lexical + embeddings opt-in)
 - Security / documents / git / SSH / web - код
 - Tool packs по режиму (`coding` / `tests`)
 

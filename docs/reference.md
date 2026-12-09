@@ -39,28 +39,32 @@ Order: `--locale` -> `HARATSAN_LOCALE` -> `LC_*`/`LANG` -> default `en` -> else 
 
 ### Workspace (`.haratsan/`)
 
-| Path                       | Role                                                                                                   |
-| -------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `session_id`               | Pointer to active session (UI focus; parallel tabs keep their own ids)                                 |
-| `plan.json`                | Test plan                                                                                              |
-| `audit.jsonl`              | Tool / security audit                                                                                  |
-| `checkpoints/`             | Rewind                                                                                                 |
-| `wiki/`, `docs/`           | Wiki / document caches                                                                                 |
-| `traces/`, `*repair*`      | Pipeline artifacts                                                                                     |
-| `workspace/<hash>/`        | Analysis caches (graph / chunks / embeddings), not a legacy `graph.json`                               |
-| `workspace/<hash>/chunks/` | AST chunk store (`chunks.jsonl` + `meta.json`) - shared input for embeddings / later lexical+retrieval |
+| Path                        | Role                                                                       |
+| --------------------------- | -------------------------------------------------------------------------- |
+| `session_id`                | Pointer to active session (UI focus; parallel tabs keep their own ids)     |
+| `plan.json`                 | Test plan                                                                  |
+| `audit.jsonl`               | Tool / security audit                                                      |
+| `checkpoints/`              | Rewind                                                                     |
+| `wiki/`, `docs/`            | Wiki / document caches                                                     |
+| `traces/`, `*repair*`       | Pipeline artifacts                                                         |
+| `workspace/<hash>/`         | Analysis caches: `merkle/`, `chunks/`, `lexical/`, `graph/`, `embeddings/` |
+| `workspace/<hash>/chunks/`  | AST chunk store (`chunks.jsonl` + `meta.json`)                             |
+| `workspace/<hash>/merkle/`  | Merkle leaf map + root for incremental sync                                |
+| `workspace/<hash>/lexical/` | Sparse n-gram posting index                                                |
+| `.haratsan/summaries.json`  | Template module architecture cards                                         |
 
-## Analysis: AST chunking
+## Analysis: index stack
 
-Source is split once for index layers (not fixed-size windows, not whole-file dumps):
+`IndexService` (`ensure` / `status` / `rebuild` / `touch` / `search`):
 
-- **Boundaries:** tree-sitter defs - function / method / class / module / block
-- **Chunk fields:** `chunk_id`, file, line/byte range, `kind`, symbol/qualname, `parent_chunk_id`, `text_hash`, indexed `text`
-- **Overlap:** docs/attrs + a few context lines at boundaries only (neighbor bodies are not merged)
-- **Fallback:** non-code or parse miss -> lexical windows with `kind=fallback`
-- **API:** `haratsan-analysis::chunking` (`AstChunker`, `ChunkStore`, `ensure_chunk_store`)
+1. **AST chunking** - tree-sitter defs; boundary overlap; `fallback` windows  
+2. **Merkle** - file content hashes; diff -> stale paths only  
+3. **Lexical / sparse n-grams** - anchors + selective grams; `lexical_search`  
+4. **Semantic** - embeddings on AST chunks (opt-in); hybrid = lexical ∪ semantic  
+5. **Retrieval** - `prepare_edit_context` (outline + graph neighborhood + tests, budgeted)  
+6. **Summaries** - template module cards; `explore_project` for task maps  
 
-Embeddings reuse the same AST slices. Lexical/trigram and retrieval packages build on this store next.
+`/index status|rebuild` and post-write `touch` go through this service.
 
 ## Local CI checks
 

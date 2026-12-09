@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0 - Dev
+## v0.2.0 - 09-12-2026
 
 - Несколько сессий в одном TUI: вкладки с кэшем экрана, переключение `Ctrl+Tab` / `Ctrl+Shift+Tab`, новая вкладка - `Ctrl+T` или `/tab`.
 - Параллельные агенты на одном проекте: у каждой вкладки свой `Job` и свой `session_id`; фоновые вкладки продолжают работать.
@@ -14,6 +14,8 @@
 - Общий tests run state (`.haratsan/tests_run.json`) между overlay `/tests` и domain tools; падение `run_tests` пишет `last_repair.json`.
 - MCP stdio (`command`/`args`) с durable session; failover LLM-провайдеров; structured memory при compact.
 - AST chunking (`haratsan-analysis::chunking`): нарезка по tree-sitter (функция/метод/класс/модуль/блок), overlap только на границах (docs/attrs + контекст), lexical окна `fallback`; общий `AstChunk` / `ChunkStore` для embeddings и дальше lexical/retrieval.
+- Единый `IndexService`: Merkle sync, sparse n-gram lexical index, hybrid search, `prepare_edit_context`, template module summaries, `explore_project`; `/index` пересобирает все слои; после write - `touch`.
+- Описания tools, статус индекса в TUI, блоки Index/summaries в prompt и заголовки `prepare_edit_context` идут через `haratsan-core::i18n` (en/ru).
 
 ## v0.1.0 - 06-12-2026
 

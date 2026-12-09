@@ -1,6 +1,7 @@
 use crate::AgentContext;
 use crate::tools::{Tool, ToolKind, arg_str, arg_str_opt, truncate};
 use anyhow::{Result, anyhow};
+use haratsan_core::i18n::{self, Msg};
 use serde_json::{Value, json};
 
 fn platform(ctx: &AgentContext) -> String {
@@ -20,7 +21,7 @@ impl Tool for CreatePullRequest {
         "create_pull_request"
     }
     fn description(&self) -> &str {
-        "Create a PR/MR via gh or glab (chosen from git remote)"
+        i18n::t(Msg::ToolForgeCreatePr)
     }
     fn parameters(&self) -> Value {
         json!({
@@ -66,7 +67,7 @@ impl Tool for CreateIssue {
         "create_issue"
     }
     fn description(&self) -> &str {
-        "Create a GitHub/GitLab issue via gh/glab (chosen from git remote)"
+        i18n::t(Msg::ToolForgeCreateIssue)
     }
     fn parameters(&self) -> Value {
         json!({
@@ -101,7 +102,7 @@ impl Tool for CommentIssue {
         "comment_issue"
     }
     fn description(&self) -> &str {
-        "Comment on a PR/MR or issue via gh/glab (chosen from git remote)"
+        i18n::t(Msg::ToolForgeComment)
     }
     fn parameters(&self) -> Value {
         json!({
@@ -142,7 +143,7 @@ impl Tool for CloseIssue {
         "close_issue"
     }
     fn description(&self) -> &str {
-        "Close a PR/MR or issue via gh/glab (chosen from git remote)"
+        i18n::t(Msg::ToolForgeClose)
     }
     fn parameters(&self) -> Value {
         json!({
@@ -180,7 +181,7 @@ impl Tool for ListPullRequests {
         "list_pull_requests"
     }
     fn description(&self) -> &str {
-        "List open PRs/MRs via gh or glab (chosen from git remote)"
+        i18n::t(Msg::ToolForgeListPrs)
     }
     fn parameters(&self) -> Value {
         json!({"type": "object", "properties": {}})

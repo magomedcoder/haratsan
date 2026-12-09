@@ -20,7 +20,7 @@ impl Tool for ScanProject {
         "scan_project"
     }
     fn description(&self) -> &str {
-        "Профиль проекта: язык, команды тестов, capabilities"
+        i18n::t(Msg::ToolScanProject)
     }
     fn parameters(&self) -> Value {
         json!({"type": "object", "properties": {}})
@@ -42,7 +42,7 @@ impl Tool for BuildPlan {
         "build_plan"
     }
     fn description(&self) -> &str {
-        "Построить план покрытия; сохраняет .haratsan/plan.json"
+        i18n::t(Msg::ToolBuildPlan)
     }
     fn parameters(&self) -> Value {
         json!({
@@ -103,7 +103,7 @@ impl Tool for WriteTest {
         "write_test"
     }
     fn description(&self) -> &str {
-        "Сгенерировать тест для символа из текущего/сохранённого плана и записать (или dry-run)"
+        i18n::t(Msg::ToolWriteTest)
     }
     fn parameters(&self) -> Value {
         json!({
@@ -180,7 +180,7 @@ impl Tool for RunTests {
         "run_tests"
     }
     fn description(&self) -> &str {
-        "Прогнать тест по пути через validate_draft"
+        i18n::t(Msg::ToolRunTests)
     }
     fn parameters(&self) -> Value {
         json!({
@@ -276,7 +276,7 @@ impl Tool for RepairTest {
         "repair_test"
     }
     fn description(&self) -> &str {
-        "Один шаг repair: по ошибке прогона починить тест через LLM"
+        i18n::t(Msg::ToolRepairTest)
     }
     fn parameters(&self) -> Value {
         json!({
@@ -402,7 +402,7 @@ impl Tool for DebugFailure {
         "debug_failure"
     }
     fn description(&self) -> &str {
-        "Разобрать traceback/лог прогона: класс ошибки, фреймы, совет (debug --reproduce-only)"
+        i18n::t(Msg::ToolDebugFailure)
     }
     fn parameters(&self) -> Value {
         json!({

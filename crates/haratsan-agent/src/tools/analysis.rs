@@ -1,9 +1,12 @@
 use super::{Tool, ToolKind, arg_str, arg_str_opt, truncate};
 use crate::AgentContext;
 use anyhow::Result;
+use haratsan_analysis::index_service::SearchMode;
 use haratsan_analysis::{
-    changed, context, format_hits_json, graph, map, search, semantic, truncate_hits,
+    AnalysisHit, changed, context, format_hits_json, graph, index_service, map, retrieval, search,
+    semantic, truncate_hits,
 };
+use haratsan_core::i18n::{self, Msg};
 use haratsan_lang::index;
 use serde_json::{Value, json};
 
@@ -20,7 +23,7 @@ impl Tool for ProjectMapTool {
         "project_map"
     }
     fn description(&self) -> &str {
-        "Сжатая карта репозитория: языки, пакеты, entrypoints, test roots, дерево"
+        i18n::t(Msg::ToolProjectMap)
     }
     fn parameters(&self) -> Value {
         json!({
@@ -54,7 +57,7 @@ impl Tool for OutlineFile {
         "outline_file"
     }
     fn description(&self) -> &str {
-        "Outline символов файла без полного тела"
+        i18n::t(Msg::ToolOutlineFile)
     }
     fn parameters(&self) -> Value {
         json!({
@@ -84,7 +87,7 @@ impl Tool for FindSymbol {
         "find_symbol"
     }
     fn description(&self) -> &str {
-        "Поиск символа по имени/qualname (exact/prefix/fuzzy) в индексе"
+        i18n::t(Msg::ToolFindSymbol)
     }
     fn parameters(&self) -> Value {
         json!({
@@ -106,8 +109,9 @@ impl Tool for FindSymbol {
     }
     fn execute(&self, ctx: &AgentContext, args: &Value) -> Result<String> {
         let name = arg_str(args, "name")?;
+        let max = args.get("max").and_then(|v| v.as_u64()).unwrap_or(20) as usize;
         let q = search::SymbolQuery {
-            name,
+            name: name.clone(),
             kind: arg_str_opt(args, "kind"),
             file: arg_str_opt(args, "file"),
             module: arg_str_opt(args, "module"),
@@ -116,12 +120,46 @@ impl Tool for FindSymbol {
                 .get("include_tests")
                 .and_then(|v| v.as_bool())
                 .unwrap_or(false),
-            max: args.get("max").and_then(|v| v.as_u64()).unwrap_or(20) as usize,
+            max,
         };
         let symbols = load_symbols(ctx)?;
-        let out = search::render_symbol_search(&symbols, &q);
-        ctx.audit.record("find_symbol", &q.name, "ok");
-        Ok(out)
+        let mut hits = search::find_symbol(&symbols, &q);
+        if let Ok(lex) = index_service::IndexService::search(
+            &ctx.profile.root,
+            &name,
+            SearchMode::Lexical,
+            &ctx.config.analysis,
+            Some(&ctx.config.llm),
+            max,
+        ) {
+            for h in lex {
+                if hits.iter().any(|x| {
+                    x.path.to_string_lossy() == h.file && x.symbol.as_deref() == h.symbol.as_deref()
+                }) {
+                    continue;
+                }
+                hits.push(AnalysisHit {
+                    path: std::path::PathBuf::from(&h.file),
+                    start_line: h.start_line,
+                    end_line: h.end_line,
+                    symbol: h.symbol,
+                    kind: h.kind,
+                    signature: None,
+                    score: h.score,
+                    why: h.why,
+                    snippet: None,
+                });
+            }
+        }
+        hits.sort_by(|a, b| {
+            b.score
+                .partial_cmp(&a.score)
+                .unwrap_or(std::cmp::Ordering::Equal)
+        });
+        let (shown, trunc) = truncate_hits(&hits, max);
+        haratsan_analysis::audit_index::record("find_symbol");
+        ctx.audit.record("find_symbol", &name, "ok");
+        Ok(format_hits_json(&shown, trunc))
     }
 }
 
@@ -131,7 +169,7 @@ impl Tool for FindDefinition {
         "find_definition"
     }
     fn description(&self) -> &str {
-        "Локация definition символа (+ preview)"
+        i18n::t(Msg::ToolFindDefinition)
     }
     fn parameters(&self) -> Value {
         json!({
@@ -180,7 +218,7 @@ impl Tool for FindReferences {
         "find_references"
     }
     fn description(&self) -> &str {
-        "Usages символа (graph callers + text fallback)"
+        i18n::t(Msg::ToolFindReferences)
     }
     fn parameters(&self) -> Value {
         json!({
@@ -220,7 +258,7 @@ impl Tool for GraphLookup {
         "graph_lookup"
     }
     fn description(&self) -> &str {
-        "Узел графа кода по имени/qualname"
+        i18n::t(Msg::ToolGraphLookup)
     }
     fn parameters(&self) -> Value {
         json!({
@@ -249,7 +287,7 @@ impl Tool for GraphCallers {
         "graph_callers"
     }
     fn description(&self) -> &str {
-        "Кто вызывает символ (depth 1-2)"
+        i18n::t(Msg::ToolGraphCallers)
     }
     fn parameters(&self) -> Value {
         json!({
@@ -282,7 +320,7 @@ impl Tool for GraphCallees {
         "graph_callees"
     }
     fn description(&self) -> &str {
-        "Кого вызывает символ (depth 1-2)"
+        i18n::t(Msg::ToolGraphCallees)
     }
     fn parameters(&self) -> Value {
         json!({
@@ -315,7 +353,7 @@ impl Tool for GraphPath {
         "graph_path"
     }
     fn description(&self) -> &str {
-        "Кратчайший путь A -> B в графе кода"
+        i18n::t(Msg::ToolGraphPath)
     }
     fn parameters(&self) -> Value {
         json!({
@@ -352,7 +390,7 @@ impl Tool for GraphNeighbors {
         "graph_neighbors"
     }
     fn description(&self) -> &str {
-        "Локальный контекст графа вокруг символа (callers+callees)"
+        i18n::t(Msg::ToolGraphNeighbors)
     }
     fn parameters(&self) -> Value {
         json!({
@@ -381,7 +419,7 @@ impl Tool for SemanticSearch {
         "semantic_search"
     }
     fn description(&self) -> &str {
-        "Смысловой поиск по embeddings (opt-in [analysis] embeddings=true)"
+        i18n::t(Msg::ToolSemanticSearch)
     }
     fn parameters(&self) -> Value {
         json!({
@@ -411,15 +449,52 @@ impl Tool for SemanticSearch {
                 &ctx.config.analysis,
             )?;
         }
-        let out = semantic::semantic_search(
+        let mode = if ctx.config.analysis.embeddings {
+            SearchMode::Hybrid
+        } else {
+            SearchMode::Lexical
+        };
+        match index_service::IndexService::search(
             &ctx.profile.root,
             &query,
-            &ctx.config.llm,
+            mode,
             &ctx.config.analysis,
-            &symbols,
-        )?;
-        ctx.audit.record("semantic_search", &query, "ok");
-        Ok(out)
+            Some(&ctx.config.llm),
+            ctx.config.analysis.semantic_top_k.max(1) as usize,
+        ) {
+            Ok(hits) if !hits.is_empty() || !ctx.config.analysis.embeddings => {
+                let mapped: Vec<AnalysisHit> = hits
+                    .into_iter()
+                    .map(|h| AnalysisHit {
+                        path: std::path::PathBuf::from(h.file),
+                        start_line: h.start_line,
+                        end_line: h.end_line,
+                        symbol: h.symbol,
+                        kind: h.kind,
+                        signature: None,
+                        score: h.score,
+                        why: h.why,
+                        snippet: None,
+                    })
+                    .collect();
+                let (shown, trunc) =
+                    truncate_hits(&mapped, ctx.config.analysis.semantic_top_k as usize);
+                ctx.audit
+                    .record("semantic_search", &query, "hybrid/lexical");
+                Ok(format_hits_json(&shown, trunc))
+            }
+            _ => {
+                let out = semantic::semantic_search(
+                    &ctx.profile.root,
+                    &query,
+                    &ctx.config.llm,
+                    &ctx.config.analysis,
+                    &symbols,
+                )?;
+                ctx.audit.record("semantic_search", &query, "ok");
+                Ok(out)
+            }
+        }
     }
 }
 
@@ -429,7 +504,7 @@ impl Tool for ExpandContext {
         "expand_context"
     }
     fn description(&self) -> &str {
-        "Контекст вокруг hit: enclosing symbol, imports, соседние строки"
+        i18n::t(Msg::ToolExpandContext)
     }
     fn parameters(&self) -> Value {
         json!({
@@ -462,18 +537,246 @@ impl Tool for IndexStatusTool {
         "index_status"
     }
     fn description(&self) -> &str {
-        "Здоровье индекса символов: count, stale, last HEAD"
+        i18n::t(Msg::ToolIndexStatus)
     }
     fn parameters(&self) -> Value {
-        json!({"type": "object", "properties": {}})
+        json!({
+            "type": "object",
+            "properties": {
+                "ensure": {"type": "boolean", "description": "догнать инкрементальный индекс"},
+                "rebuild": {"type": "boolean", "description": "полный rebuild всех слоёв"}
+            }
+        })
     }
     fn kind(&self) -> ToolKind {
         ToolKind::ReadOnly
     }
-    fn execute(&self, ctx: &AgentContext, _args: &Value) -> Result<String> {
-        let status = index::index_status(&ctx.profile)?;
+    fn execute(&self, ctx: &AgentContext, args: &Value) -> Result<String> {
+        let rebuild = args
+            .get("rebuild")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(false);
+        let ensure = args
+            .get("ensure")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(false);
+        if rebuild {
+            let _ = index_service::IndexService::rebuild(
+                &ctx.profile.root,
+                &ctx.config.analysis,
+                Some(&ctx.config.llm),
+                None,
+            )?;
+            let _ = index::rebuild_index(&ctx.profile)?;
+        } else if ensure {
+            let _ = index_service::IndexService::ensure(
+                &ctx.profile.root,
+                &ctx.config.analysis,
+                Some(&ctx.config.llm),
+                None,
+            )?;
+        }
+        let unified =
+            index_service::IndexService::status_json(&ctx.profile.root, &ctx.config.analysis);
+        let symbols = index::index_status(&ctx.profile).ok();
         ctx.audit.record("index_status", ".", "ok");
-        Ok(serde_json::to_string_pretty(&status)?)
+        Ok(json!({
+            "unified": serde_json::from_str::<Value>(&unified).unwrap_or(json!({})),
+            "symbols": symbols,
+        })
+        .to_string())
+    }
+}
+
+pub struct LexicalSearch;
+impl Tool for LexicalSearch {
+    fn name(&self) -> &str {
+        "lexical_search"
+    }
+    fn description(&self) -> &str {
+        i18n::t(Msg::ToolLexicalSearch)
+    }
+    fn parameters(&self) -> Value {
+        json!({
+            "type": "object",
+            "properties": {
+                "query": {"type": "string"},
+                "max": {"type": "integer"}
+            },
+            "required": ["query"]
+        })
+    }
+    fn kind(&self) -> ToolKind {
+        ToolKind::ReadOnly
+    }
+    fn execute(&self, ctx: &AgentContext, args: &Value) -> Result<String> {
+        let query = arg_str(args, "query")?;
+        let max = args.get("max").and_then(|v| v.as_u64()).unwrap_or(20) as usize;
+        let _ = index_service::IndexService::ensure(
+            &ctx.profile.root,
+            &ctx.config.analysis,
+            Some(&ctx.config.llm),
+            None,
+        );
+        let hits = index_service::IndexService::search(
+            &ctx.profile.root,
+            &query,
+            SearchMode::Lexical,
+            &ctx.config.analysis,
+            Some(&ctx.config.llm),
+            max,
+        )?;
+        let mapped: Vec<AnalysisHit> = hits
+            .into_iter()
+            .map(|h| AnalysisHit {
+                path: std::path::PathBuf::from(h.file),
+                start_line: h.start_line,
+                end_line: h.end_line,
+                symbol: h.symbol,
+                kind: h.kind,
+                signature: None,
+                score: h.score,
+                why: h.why,
+                snippet: None,
+            })
+            .collect();
+        let (shown, trunc) = truncate_hits(&mapped, max);
+        haratsan_analysis::audit_index::record("lexical_search");
+        ctx.audit.record("lexical_search", &query, "ok");
+        Ok(format_hits_json(&shown, trunc))
+    }
+}
+
+pub struct PrepareEditContext;
+impl Tool for PrepareEditContext {
+    fn name(&self) -> &str {
+        "prepare_edit_context"
+    }
+    fn description(&self) -> &str {
+        i18n::t(Msg::ToolPrepareEditContext)
+    }
+    fn parameters(&self) -> Value {
+        json!({
+            "type": "object",
+            "properties": {
+                "symbol": {"type": "string"},
+                "file": {"type": "string"},
+                "query": {"type": "string"},
+                "budget_chars": {"type": "integer"}
+            }
+        })
+    }
+    fn kind(&self) -> ToolKind {
+        ToolKind::ReadOnly
+    }
+    fn execute(&self, ctx: &AgentContext, args: &Value) -> Result<String> {
+        let _ = index_service::IndexService::ensure(
+            &ctx.profile.root,
+            &ctx.config.analysis,
+            Some(&ctx.config.llm),
+            None,
+        );
+        let symbols = load_symbols(ctx)?;
+        let g = if ctx.config.analysis.graph {
+            graph::ensure_graph(&ctx.profile.root, &symbols, true).ok()
+        } else {
+            None
+        };
+        let m = map::build_project_map(&ctx.profile.root, 3).ok();
+        let req = retrieval::EditContextRequest {
+            symbol: arg_str_opt(args, "symbol"),
+            file: arg_str_opt(args, "file"),
+            query: arg_str_opt(args, "query"),
+            budget_chars: args
+                .get("budget_chars")
+                .and_then(|v| v.as_u64())
+                .unwrap_or(12_000) as usize,
+            graph_depth: 2,
+        };
+        let packet = retrieval::prepare_edit_context(
+            &ctx.profile.root,
+            &symbols,
+            g.as_ref(),
+            m.as_ref(),
+            &req,
+        )?;
+        haratsan_analysis::audit_index::record("prepare_edit_context");
+        let _ = haratsan_analysis::audit_index::persist(&ctx.profile.root);
+        ctx.audit.record("prepare_edit_context", ".", "ok");
+        Ok(packet.text)
+    }
+}
+
+pub struct ExploreProject;
+impl Tool for ExploreProject {
+    fn name(&self) -> &str {
+        "explore_project"
+    }
+    fn description(&self) -> &str {
+        i18n::t(Msg::ToolExploreProject)
+    }
+    fn parameters(&self) -> Value {
+        json!({
+            "type": "object",
+            "properties": {
+                "query": {"type": "string"},
+                "max_files": {"type": "integer"},
+                "max_symbols": {"type": "integer"}
+            },
+            "required": ["query"]
+        })
+    }
+    fn kind(&self) -> ToolKind {
+        ToolKind::ReadOnly
+    }
+    fn execute(&self, ctx: &AgentContext, args: &Value) -> Result<String> {
+        let query = arg_str(args, "query")?;
+        let max_files = args.get("max_files").and_then(|v| v.as_u64()).unwrap_or(8) as usize;
+        let max_symbols = args
+            .get("max_symbols")
+            .and_then(|v| v.as_u64())
+            .unwrap_or(12) as usize;
+        let _ = index_service::IndexService::ensure(
+            &ctx.profile.root,
+            &ctx.config.analysis,
+            Some(&ctx.config.llm),
+            None,
+        );
+        let hits = index_service::IndexService::search(
+            &ctx.profile.root,
+            &query,
+            SearchMode::Hybrid,
+            &ctx.config.analysis,
+            Some(&ctx.config.llm),
+            max_symbols.max(max_files),
+        )?;
+        let mut files = Vec::new();
+        let mut symbols = Vec::new();
+        let mut notes = Vec::new();
+        for h in hits.iter().take(max_symbols) {
+            files.push(h.file.clone());
+            if let Some(s) = &h.symbol {
+                symbols.push(s.clone());
+            }
+            notes.push(format!("{} ({})", h.why, h.file));
+        }
+        files.sort();
+        files.dedup();
+        files.truncate(max_files);
+        symbols.sort();
+        symbols.dedup();
+        let map_txt = map::build_project_map(&ctx.profile.root, 2)
+            .map(|m| map::render_map_compact(&m, 400))
+            .unwrap_or_default();
+        let out = json!({
+            "query": query,
+            "files": files,
+            "symbols": symbols,
+            "notes": notes.into_iter().take(16).collect::<Vec<_>>(),
+            "project_map_excerpt": map_txt,
+        });
+        ctx.audit.record("explore_project", &query, "ok");
+        Ok(serde_json::to_string_pretty(&out)?)
     }
 }
 
@@ -483,7 +786,7 @@ impl Tool for ChangedSymbols {
         "changed_symbols"
     }
     fn description(&self) -> &str {
-        "Символы, затронутые git diff (vs base, по умолчанию HEAD)"
+        i18n::t(Msg::ToolChangedSymbols)
     }
     fn parameters(&self) -> Value {
         json!({

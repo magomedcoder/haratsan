@@ -11,7 +11,7 @@ impl Tool for ProposePlan {
         PROPOSE_PLAN
     }
     fn description(&self) -> &str {
-        "Plan mode: submit an implementation plan (Markdown). Writes stay blocked until the user approves."
+        i18n::t(Msg::ToolProposePlan)
     }
     fn parameters(&self) -> Value {
         json!({

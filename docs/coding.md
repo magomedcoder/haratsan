@@ -33,17 +33,17 @@ See [modes.md](modes.md) § Agent loop (write-first). Full keys: [ui.md](ui.md).
 
 ## What the agent can do
 
-| Area        | Examples                                                                                                         |
-| ----------- | ---------------------------------------------------------------------------------------------------------------- |
-| Files       | read, grep, write, patch, move, delete (under project root)                                                      |
-| Git / forge | status, diff, commit, PR, issues                                                                                 |
-| Shell       | whitelisted argv tools; Docker only if `run.allow_docker`                                                        |
-| Analysis    | `/map`, `/symbol`, `/refs`, `/search` (embeddings opt-in); AST chunks under `.haratsan/workspace/<hash>/chunks/` |
-| Docs        | `/show_file`, `/convert` (PDF/office/OCR)                                                                        |
-| Security    | `/security` - explain -> review patch -> apply                                                                   |
-| Tests       | `/tests`, `/mode tests`                                                                                          |
-| Wiki        | `/wiki`                                                                                                          |
-| MCP / SSH   | when enabled in config                                                                                           |
+| Area        | Examples                                                                                                                                                                      |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Files       | read, grep, write, patch, move, delete (under project root)                                                                                                                   |
+| Git / forge | status, diff, commit, PR, issues                                                                                                                                              |
+| Shell       | whitelisted argv tools; Docker only if `run.allow_docker`                                                                                                                     |
+| Analysis    | `/map`, `/symbol`, `/refs`, `/search` (hybrid), `/index`; tools `lexical_search`, `prepare_edit_context`, `explore_project`; IndexService under `.haratsan/workspace/<hash>/` |
+| Docs        | `/show_file`, `/convert` (PDF/office/OCR)                                                                                                                                     |
+| Security    | `/security` - explain -> review patch -> apply                                                                                                                                |
+| Tests       | `/tests`, `/mode tests`                                                                                                                                                       |
+| Wiki        | `/wiki`                                                                                                                                                                       |
+| MCP / SSH   | when enabled in config                                                                                                                                                        |
 
 Full slash list: [ui.md](ui.md).
 

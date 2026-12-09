@@ -123,8 +123,8 @@ There is **no** `/theme` - one fixed palette.
 | `/grep`              | Regex search in the repo                                                        |
 | `/symbol`            | Symbol definition                                                               |
 | `/refs`              | References to a symbol                                                          |
-| `/search`            | Semantic search (needs embeddings)                                              |
-| `/index` [`rebuild`] | Index status / rebuild (symbols/map; AST chunks feed embeddings)                |
+| `/search`            | Hybrid search (lexical + semantic when embeddings on)                           |
+| `/index` [`rebuild`] | Unified index status / full rebuild (Merkle, chunks, lexical, graph, ...)       |
 | `/map`               | Project structure map                                                           |
 | `/list_files`        | List project files                                                              |
 | `/graph`             | Code graph                                                                      |

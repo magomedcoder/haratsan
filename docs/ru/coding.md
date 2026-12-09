@@ -33,7 +33,7 @@ haratsan /путь/к/проекту --session <id>
 
 ## Возможности
 
-Файлы, git/forge, shell (whitelist), анализ (`/map`, `/symbol`, `/search`; AST chunking в `.haratsan/workspace/<hash>/chunks/`), документы (`/show_file`, `/convert`), `/security`, `/tests`, `/wiki`, MCP/SSH при конфиге.  
+Файлы, git/forge, shell (whitelist), анализ (`/map`, `/symbol`, `/search` hybrid, `/index`; tools `lexical_search`, `prepare_edit_context`, `explore_project`), документы (`/show_file`, `/convert`), `/security`, `/tests`, `/wiki`, MCP/SSH при конфиге.  
 Полный slash: [ui.md](ui.md).
 
 ## Безопасные привычки

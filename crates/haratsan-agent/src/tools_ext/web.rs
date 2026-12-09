@@ -1,6 +1,7 @@
 use crate::AgentContext;
 use crate::tools::{Tool, ToolKind, arg_str};
 use anyhow::Result;
+use haratsan_core::i18n::{self, Msg};
 use serde_json::{Value, json};
 
 pub struct FetchUrl;
@@ -9,7 +10,7 @@ impl Tool for FetchUrl {
         "fetch_url"
     }
     fn description(&self) -> &str {
-        "Fetch a URL as readable text"
+        i18n::t(Msg::ToolFetchUrl)
     }
     fn parameters(&self) -> Value {
         json!({
@@ -42,7 +43,7 @@ impl Tool for Browse {
         "browse"
     }
     fn description(&self) -> &str {
-        "Open a web page by url; returns title + text excerpt + numbered links"
+        i18n::t(Msg::ToolBrowse)
     }
     fn parameters(&self) -> Value {
         json!({
@@ -72,7 +73,7 @@ impl Tool for WebSearch {
         "web_search"
     }
     fn description(&self) -> &str {
-        "Search the web via DuckDuckGo HTML; returns numbered results"
+        i18n::t(Msg::ToolWebSearch)
     }
     fn parameters(&self) -> Value {
         json!({

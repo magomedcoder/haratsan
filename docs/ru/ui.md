@@ -123,8 +123,8 @@ Composer доступен, пока идёт job. Очередь: `/pending list
 | `/grep`              | Regex-поиск по репо                                                           |
 | `/symbol`            | Определение символа                                                           |
 | `/refs`              | Ссылки на символ                                                              |
-| `/search`            | Семантический поиск (нужны embeddings)                                        |
-| `/index` [`rebuild`] | Статус / rebuild индекса (symbols/map; AST-чанки для embeddings)              |
+| `/search`            | Hybrid-поиск (lexical + semantic при embeddings)                              |
+| `/index` [`rebuild`] | Единый статус / полный rebuild (Merkle, chunks, lexical, graph, ...)          |
 | `/map`               | Карта структуры проекта                                                       |
 | `/list_files`        | Список файлов                                                                 |
 | `/graph`             | Граф кода                                                                     |

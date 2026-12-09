@@ -499,6 +499,151 @@ y/N для write/shell; approve/reject плана через /propose_plan
         Msg::ToolConvertDocument => {
             "Конвертировать документ в txt, md или pdf (LibreOffice/pandoc); по умолчанию в .haratsan/docs/converted"
         }
+        Msg::ToolProjectMap => {
+            "Сжатая карта репозитория: языки, пакеты, entrypoints, test roots, дерево"
+        }
+        Msg::ToolOutlineFile => "Outline символов файла без полного тела",
+        Msg::ToolFindSymbol => "Поиск символа по имени/qualname (exact/prefix/fuzzy) в индексе",
+        Msg::ToolFindDefinition => "Локация definition символа (+ preview)",
+        Msg::ToolFindReferences => "Usages символа (graph callers + text fallback)",
+        Msg::ToolGraphLookup => "Узел графа кода по имени/qualname",
+        Msg::ToolGraphCallers => "Кто вызывает символ (depth 1-2)",
+        Msg::ToolGraphCallees => "Кого вызывает символ (depth 1-2)",
+        Msg::ToolGraphPath => "Кратчайший путь A -> B в графе кода",
+        Msg::ToolGraphNeighbors => "Локальный контекст графа вокруг символа (callers+callees)",
+        Msg::ToolSemanticSearch => {
+            "Смысловой поиск по embeddings (opt-in [analysis] embeddings=true)"
+        }
+        Msg::ToolExpandContext => "Контекст вокруг hit: enclosing symbol, imports, соседние строки",
+        Msg::ToolIndexStatus => {
+            "Единый статус индекса: Merkle freshness, chunks, lexical, vectors, graph"
+        }
+        Msg::ToolLexicalSearch => "Точный/partial поиск по sparse n-gram индексу AST-чанков",
+        Msg::ToolPrepareEditContext => {
+            "Пакет контекста перед правкой: outline + refs/graph + tests (с budget)"
+        }
+        Msg::ToolExploreProject => {
+            "Read-only explore: карта задачи (файлы/символы/notes) для parent session"
+        }
+        Msg::ToolChangedSymbols => "Символы, затронутые git diff (vs base, по умолчанию HEAD)",
+        Msg::ToolScanProject => "Профиль проекта: язык, команды тестов, capabilities",
+        Msg::ToolBuildPlan => "Построить план покрытия; сохраняет .haratsan/plan.json",
+        Msg::ToolWriteTest => {
+            "Сгенерировать тест для символа из текущего/сохранённого плана и записать (или dry-run)"
+        }
+        Msg::ToolRunTests => "Прогнать тест по пути через validate_draft",
+        Msg::ToolRepairTest => "Один шаг repair: по ошибке прогона починить тест через LLM",
+        Msg::ToolDebugFailure => {
+            "Разобрать traceback/лог прогона: класс ошибки, фреймы, совет (debug --reproduce-only)"
+        }
+        Msg::ToolRunArgv => {
+            "Запустить whitelist argv адаптера для проверки теста (filter_name / path)"
+        }
+        Msg::ToolDockerInfo => "Проверить доступность Docker (только если run.allow_docker=true)",
+        Msg::ToolSecurityScan => {
+            "Защитный security scan: secrets, RCE sinks, риски конфигов (только чтение)"
+        }
+        Msg::ToolSecurityExplain => {
+            "Объяснить security finding по id (только defensive remediation)"
+        }
+        Msg::ToolSecurityPatch => {
+            "Черновик или применение defensive harden-патча (запись; нужно подтверждение)"
+        }
+        Msg::ToolProposePlan => {
+            "Режим плана: отправить план реализации (Markdown). Запись заблокирована до одобрения."
+        }
+        Msg::ToolReadFile => "Прочитать файл проекта по относительному пути",
+        Msg::ToolListDir => "Список файлов и каталогов",
+        Msg::ToolGlob => "Найти файлы по шаблону (substring/suffix, напр. *.rs или test_)",
+        Msg::ToolGrep => {
+            "Поиск regex по исходникам: path:line:col + snippet; фильтры glob/path_prefix/lang"
+        }
+        Msg::ToolWriteFile => {
+            "Записать файл (в mode=tests - только тестовые пути; в mode=coding - любой путь в корне проекта)"
+        }
+        Msg::ToolModifyFile => {
+            "Изменить файл: заменить диапазон строк (start_line/end_line + content/new) или фрагмент old->new"
+        }
+        Msg::ToolApplyPatch => "Применить простой unified-like patch: заменить old на new в файле",
+        Msg::ToolMoveFile => "Переместить или переименовать файл внутри корня проекта",
+        Msg::ToolDeleteFile => "Удалить файл (не каталог) внутри корня проекта",
+        Msg::ToolCreateDirectory => "Создать каталог; ошибка, если путь уже существует",
+        Msg::ToolMoveDirectory => "Переместить каталог на путь, которого ещё нет",
+        Msg::ToolDeleteDirectory => "Удалить пустой каталог внутри корня проекта",
+        Msg::ToolGitStatus => "git status --branch --short",
+        Msg::ToolGitDiff => "git diff; опционально base ref (как --base)",
+        Msg::PromptToolsHeader => "# Tools",
+        Msg::PromptIndexHeader => "# Индекс",
+        Msg::PromptIndexBody => {
+            "- freshness: {freshness}\n- merkle: {merkle}\n- chunks: {chunks} postings: {postings} vectors: {vectors} summaries: {summaries}"
+        }
+        Msg::PromptModuleSummariesHeader => "# Сводки модулей",
+        Msg::PromptNoModuleSummaries => "(нет сводок модулей)",
+        Msg::SessionIndexStatus => "{id}{mode} · idx:{freshness} c:{chunks}",
+        Msg::IndexFresh => "актуален",
+        Msg::IndexStale => "устарел",
+        Msg::IndexBuilding => "сборка",
+        Msg::IndexEmpty => "пуст",
+        Msg::RetrievalTargets => "# Цели",
+        Msg::RetrievalOutlines => "# Outlines",
+        Msg::RetrievalGraphNeighborhood => "# Окрестность графа",
+        Msg::RetrievalRelatedTests => "# Связанные test roots",
+        Msg::RetrievalChunkSnippets => "# Фрагменты чанков",
+        Msg::RetrievalImpactPreview => "# Предпросмотр влияния",
+        Msg::RetrievalNoCallers => "{name}: нет известных callers в графе",
+        Msg::RetrievalEditImpacts => "правка {name} затрагивает: {names}",
+        Msg::RetrievalTruncated => "\n\n[truncated: контекст правки превысил budget]",
+        Msg::ToolShell => "Запустить shell-команду в workspace (в audit; вывод ограничен)",
+        Msg::ToolFindDupes => "Найти дубликаты содержимого файлов (по hash) в проекте",
+        Msg::ToolFillInMiddle => "Fill-in-the-middle: дополнить между prefix и suffix через LLM",
+        Msg::ToolForgeCreatePr => "Создать PR/MR через gh или glab (по git remote)",
+        Msg::ToolForgeCreateIssue => "Создать issue GitHub/GitLab через gh/glab (по git remote)",
+        Msg::ToolForgeComment => "Комментарий к PR/MR или issue через gh/glab (по git remote)",
+        Msg::ToolForgeClose => "Закрыть PR/MR или issue через gh/glab (по git remote)",
+        Msg::ToolForgeListPrs => "Список открытых PR/MR через gh или glab (по git remote)",
+        Msg::ToolLoadSkill => "Загрузить инструкции SKILL.md по имени",
+        Msg::ToolKnowledge => "Список/поиск/чтение knowledge-бандлов в .haratsan/knowledge",
+        Msg::ToolUpdateMemory => "Заменить постоянный MEMORY.md в .haratsan/",
+        Msg::ToolSubagent => "Запустить named custom/builtin subagent (explore|tests|docs|list)",
+        Msg::ToolContinueSubagent => "Продолжить завершённый subagent по id follow-up сообщением",
+        Msg::ToolWriteDocument => "Записать markdown/text документ в проект (docs helper)",
+        Msg::ToolListSkills => "Список обнаруженных skills из project и global каталогов",
+        Msg::ToolCreatePatch => {
+            "Создать unified diff патч working tree (опционально только tests/)"
+        }
+        Msg::ToolReviewDiff => "LLM-ревью git diff: summary + риски + предложения",
+        Msg::ToolGitAdd => "git add paths (никогда не коммитит)",
+        Msg::ToolGitCommit => "git commit -m (нужен явный message; без автокоммитов)",
+        Msg::ToolGitPush => "git push",
+        Msg::ToolGitPull => "git pull",
+        Msg::ToolGitFetch => "git fetch",
+        Msg::ToolGitStash => "git stash push|pop|list",
+        Msg::ToolGitCheckout => "git checkout / switch (-b для создания)",
+        Msg::ToolGitMerge => "git merge branch в HEAD (--ff-only, если не merge_commit)",
+        Msg::ToolGitRebase => "git rebase на target (по умолчанию origin/main или main/master)",
+        Msg::ToolGitSquash => {
+            "Squash коммитов ветки с merge-base main/master (отказ на main/master)"
+        }
+        Msg::ToolGitCherryPick => "git cherry-pick <commit>",
+        Msg::ToolGitRevert => "git revert --no-edit <commit>",
+        Msg::ToolGitRestore => "git restore path (или --staged)",
+        Msg::ToolGitInit => "git init в корне workspace",
+        Msg::ToolGitBisect => "git bisect start|good|bad|reset|run (опционально rev или cmd)",
+        Msg::ToolGitAbort => "Прервать rebase|merge|cherry-pick|revert (git <op> --abort)",
+        Msg::ToolBuild => "Автоопределение и запуск build-команды проекта (cargo/npm/go/...)",
+        Msg::ToolFetchUrl => "Скачать URL как читаемый текст",
+        Msg::ToolBrowse => "Открыть веб-страницу по url; title + excerpt + нумерованные ссылки",
+        Msg::ToolWebSearch => "Поиск в веб через DuckDuckGo HTML; нумерованные результаты",
+        Msg::ToolSshExec => {
+            "Удалённая команда через ssh (host из конфига/args); SSH_ASKPASS если задан"
+        }
+        Msg::ToolSshConnect => "Проверить SSH и записать host в .haratsan/ssh/sessions.json",
+        Msg::ToolSshDisconnect => "Удалить host из .haratsan/ssh/sessions.json",
+        Msg::ToolScp => {
+            "Копировать файлы через scp (upload=local->remote или download=remote->local)"
+        }
+        Msg::ToolSftpPut => "Загрузить локальный файл через sftp batch put",
+        Msg::ToolSftpGet => "Скачать удалённый файл через sftp batch get",
         Msg::ErrDocsMissingBin => "нужен `{bin}` в PATH (или путь в [documents] в haratsan.toml)",
         Msg::ErrDocsBinFailed => "инструмент `{bin}` ошибся: {err}",
         Msg::ErrDocsNotFound => "документ не найден: {path}",
@@ -879,7 +1024,7 @@ y/N для write/shell; approve/reject плана через /propose_plan
         Msg::PromptSemanticReady => "- semantic_search: embeddings включены",
         Msg::PromptSemanticOptIn => "- semantic_search: opt-in ([analysis] embeddings = true)",
         Msg::PromptAnalysisNav => {
-            "# Навигация по коду\n- Сначала find_symbol / grep / semantic_search / project_map / outline_file, потом read_file.\n- Связи: graph_callers / graph_callees / find_references.\n- Не тащи огромный tool output: truncate помечен явно."
+            "# Навигация по коду\n- Порядок: project_map / explore_project -> find_symbol / lexical_search -> outline_file / prepare_edit_context -> (graph_*) -> read_file. Не ищи код через shell.\n- Перед write/patch: вызови prepare_edit_context по цели.\n- Поиск: lexical_search (точный/partial) + semantic_search (hybrid при embeddings).\n- Связи: graph_callers / graph_callees / find_references как факты из графа.\n- Не тащи огромный tool output: truncate помечен явно."
         }
     }
 }

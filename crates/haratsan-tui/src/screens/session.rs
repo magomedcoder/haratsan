@@ -190,16 +190,33 @@ impl SessionScreen {
                     Ok((meta, session)) => {
                         screen.session_id = meta.id.clone();
                         screen.hydrate_from_session(&session);
-                        screen.status = format!(
-                            "{}{}",
-                            &meta.id[..meta.id.len().min(8)],
-                            if dry_run {
-                                i18n::t(Msg::SessionStatusDryRun)
-                            } else if screen.auto_approve {
-                                i18n::t(Msg::SessionStatusAuto)
-                            } else {
-                                i18n::t(Msg::SessionStatusBlocked)
-                            }
+                        let analysis = Config::load().map(|c| c.analysis).unwrap_or_default();
+                        let idx = haratsan_analysis::index_service::IndexService::status(
+                            &screen.path,
+                            &analysis,
+                        );
+                        let mode = if dry_run {
+                            i18n::t(Msg::SessionStatusDryRun)
+                        } else if screen.auto_approve {
+                            i18n::t(Msg::SessionStatusAuto)
+                        } else {
+                            i18n::t(Msg::SessionStatusBlocked)
+                        };
+                        let freshness = match idx.freshness.as_str() {
+                            "fresh" => i18n::t(Msg::IndexFresh),
+                            "stale" => i18n::t(Msg::IndexStale),
+                            "building" => i18n::t(Msg::IndexBuilding),
+                            "empty" => i18n::t(Msg::IndexEmpty),
+                            other => other,
+                        };
+                        screen.status = i18n::tr(
+                            Msg::SessionIndexStatus,
+                            &[
+                                ("id", &meta.id[..meta.id.len().min(8)]),
+                                ("mode", mode),
+                                ("freshness", freshness),
+                                ("chunks", &idx.chunk_count.to_string()),
+                            ],
                         );
                     }
                     Err(err) => {
@@ -1563,21 +1580,33 @@ impl SessionScreen {
             "index" => {
                 let sub = parts.next().unwrap_or("status");
                 match sub {
-                    "rebuild" => match haratsan_lang::discover::discover(&self.path) {
-                        Ok(profile) => match haratsan_lang::index::rebuild_index(&profile) {
-                            Ok(syms) => self.push_system(i18n::tr(
-                                Msg::IndexRebuilt,
-                                &[("n", &syms.len().to_string())],
-                            )),
+                    "rebuild" => {
+                        let cfg = Config::load().unwrap_or_default();
+                        match haratsan_analysis::index_service::IndexService::rebuild(
+                            &self.path,
+                            &cfg.analysis,
+                            Some(&cfg.llm),
+                            None,
+                        ) {
+                            Ok(st) => {
+                                let n = st.chunk_count;
+                                if let Ok(profile) = haratsan_lang::discover::discover(&self.path) {
+                                    let _ = haratsan_lang::index::rebuild_index(&profile);
+                                }
+                                self.push_system(i18n::tr(
+                                    Msg::IndexRebuilt,
+                                    &[("n", &n.to_string())],
+                                ));
+                            }
                             Err(e) => self.push_system(i18n::tr(
                                 Msg::IndexRebuildFailed,
                                 &[("err", &format!("{e:#}"))],
                             )),
-                        },
-                        Err(e) => self
-                            .push_system(i18n::tr(Msg::IndexFailed, &[("err", &format!("{e:#}"))])),
-                    },
-                    _ => self.run_analysis_tool("index_status", serde_json::json!({})),
+                        }
+                    }
+                    _ => {
+                        self.run_analysis_tool("index_status", serde_json::json!({"ensure": true}))
+                    }
                 }
             }
             "map" => self.run_analysis_tool("project_map", serde_json::json!({})),

@@ -16,6 +16,33 @@ pub fn build_and_save_plan(ctx: &AgentContext, kind: TestKind) -> Result<TestPla
 }
 
 pub fn resolve_symbol_attach(root: &Path, name: &str) -> Option<(String, String)> {
+    let analysis = haratsan_core::config::AnalysisConfig::default();
+    let _ = haratsan_analysis::index_service::IndexService::ensure(root, &analysis, None, None);
+    if let Ok(hits) = haratsan_analysis::index_service::IndexService::search(
+        root,
+        name,
+        haratsan_analysis::index_service::SearchMode::Lexical,
+        &analysis,
+        None,
+        1,
+    ) {
+        if let Some(h) = hits.into_iter().next() {
+            let preview = haratsan_analysis::context::read_range(
+                root,
+                &h.file,
+                h.start_line,
+                h.end_line.min(h.start_line + 40),
+            )
+            .unwrap_or_default();
+            let label = format!(
+                "{}#L{}-{}",
+                h.file,
+                h.start_line,
+                h.end_line.min(h.start_line + 40)
+            );
+            return Some((label, preview));
+        }
+    }
     let profile = haratsan_lang::discover::discover(root).ok()?;
     let symbols = haratsan_lang::index::index_symbols(&profile).ok()?;
     let q = haratsan_analysis::search::SymbolQuery {

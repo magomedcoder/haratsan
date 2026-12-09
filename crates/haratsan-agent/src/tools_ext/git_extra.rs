@@ -1,6 +1,7 @@
 use crate::AgentContext;
 use crate::tools::{Tool, ToolKind, arg_str, arg_str_opt, truncate};
 use anyhow::Result;
+use haratsan_core::i18n::{self, Msg};
 use serde_json::{Value, json};
 
 fn platform_root(ctx: &AgentContext) -> &std::path::Path {
@@ -59,7 +60,7 @@ impl Tool for GitAdd {
         "git_add"
     }
     fn description(&self) -> &str {
-        "git add paths (never commits)"
+        i18n::t(Msg::ToolGitAdd)
     }
     fn parameters(&self) -> Value {
         json!({
@@ -93,7 +94,7 @@ impl Tool for GitCommit {
         "git_commit"
     }
     fn description(&self) -> &str {
-        "git commit -m (requires explicit message; never auto-commits elsewhere)"
+        i18n::t(Msg::ToolGitCommit)
     }
     fn parameters(&self) -> Value {
         json!({
@@ -126,7 +127,7 @@ impl Tool for GitPush {
         "git_push"
     }
     fn description(&self) -> &str {
-        "git push"
+        i18n::t(Msg::ToolGitPush)
     }
     fn parameters(&self) -> Value {
         json!({
@@ -163,7 +164,7 @@ impl Tool for GitPull {
         "git_pull"
     }
     fn description(&self) -> &str {
-        "git pull"
+        i18n::t(Msg::ToolGitPull)
     }
     fn parameters(&self) -> Value {
         json!({"type":"object","properties":{"remote":{"type":"string"},"rebase":{"type":"boolean"}}})
@@ -192,7 +193,7 @@ impl Tool for GitFetch {
         "git_fetch"
     }
     fn description(&self) -> &str {
-        "git fetch"
+        i18n::t(Msg::ToolGitFetch)
     }
     fn parameters(&self) -> Value {
         json!({"type":"object","properties":{"remote":{"type":"string"}}})
@@ -217,7 +218,7 @@ impl Tool for GitStash {
         "git_stash"
     }
     fn description(&self) -> &str {
-        "git stash push|pop|list"
+        i18n::t(Msg::ToolGitStash)
     }
     fn parameters(&self) -> Value {
         json!({
@@ -249,7 +250,7 @@ impl Tool for GitBranchCreate {
         "git_checkout"
     }
     fn description(&self) -> &str {
-        "git checkout / switch (-b to create)"
+        i18n::t(Msg::ToolGitCheckout)
     }
     fn parameters(&self) -> Value {
         json!({
@@ -285,7 +286,7 @@ impl Tool for GitMerge {
         "git_merge"
     }
     fn description(&self) -> &str {
-        "git merge branch into HEAD (--ff-only unless merge_commit)"
+        i18n::t(Msg::ToolGitMerge)
     }
     fn parameters(&self) -> Value {
         json!({
@@ -325,7 +326,7 @@ impl Tool for GitRebase {
         "git_rebase"
     }
     fn description(&self) -> &str {
-        "git rebase onto target (default: origin/main or main/master)"
+        i18n::t(Msg::ToolGitRebase)
     }
     fn parameters(&self) -> Value {
         json!({
@@ -360,7 +361,7 @@ impl Tool for GitSquash {
         "git_squash"
     }
     fn description(&self) -> &str {
-        "Squash branch commits since merge-base with main/master (refuses on main/master)"
+        i18n::t(Msg::ToolGitSquash)
     }
     fn parameters(&self) -> Value {
         json!({
@@ -390,7 +391,7 @@ impl Tool for GitCherryPick {
         "git_cherry_pick"
     }
     fn description(&self) -> &str {
-        "git cherry-pick <commit>"
+        i18n::t(Msg::ToolGitCherryPick)
     }
     fn parameters(&self) -> Value {
         json!({
@@ -423,7 +424,7 @@ impl Tool for GitRevert {
         "git_revert"
     }
     fn description(&self) -> &str {
-        "git revert --no-edit <commit>"
+        i18n::t(Msg::ToolGitRevert)
     }
     fn parameters(&self) -> Value {
         json!({
@@ -456,7 +457,7 @@ impl Tool for GitRestore {
         "git_restore"
     }
     fn description(&self) -> &str {
-        "git restore path (or --staged)"
+        i18n::t(Msg::ToolGitRestore)
     }
     fn parameters(&self) -> Value {
         json!({
@@ -500,7 +501,7 @@ impl Tool for GitInit {
         "git_init"
     }
     fn description(&self) -> &str {
-        "git init in workspace root"
+        i18n::t(Msg::ToolGitInit)
     }
     fn parameters(&self) -> Value {
         json!({"type": "object", "properties": {}})
@@ -531,7 +532,7 @@ impl Tool for GitBisect {
         "git_bisect"
     }
     fn description(&self) -> &str {
-        "git bisect start|good|bad|reset|run (optional rev or cmd)"
+        i18n::t(Msg::ToolGitBisect)
     }
     fn parameters(&self) -> Value {
         json!({
@@ -567,7 +568,7 @@ impl Tool for GitAbort {
         "git_abort"
     }
     fn description(&self) -> &str {
-        "Abort in-progress rebase|merge|cherry-pick|revert (git <op> --abort)"
+        i18n::t(Msg::ToolGitAbort)
     }
     fn parameters(&self) -> Value {
         json!({

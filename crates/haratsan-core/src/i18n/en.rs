@@ -501,6 +501,159 @@ Commands:
         Msg::ToolConvertDocument => {
             "Convert a document to txt, md, or pdf (LibreOffice/pandoc); writes under .haratsan/docs/converted by default"
         }
+        Msg::ToolProjectMap => {
+            "Compact repository map: languages, packages, entrypoints, test roots, tree"
+        }
+        Msg::ToolOutlineFile => "Symbol outline for a file without full bodies",
+        Msg::ToolFindSymbol => "Find a symbol by name/qualname (exact/prefix/fuzzy) in the index",
+        Msg::ToolFindDefinition => "Locate a symbol definition (+ preview)",
+        Msg::ToolFindReferences => "Symbol usages (graph callers + text fallback)",
+        Msg::ToolGraphLookup => "Code-graph node by name/qualname",
+        Msg::ToolGraphCallers => "Who calls the symbol (depth 1-2)",
+        Msg::ToolGraphCallees => "What the symbol calls (depth 1-2)",
+        Msg::ToolGraphPath => "Shortest path A -> B in the code graph",
+        Msg::ToolGraphNeighbors => "Local graph context around a symbol (callers+callees)",
+        Msg::ToolSemanticSearch => {
+            "Semantic search over embeddings (opt-in [analysis] embeddings=true)"
+        }
+        Msg::ToolExpandContext => "Context around a hit: enclosing symbol, imports, nearby lines",
+        Msg::ToolIndexStatus => {
+            "Unified index status: Merkle freshness, chunks, lexical, vectors, graph"
+        }
+        Msg::ToolLexicalSearch => "Exact/partial search over the sparse n-gram AST-chunk index",
+        Msg::ToolPrepareEditContext => {
+            "Pre-edit context pack: outline + refs/graph + tests (budgeted)"
+        }
+        Msg::ToolExploreProject => {
+            "Read-only explore: task map (files/symbols/notes) for the parent session"
+        }
+        Msg::ToolChangedSymbols => "Symbols touched by git diff (vs base, default HEAD)",
+        Msg::ToolScanProject => "Project profile: language, test commands, capabilities",
+        Msg::ToolBuildPlan => "Build a coverage plan; saves .haratsan/plan.json",
+        Msg::ToolWriteTest => {
+            "Generate a test for a symbol from the current/saved plan and write it (or dry-run)"
+        }
+        Msg::ToolRunTests => "Run a test by path via validate_draft",
+        Msg::ToolRepairTest => "One repair step: fix a failing test via LLM from run error",
+        Msg::ToolDebugFailure => {
+            "Parse traceback/run log: error class, frames, advice (debug --reproduce-only)"
+        }
+        Msg::ToolRunArgv => "Run a whitelisted adapter argv to check a test (filter_name / path)",
+        Msg::ToolDockerInfo => "Check Docker availability (only if run.allow_docker=true)",
+        Msg::ToolSecurityScan => {
+            "Defensive security scan: secrets, RCE sinks, config risks (read-only)"
+        }
+        Msg::ToolSecurityExplain => {
+            "Explain a security finding by id (defensive remediation advice only)"
+        }
+        Msg::ToolSecurityPatch => {
+            "Draft or apply a defensive harden patch for a finding (write; confirm required)"
+        }
+        Msg::ToolProposePlan => {
+            "Plan mode: submit an implementation plan (Markdown). Writes stay blocked until the user approves."
+        }
+        Msg::ToolReadFile => "Read a project file by relative path",
+        Msg::ToolListDir => "List files and directories",
+        Msg::ToolGlob => "Find files by pattern (substring/suffix, e.g. *.rs or test_)",
+        Msg::ToolGrep => {
+            "Regex search over sources: path:line:col + snippet; filters glob/path_prefix/lang"
+        }
+        Msg::ToolWriteFile => {
+            "Write a file (tests mode: test paths only; coding mode: any path under project root)"
+        }
+        Msg::ToolModifyFile => {
+            "Modify a file: replace a line range (start_line/end_line + content/new) or a single old->new fragment"
+        }
+        Msg::ToolApplyPatch => "Apply a simple unified-like patch: replace old with new in a file",
+        Msg::ToolMoveFile => "Move or rename a file within the project root",
+        Msg::ToolDeleteFile => "Delete a file (not a directory) within the project root",
+        Msg::ToolCreateDirectory => "Create a directory; fails if the path already exists",
+        Msg::ToolMoveDirectory => "Move a directory to a path that does not exist yet",
+        Msg::ToolDeleteDirectory => "Delete an empty directory within the project root",
+        Msg::ToolGitStatus => "git status --branch --short",
+        Msg::ToolGitDiff => "git diff; optional base ref (like --base)",
+        Msg::PromptToolsHeader => "# Tools",
+        Msg::PromptIndexHeader => "# Index",
+        Msg::PromptIndexBody => {
+            "- freshness: {freshness}\n- merkle: {merkle}\n- chunks: {chunks} postings: {postings} vectors: {vectors} summaries: {summaries}"
+        }
+        Msg::PromptModuleSummariesHeader => "# Module summaries",
+        Msg::PromptNoModuleSummaries => "(no module summaries)",
+        Msg::SessionIndexStatus => "{id}{mode} · idx:{freshness} c:{chunks}",
+        Msg::IndexFresh => "fresh",
+        Msg::IndexStale => "stale",
+        Msg::IndexBuilding => "building",
+        Msg::IndexEmpty => "empty",
+        Msg::RetrievalTargets => "# Targets",
+        Msg::RetrievalOutlines => "# Outlines",
+        Msg::RetrievalGraphNeighborhood => "# Graph neighborhood",
+        Msg::RetrievalRelatedTests => "# Related test roots",
+        Msg::RetrievalChunkSnippets => "# Chunk snippets",
+        Msg::RetrievalImpactPreview => "# Impact preview",
+        Msg::RetrievalNoCallers => "{name}: no known callers in graph",
+        Msg::RetrievalEditImpacts => "edit {name} impacts: {names}",
+        Msg::RetrievalTruncated => "\n\n[truncated: edit context exceeded budget]",
+        Msg::ToolShell => "Run a shell command in the workspace (streamed to audit; capped output)",
+        Msg::ToolFindDupes => "Find duplicate file contents (by hash) under the project",
+        Msg::ToolFillInMiddle => {
+            "Fill-in-the-middle: complete between prefix and suffix using the LLM"
+        }
+        Msg::ToolForgeCreatePr => "Create a PR/MR via gh or glab (chosen from git remote)",
+        Msg::ToolForgeCreateIssue => {
+            "Create a GitHub/GitLab issue via gh/glab (chosen from git remote)"
+        }
+        Msg::ToolForgeComment => "Comment on a PR/MR or issue via gh/glab (chosen from git remote)",
+        Msg::ToolForgeClose => "Close a PR/MR or issue via gh/glab (chosen from git remote)",
+        Msg::ToolForgeListPrs => "List open PRs/MRs via gh or glab (chosen from git remote)",
+        Msg::ToolLoadSkill => "Load a skill's SKILL.md instructions by name",
+        Msg::ToolKnowledge => "List/search/read knowledge bundles under .haratsan/knowledge",
+        Msg::ToolUpdateMemory => "Replace persistent MEMORY.md under .haratsan/",
+        Msg::ToolSubagent => "Run a named custom/builtin subagent task (explore|tests|docs|list)",
+        Msg::ToolContinueSubagent => {
+            "Continue a finished subagent task by id with a follow-up message"
+        }
+        Msg::ToolWriteDocument => "Write a markdown/text document under the project (docs helper)",
+        Msg::ToolListSkills => "List discovered skills from project and global skill directories",
+        Msg::ToolCreatePatch => {
+            "Create a unified diff patch of the working tree (optionally only tests/)"
+        }
+        Msg::ToolReviewDiff => "LLM review of git diff: summary + risks + suggestions",
+        Msg::ToolGitAdd => "git add paths (never commits)",
+        Msg::ToolGitCommit => {
+            "git commit -m (requires explicit message; never auto-commits elsewhere)"
+        }
+        Msg::ToolGitPush => "git push",
+        Msg::ToolGitPull => "git pull",
+        Msg::ToolGitFetch => "git fetch",
+        Msg::ToolGitStash => "git stash push|pop|list",
+        Msg::ToolGitCheckout => "git checkout / switch (-b to create)",
+        Msg::ToolGitMerge => "git merge branch into HEAD (--ff-only unless merge_commit)",
+        Msg::ToolGitRebase => "git rebase onto target (default: origin/main or main/master)",
+        Msg::ToolGitSquash => {
+            "Squash branch commits since merge-base with main/master (refuses on main/master)"
+        }
+        Msg::ToolGitCherryPick => "git cherry-pick <commit>",
+        Msg::ToolGitRevert => "git revert --no-edit <commit>",
+        Msg::ToolGitRestore => "git restore path (or --staged)",
+        Msg::ToolGitInit => "git init in workspace root",
+        Msg::ToolGitBisect => "git bisect start|good|bad|reset|run (optional rev or cmd)",
+        Msg::ToolGitAbort => "Abort in-progress rebase|merge|cherry-pick|revert (git <op> --abort)",
+        Msg::ToolBuild => "Auto-detect and run the project build command (cargo/npm/go/...)",
+        Msg::ToolFetchUrl => "Fetch a URL as readable text",
+        Msg::ToolBrowse => "Open a web page by url; returns title + text excerpt + numbered links",
+        Msg::ToolWebSearch => "Search the web via DuckDuckGo HTML; returns numbered results",
+        Msg::ToolSshExec => {
+            "Run a remote command via ssh (host from config or args); uses SSH_ASKPASS if set"
+        }
+        Msg::ToolSshConnect => {
+            "Verify SSH connectivity and record host in .haratsan/ssh/sessions.json"
+        }
+        Msg::ToolSshDisconnect => "Remove a host from .haratsan/ssh/sessions.json",
+        Msg::ToolScp => {
+            "Copy files via scp (direction: upload=local->remote or download=remote->local)"
+        }
+        Msg::ToolSftpPut => "Upload a local file via sftp batch put",
+        Msg::ToolSftpGet => "Download a remote file via sftp batch get",
         Msg::ErrDocsMissingBin => {
             "document tool needs `{bin}` on PATH (or set [documents] path in haratsan.toml)"
         }
@@ -883,7 +1036,7 @@ Commands:
         Msg::PromptSemanticReady => "- semantic_search: embeddings enabled",
         Msg::PromptSemanticOptIn => "- semantic_search: opt-in ([analysis] embeddings = true)",
         Msg::PromptAnalysisNav => {
-            "# Code navigation\n- Prefer find_symbol / grep / semantic_search / project_map / outline_file before read_file.\n- For relationships: graph_callers / graph_callees / find_references.\n- Keep tool output small; truncations are marked."
+            "# Code navigation\n- Order: project_map / explore_project -> find_symbol / lexical_search -> outline_file / prepare_edit_context -> (graph_*) -> read_file. Do not use shell to navigate.\n- Before write/patch: call prepare_edit_context for the target symbol/file.\n- Search: lexical_search (exact/partial) + semantic_search (hybrid when embeddings on).\n- Relationships: graph_callers / graph_callees / find_references as facts from the graph.\n- Keep tool output small; truncations are marked."
         }
     }
 }

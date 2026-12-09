@@ -342,22 +342,21 @@ fn handle_slash(
         }
         "index" => {
             let sub = parts.next().unwrap_or("status");
-            if sub == "rebuild" {
-                let syms = haratsan_lang::index::rebuild_index(&ctx.profile)?;
-                println!(
-                    "{}",
-                    i18n::tr(Msg::IndexRebuilt, &[("n", &syms.len().to_string())])
-                );
+            let args = if sub == "rebuild" {
+                serde_json::json!({"rebuild": true})
             } else {
-                let args = serde_json::json!({});
-                let out = tools::default_registry(ctx)
-                    .get("index_status")
-                    .ok_or_else(|| {
-                        anyhow::anyhow!(i18n::tr(Msg::ToolMissing, &[("name", "index_status")]))
-                    })?
-                    .execute(ctx, &args)?;
-                println!("{out}");
+                serde_json::json!({"ensure": true})
+            };
+            let out = tools::default_registry(ctx)
+                .get("index_status")
+                .ok_or_else(|| {
+                    anyhow::anyhow!(i18n::tr(Msg::ToolMissing, &[("name", "index_status")]))
+                })?
+                .execute(ctx, &args)?;
+            if sub == "rebuild" {
+                println!("{}", i18n::tr(Msg::IndexRebuilt, &[("n", "?")]));
             }
+            println!("{out}");
             Ok(SlashAction::Continue)
         }
         "map" | "list_files" => {
