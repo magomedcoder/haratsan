@@ -1,11 +1,11 @@
 # Конфиг `haratsan.toml`
 
 Один файл: **`~/.haratsan/haratsan.toml`** (или `$HARATSAN_HOME/haratsan.toml`).  
-Создаётся при первом запуске. **Нет** per-project overlay.
+Создаётся при первом запуске, если отсутствует. **Нет** per-project overlay.
 
 Model и активный provider выбираются в TUI (`/model`) или CLI (`--model`, `haratsan models` / `providers`).
 
-Workflows только в **`~/.haratsan/workflows/`**.
+Workflows: только **`~/.haratsan/workflows/`**.
 
 ## Пример
 
@@ -28,7 +28,7 @@ enabled = false
 # [mcp.servers.example]
 # url = "http://127.0.0.1:3000/mcp"
 # approval_mode = "once"         # once | always | never
-# Stdio:
+# Stdio-альтернатива:
 # command = "npx"
 # args = ["-y", "@modelcontextprotocol/server-filesystem", "."]
 
@@ -40,24 +40,32 @@ enabled = false
 
 Неизвестные ключи ломают загрузку (`deny_unknown_fields`).
 
-## Что остаётся в toml
+## Что остаётся настраиваемым
 
-| Ключ                       | Смысл                                                            |
-| -------------------------- | ---------------------------------------------------------------- |
-| `locale`                   | `en` \| `ru`                                                     |
-| `[[providers]]`            | OpenAI-compat LLM (failover = остальные провайдеры после active) |
-| `[run].agent_auto_approve` | Авто-approve Write/Shell                                         |
-| `[run].allow_docker`       | Docker tools                                                     |
-| `[run].android_opt_in`     | Android instrumented tests                                       |
-| `[mcp]`                    | MCP (HTTP `url` или stdio `command`/`args`)                      |
-| `[permissions]`            | allow/deny списки tools                                          |
+| Ключ                       | Смысл                                                                                                  |
+| -------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `locale`                   | `en` \| `ru` (при первом TUI спрашивает, если не задан; также `--locale` / `HARATSAN_LOCALE` / `LANG`) |
+| `[[providers]]`            | OpenAI-compat LLM endpoints (failover = список после active)                                           |
+| `[run].agent_auto_approve` | Авто-approve Write/Shell (TUI `/permissions` всё ещё может менять сессию)                              |
+| `[run].allow_docker`       | Docker tools                                                                                           |
+| `[run].android_opt_in`     | Android instrumented tests                                                                             |
+| `[mcp]`                    | MCP-серверы (HTTP `url` или stdio `command`/`args`)                                                    |
+| `[permissions]`            | Опциональные allow/deny списки tools                                                                   |
 
 ## Built-in (не в toml)
 
-- LLM: `max_tokens`, таймауты, reconnect + failover провайдеров
-- Лимиты run: repair, timeout, context, deadline, `max_items`
-- Analysis: index + graph; IndexService (Merkle + AST chunks + sparse lexical + embeddings opt-in)
-- Security / documents / git / SSH / web - код
-- Tool packs по режиму (`coding` / `tests`)
+- LLM: `max_tokens`, connect/idle/request timeouts, stream reconnect + failover провайдеров
+- Лимиты run: repair-попытки, timeout команд, размер контекста, deadline агента, plan `max_items`
+- Analysis: index + graph включены; IndexService (Merkle + AST chunks + sparse lexical + opt-in embeddings); embeddings выключены, пока не включите
+- Defaults security scan; deep/advisories через `/security` tools
+- Documents: бинарники из PATH, OCR `eng+rus`, кэш включён
+- Git: без auto-stage / auto-rebase
+- SSH: `ask`; web search: встроенный engine по умолчанию
+- Tool packs по режиму (`coding` vs `tests`)
 
-См. [modes.md](modes.md), [getting-started.md](getting-started.md).
+## Когда нужен LLM
+
+**Нужен:** TUI / `--plain` промпты; `/tests` generate·run·repair; `/wiki` analyze; LLM security-патчи.  
+**Не нужен:** `/scan` / `/plan`, `/security` scan без LLM-патча, `ui init`, `models`, `providers`, части `doctor`.
+
+См. [modes.md](modes.md) [getting-started.md](getting-started.md).

@@ -2,6 +2,7 @@ use super::TuiOptions;
 use super::event::Event;
 use super::recents::Recents;
 use super::screens::Screen;
+use super::screens::language::{LanguageAction, LanguageScreen};
 use super::screens::picker::{PickerAction, PickerScreen};
 use super::screens::session::{SessionAction, SessionScreen};
 use super::theme::Theme;
@@ -63,15 +64,29 @@ impl App {
             last_title: "haratsan".into(),
             askpass_rx,
         };
-        if let Some(path) = opts.path {
+        if haratsan_core::config::locale_needs_pick() {
+            app.screen = Screen::Language(LanguageScreen::new(opts.path.clone()));
+        } else if let Some(path) = opts.path {
             app.set_project(path);
-        } else if let Some(last) = Recents::load().last_root.filter(|p| p.is_dir()) {
-            app.set_project(last);
         } else {
             app.screen = Screen::Picker(PickerScreen::new(None));
         }
         app.session_id = None;
         app
+    }
+
+    fn finish_language_pick(
+        &mut self,
+        locale: haratsan_core::i18n::Locale,
+        pending: Option<PathBuf>,
+    ) {
+        haratsan_core::i18n::set_locale(locale);
+        let _ = haratsan_core::config::persist_locale(locale.as_str());
+        if let Some(path) = pending {
+            self.set_project(path);
+        } else {
+            self.screen = Screen::Picker(PickerScreen::new(None));
+        }
     }
 
     fn park_active_session(&mut self) {
@@ -200,6 +215,7 @@ impl App {
             }
             Screen::Session(_) => i18n::t(Msg::WinTitleIdle).into(),
             Screen::Picker(_) => i18n::t(Msg::WinTitlePicker).into(),
+            Screen::Language(_) => "haratsan · language / язык".into(),
         };
         if title != self.last_title {
             self.last_title = title.clone();
@@ -405,11 +421,19 @@ impl App {
             return;
         }
 
-        if self.handle_workspace_keys(key) {
+        if !matches!(self.screen, Screen::Language(_)) && self.handle_workspace_keys(key) {
             return;
         }
 
         match &mut self.screen {
+            Screen::Language(lang) => {
+                let pending = lang.pending_path.clone();
+                match lang.handle_key(key) {
+                    LanguageAction::None => {}
+                    LanguageAction::Quit => self.should_quit = true,
+                    LanguageAction::Chosen(locale) => self.finish_language_pick(locale, pending),
+                }
+            }
             Screen::Picker(picker) => {
                 if key.modifiers.contains(KeyModifiers::CONTROL) && key.code == KeyCode::Char('o') {
                     return;
@@ -421,7 +445,7 @@ impl App {
                             let idx = self.tab_idx.min(self.tabs.len() - 1);
                             self.tab_idx = usize::MAX;
                             self.activate_tab(idx);
-                        } else if matches!(key.code, KeyCode::Char('q')) {
+                        } else {
                             self.should_quit = true;
                         }
                     }

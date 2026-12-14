@@ -63,6 +63,9 @@ pub(crate) fn t(msg: Msg) -> &'static str {
         Msg::PickerStatusNav => {
             "↑↓ navigate  Enter open folder  -> worktrees  Ctrl+Enter select  Esc cancel"
         }
+        Msg::PickerStatusRecents => {
+            "recent projects (* )  Enter open  browse folders below for a new project  Esc quit"
+        }
         Msg::PickerStatusWorktrees => {
             "worktrees - Enter open  type name then +/Ctrl+N create  Del remove  <- back  Esc"
         }
@@ -82,6 +85,7 @@ pub(crate) fn t(msg: Msg) -> &'static str {
         Msg::SessionCleared => "session cleared",
         Msg::SessionSwitched => "session ready",
         Msg::SessionRunning => "running... Esc to cancel",
+        Msg::SessionEscHint => "Esc to cancel",
         Msg::SessionCancelReq => "cancel requested...",
         Msg::SessionHelp => {
             "\
@@ -145,7 +149,7 @@ Commands"
         Msg::BadgePerm => "perm",
         Msg::BadgePlan => "PLAN",
         Msg::StatusIdle => "idle",
-        Msg::CtxGauge => "ctx {used}/{limit}",
+        Msg::CtxGauge => "ctx {used}",
         Msg::PermWaitYn => "wait y/N",
         Msg::StatusHelpHint => " /help",
         Msg::StatusOpenEditor => "Ctrl+E - open $EDITOR",
@@ -598,13 +602,6 @@ Commands:
         Msg::ToolFillInMiddle => {
             "Fill-in-the-middle: complete between prefix and suffix using the LLM"
         }
-        Msg::ToolForgeCreatePr => "Create a PR/MR via gh or glab (chosen from git remote)",
-        Msg::ToolForgeCreateIssue => {
-            "Create a GitHub/GitLab issue via gh/glab (chosen from git remote)"
-        }
-        Msg::ToolForgeComment => "Comment on a PR/MR or issue via gh/glab (chosen from git remote)",
-        Msg::ToolForgeClose => "Close a PR/MR or issue via gh/glab (chosen from git remote)",
-        Msg::ToolForgeListPrs => "List open PRs/MRs via gh or glab (chosen from git remote)",
         Msg::ToolLoadSkill => "Load a skill's SKILL.md instructions by name",
         Msg::ToolKnowledge => "List/search/read knowledge bundles under .haratsan/knowledge",
         Msg::ToolUpdateMemory => "Replace persistent MEMORY.md under .haratsan/",
@@ -735,8 +732,6 @@ Commands:
         Msg::WorkflowRunResult => "workflow {name} ok={ok} fail={fail}\n{log}",
         Msg::UsageWorkflowRun => "usage: /workflow run <name|path> [--dry-run]",
         Msg::UsageWorkflow => "usage: /workflow [list|run name] (got {sub})",
-        Msg::UsageComment => "usage: /comment <n> <body>",
-        Msg::UsageClose => "usage: /close <n>",
         Msg::AgentInfo => {
             "haratsan coding agent\nroot={root}\nlanguage={lang}\nmode={mode}\ncheckpoints={n}"
         }
@@ -897,8 +892,6 @@ Commands:
         Msg::DebugAdviceReproduce => {
             "tip: in TUI ask the agent to reproduce from a traceback / use debug_failure\n"
         }
-        Msg::DefaultPrTitle => "haratsan PR",
-        Msg::DefaultIssueTitle => "haratsan issue",
 
         Msg::ErrUnknownTestKind => "unknown test kind: {kind}",
         Msg::ProposePlanRecorded => {

@@ -54,8 +54,8 @@ case "$(uname -s)" in
             aarch64|arm64) arch=aarch64 ;;
             *)             die "unsupported Linux architecture: $(uname -m)" ;;
         esac
-        target="${arch}-unknown-linux-musl"
-        fallback="${arch}-unknown-linux-gnu"
+        target="${arch}-linux-gnu"
+        fallback="${arch}-linux-musl"
         ;;
     Darwin)
         case "$(uname -m)" in

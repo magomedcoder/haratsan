@@ -376,18 +376,23 @@ fn runtime_target() -> Result<String> {
             other => bail!("unsupported architecture: {other}"),
         };
         match os {
-            "Linux" => Ok(format!("{arch}-unknown-linux-musl")),
+            "Linux" => Ok(format!("{arch}-linux-gnu")),
             "Darwin" => Ok(format!("{arch}-apple-darwin")),
             other => bail!("unsupported OS: {other}"),
         }
     }
 }
 
+fn asset_label(target: &str) -> String {
+    target.replace("-unknown-linux-", "-linux-")
+}
+
 fn asset_name(tag: &str, target: &str) -> String {
-    if target.contains("windows") {
-        format!("haratsan-{tag}-{target}.zip")
+    let label = asset_label(target);
+    if label.contains("windows") {
+        format!("haratsan-{tag}-{label}.zip")
     } else {
-        format!("haratsan-{tag}-{target}.tar.gz")
+        format!("haratsan-{tag}-{label}.tar.gz")
     }
 }
 
@@ -496,8 +501,12 @@ mod tests {
     #[test]
     fn asset_names() {
         assert_eq!(
-            asset_name("v0.2.0", "x86_64-unknown-linux-musl"),
-            "haratsan-v0.2.0-x86_64-unknown-linux-musl.tar.gz"
+            asset_name("v0.2.0", "x86_64-unknown-linux-gnu"),
+            "haratsan-v0.2.0-x86_64-linux-gnu.tar.gz"
+        );
+        assert_eq!(
+            asset_name("v0.2.0", "x86_64-linux-musl"),
+            "haratsan-v0.2.0-x86_64-linux-musl.tar.gz"
         );
         assert_eq!(
             asset_name("v0.2.0", "x86_64-pc-windows-msvc"),

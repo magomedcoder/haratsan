@@ -40,8 +40,6 @@ pub fn haratsan_home() -> PathBuf {
 }
 
 const GLOBAL_CONFIG_TEMPLATE: &str = r#"
-locale = "en"
-
 [[providers]]
 id = "llamacpp"
 kind = "openai_compat"
@@ -113,6 +111,40 @@ pub fn persist_llm_provider(provider_id: &str) -> Result<PathBuf> {
     std::fs::write(&tmp, format!("{id}\n")).with_context(|| i18n::io_ctx(Msg::IoWrite, &tmp))?;
     std::fs::rename(&tmp, &path).with_context(|| i18n::io_ctx(Msg::IoWrite, &path))?;
     Ok(path)
+}
+
+pub fn persist_locale(locale: &str) -> Result<PathBuf> {
+    let loc = locale.trim();
+    if crate::i18n::Locale::parse(loc).is_none() {
+        anyhow::bail!("unsupported locale: {loc}");
+    }
+    let path = ensure_global_config()?;
+    let text = std::fs::read_to_string(&path).unwrap_or_default();
+    let line = format!("locale = \"{loc}\"");
+    let updated = match regex::Regex::new(r#"(?m)^\s*#?\s*locale\s*=\s*"[^"]*"\s*$"#) {
+        Ok(re) if re.is_match(&text) => re.replace(&text, line.as_str()).into_owned(),
+        _ => format!("{line}\n{text}"),
+    };
+    let home = haratsan_home();
+    let tmp = home.join("haratsan.toml.tmp");
+    std::fs::write(&tmp, &updated).with_context(|| i18n::io_ctx(Msg::IoWrite, &tmp))?;
+    std::fs::rename(&tmp, &path).with_context(|| i18n::io_ctx(Msg::IoWrite, &path))?;
+    Ok(path)
+}
+
+pub fn locale_needs_pick() -> bool {
+    if crate::i18n::is_forced() {
+        return false;
+    }
+    match Config::load() {
+        Ok(cfg) => cfg
+            .locale
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .is_none(),
+        Err(_) => true,
+    }
 }
 
 pub fn persist_llm_model(model: &str) -> Result<PathBuf> {
@@ -223,9 +255,23 @@ mod tests {
         let home = tempfile::tempdir().unwrap();
         let cfg = with_haratsan_home(home.path(), || Config::load().unwrap());
         assert!(home.path().join("haratsan.toml").is_file());
+        assert!(cfg.locale.is_none());
         assert_eq!(cfg.run.repair_attempts, 3);
         assert!(cfg.run.agent_auto_approve);
         assert_eq!(cfg.llm.active_provider().id, "llamacpp");
+    }
+
+    #[test]
+    fn persist_locale_and_needs_pick() {
+        let home = tempfile::tempdir().unwrap();
+        with_haratsan_home(home.path(), || {
+            crate::i18n::init_from_env(None);
+            assert!(locale_needs_pick());
+            persist_locale("ru").unwrap();
+            let cfg = Config::load().unwrap();
+            assert_eq!(cfg.locale.as_deref(), Some("ru"));
+            assert!(!locale_needs_pick());
+        });
     }
 
     #[test]

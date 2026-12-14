@@ -1,6 +1,6 @@
 # Coding-агент
 
-Консольный агент: читает репозиторий, меняет файлы, запускает команды, открывает PR - через OpenAI-compatible модель.
+Используйте Haratsan как консольный coding-агент: читает репозиторий, меняет файлы, запускает команды - через OpenAI-compatible модель.
 
 ## Запуск
 
@@ -11,41 +11,55 @@ haratsan /путь/к/проекту --dry-run
 haratsan /путь/к/проекту --session <id>
 ```
 
-Флаги: `--model`, `--mode`, `--dry-run`, `--session`, `--locale`.  
-`--plain` - classic REPL вместо TUI (запасной режим).
+Полезные флаги: `--model`, `--mode`, `--dry-run`, `--session`, `--locale`.  
+`--plain` открывает классический REPL вместо TUI (запасной режим).
 
-Режимы: [modes.md](modes.md).
+См. [режимы](modes.md) для `coding` vs `tests` и plan mode.
 
 ## Типичный поток (TUI)
 
-1. Открыть проект -> `/model` при необходимости.
-2. Контекст: `@src/foo.rs`, `@SymbolName`.
-3. Промпт или `/run ...`.
-4. Если агент задал уточняющие вопросы - ответьте следующим сообщением.
-5. Пока идёт job: `Enter` - steer текущего хода; `Alt+Enter` - в очередь **pending** (`/pending list|delete N|clear`).
-6. Approve Write/Shell (`y`/`n`), если нужно.
-7. Агент пишет на диск tools’ами, гоняет проверки, даёт краткий итог.
-8. `/diff`, `/branch`, коммит через агент/git.
+1. Открыть проект -> при необходимости выбрать модель через `/model`.
+2. Контекст: `@src/foo.rs` или `@SymbolName`.
+3. Запрос на естественном языке или `/run <prompt>`.
+4. Если агент задал уточняющие вопросы - ответьте следующим сообщением (отдельной команды нет).
+5. Пока идёт job, можно печатать: `Enter` - steer текущего хода; `Alt+Enter` - в очередь **pending** после прогона (`/pending list|delete N|clear`).
+6. Approve Write/Shell, если permissions требуют (`y` / `n`).
+7. Агент пишет на диск через tools, гоняет проверки, даёт краткий итог (не простыню кода).
+8. Смотрите `/diff`, `/branch`, коммит через агент или git slash.
 
-Параллельно: `Ctrl+T` / `/tab` - ещё одна вкладка на том же проекте; `Ctrl+Tab` - переключение. У каждой вкладки свой job.
+Параллельно: `Ctrl+T` / `/tab` - ещё одна вкладка сессии на том же проекте; `Ctrl+Tab` - переключение. У каждой вкладки свой agent job.
 
-См. [modes.md](modes.md) § Цикл агента (write-first). Клавиши: [ui.md](ui.md).
+См. [modes.md](modes.md) § Цикл агента (write-first). Полные клавиши: [ui.md](ui.md).
 
 ## Возможности
 
-Файлы, git/forge, shell (whitelist), анализ (`/map`, `/symbol`, `/search` hybrid, `/index`; tools `lexical_search`, `prepare_edit_context`, `explore_project`), документы (`/show_file`, `/convert`), `/security`, `/tests`, `/wiki`, MCP/SSH при конфиге.  
-Полный slash: [ui.md](ui.md).
+| Область   | Примеры                                                                                                                                                                   |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Файлы     | read, grep, write, patch, move, delete (внутри корня проекта)                                                                                                             |
+| Git       | status, diff, commit, push/pull, branch, ... (только стандартный git)                                                                                                     |
+| Shell     | whitelist argv tools; Docker только если `run.allow_docker`                                                                                                               |
+| Анализ    | `/map`, `/symbol`, `/refs`, `/search` (hybrid), `/index`; tools `lexical_search`, `prepare_edit_context`, `explore_project`; IndexService в `.haratsan/workspace/<hash>/` |
+| Документы | `/show_file`, `/convert` (PDF/office/OCR)                                                                                                                                 |
+| Security  | `/security` - explain -> review patch -> apply                                                                                                                            |
+| Тесты     | `/tests`, `/mode tests`                                                                                                                                                   |
+| Wiki      | `/wiki`                                                                                                                                                                   |
+| MCP / SSH | при включении в конфиге                                                                                                                                                   |
+
+Полный список slash: [ui.md](ui.md).
 
 ## Безопасные привычки
 
-- Крупные изменения: `/plan_mode on` -> review -> approve.
-- `--dry-run` или `/permissions readonly` при исследовании.
-- `agent_auto_approve = false`, если нужен confirm на каждую запись.
+- Для крупных изменений: `/plan_mode on` -> review плана -> approve.
+- Используйте `--dry-run` или `/permissions readonly` при исследовании.
+- Держите `agent_auto_approve = false`, если нужен confirm на каждую запись.
+- Секреты: не вставляйте ключи в чат; findings в security-отчётах редактируются.
 
 ## Сессии
 
-`--session <id>` или в TUI: `/session`, `/session new`, `/tab`, `/prune ...`.  
-`/session` меняет чат в текущей вкладке (во время job - откройте `/tab`).  
-`/recent` - **проекты**, не чаты.
+Открытие: `--session <id>` или в TUI: `/session`, `/session new`, `/tab`, `/prune ...`.  
+`/session` переключает чат внутри текущей вкладки (во время job заблокировано - откройте `/tab`).  
+`/recent` - список **проектов**, не чатов.
 
-Дальше: [testing.md](testing.md) [ui.md](ui.md) [cli.md](cli.md).
+## Дальше
+
+- [Режимы](modes.md) [Тестирование](testing.md) [TUI](ui.md) [CLI-утилиты](cli.md)

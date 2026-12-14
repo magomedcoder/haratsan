@@ -42,15 +42,15 @@ Unknown keys fail loading (`deny_unknown_fields`).
 
 ## What stays configurable
 
-| Key                        | Meaning                                                                |
-| -------------------------- | ---------------------------------------------------------------------- |
-| `locale`                   | `en` \| `ru` (also `--locale` / `LANG`)                                |
-| `[[providers]]`            | OpenAI-compat LLM endpoints (failover order = list after active)       |
-| `[run].agent_auto_approve` | Auto-approve Write/Shell (TUI `/permissions` can still change session) |
-| `[run].allow_docker`       | Docker tools                                                           |
-| `[run].android_opt_in`     | Android instrumented tests                                             |
-| `[mcp]`                    | MCP servers (HTTP `url` or stdio `command`/`args`)                     |
-| `[permissions]`            | Optional tool allow/deny lists                                         |
+| Key                        | Meaning                                                                                     |
+| -------------------------- | ------------------------------------------------------------------------------------------- |
+| `locale`                   | `en` \| `ru` (first TUI launch asks if unset; also `--locale` / `HARATSAN_LOCALE` / `LANG`) |
+| `[[providers]]`            | OpenAI-compat LLM endpoints (failover order = list after active)                            |
+| `[run].agent_auto_approve` | Auto-approve Write/Shell (TUI `/permissions` can still change session)                      |
+| `[run].allow_docker`       | Docker tools                                                                                |
+| `[run].android_opt_in`     | Android instrumented tests                                                                  |
+| `[mcp]`                    | MCP servers (HTTP `url` or stdio `command`/`args`)                                          |
+| `[permissions]`            | Optional tool allow/deny lists                                                              |
 
 ## Built-in (not in toml)
 

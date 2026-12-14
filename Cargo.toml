@@ -23,7 +23,6 @@ haratsan-fs = { path = "crates/haratsan-fs" }
 haratsan-shell = { path = "crates/haratsan-shell" }
 haratsan-askpass = { path = "crates/haratsan-askpass" }
 haratsan-git = { path = "crates/haratsan-git" }
-haratsan-forge = { path = "crates/haratsan-forge" }
 haratsan-web = { path = "crates/haratsan-web" }
 haratsan-mcp = { path = "crates/haratsan-mcp" }
 haratsan-ssh = { path = "crates/haratsan-ssh" }

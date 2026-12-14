@@ -11,12 +11,29 @@ use std::time::{Duration, Instant};
 use tracing::{info, warn};
 
 pub type OnDelta = std::sync::Arc<dyn Fn(&str) + Send + Sync>;
+pub type OnActivity = std::sync::Arc<dyn Fn(ActivityMsg) + Send + Sync>;
+
+#[derive(Debug, Clone)]
+pub enum ActivityMsg {
+    ModelTurn {
+        label: String,
+    },
+    ToolStart {
+        name: String,
+        arguments: String,
+        label: String,
+    },
+    Done {
+        label: String,
+    },
+}
 
 #[derive(Clone)]
 pub struct AgentOptions {
     pub deadline_secs: u64,
     pub stream: bool,
     pub on_delta: Option<OnDelta>,
+    pub on_activity: Option<OnActivity>,
 }
 
 impl std::fmt::Debug for AgentOptions {
@@ -25,6 +42,10 @@ impl std::fmt::Debug for AgentOptions {
             .field("deadline_secs", &self.deadline_secs)
             .field("stream", &self.stream)
             .field("on_delta", &self.on_delta.as_ref().map(|_| "Some(..)"))
+            .field(
+                "on_activity",
+                &self.on_activity.as_ref().map(|_| "Some(..)"),
+            )
             .finish()
     }
 }
@@ -51,6 +72,40 @@ impl<'a> AgentLoop<'a> {
             registry,
             opts,
         }
+    }
+
+    fn emit_activity(&self, msg: ActivityMsg) {
+        if let Some(cb) = &self.opts.on_activity {
+            cb(msg);
+        }
+    }
+
+    fn step_model(&self, progress: &mut Progress, turn: u32) {
+        let label = i18n::tr(Msg::AgentStepModel, &[("turn", &turn.to_string())]);
+        progress.step(&label);
+        if let Some(cb) = &self.opts.on_delta {
+            cb(haratsan_providers::STREAM_RESET);
+        }
+        self.emit_activity(ActivityMsg::ModelTurn { label });
+    }
+
+    fn step_tool_start(&self, progress: &mut Progress, name: &str, arguments: &str) {
+        let label = i18n::tr(Msg::AgentStepTool, &[("name", name)]);
+        progress.step(&label);
+        if let Some(cb) = &self.opts.on_delta {
+            cb(haratsan_providers::STREAM_RESET);
+        }
+        self.emit_activity(ActivityMsg::ToolStart {
+            name: name.to_string(),
+            arguments: arguments.to_string(),
+            label,
+        });
+    }
+
+    fn step_done(&self, progress: &mut Progress) {
+        let label = i18n::t(Msg::AgentStepDone).to_string();
+        progress.step(&label);
+        self.emit_activity(ActivityMsg::Done { label });
     }
 
     pub fn run(&mut self, session: &mut AgentSession) -> Result<AgentOutcome> {
@@ -92,10 +147,7 @@ impl<'a> AgentLoop<'a> {
                 self.ctx.config.run.max_context_chars,
             )?;
 
-            progress.step(&i18n::tr(
-                Msg::AgentStepModel,
-                &[("turn", &turn.to_string())],
-            ));
+            self.step_model(&mut progress, turn);
             session.turns = session.turns.saturating_add(1);
 
             let tools = self.registry.specs();
@@ -109,7 +161,7 @@ impl<'a> AgentLoop<'a> {
                 session
                     .messages
                     .push(ChatMessage::assistant(result.content, vec![]));
-                progress.step(i18n::t(Msg::AgentStepDone));
+                self.step_done(&mut progress);
                 break;
             }
 
@@ -131,14 +183,17 @@ impl<'a> AgentLoop<'a> {
                 if self.ctx.cancel.load(Ordering::SeqCst) {
                     cancelled = true;
                 } else {
+                    for tc in &read_batch {
+                        self.step_tool_start(
+                            &mut progress,
+                            &tc.function.name,
+                            &tc.function.arguments,
+                        );
+                    }
                     let results = self.execute_reads_parallel(&read_batch);
                     for (tc, content) in read_batch.iter().zip(results) {
                         session.tool_calls = session.tool_calls.saturating_add(1);
                         info!(tool = %tc.function.name, "tool_result");
-                        progress.step(&i18n::tr(
-                            Msg::AgentStepTool,
-                            &[("name", &tc.function.name)],
-                        ));
                         session
                             .messages
                             .push(ChatMessage::tool(&tc.id, truncate_result(&content)));
@@ -154,16 +209,13 @@ impl<'a> AgentLoop<'a> {
                     }
                     session.tool_calls = session.tool_calls.saturating_add(1);
 
+                    self.step_tool_start(&mut progress, &tc.function.name, &tc.function.arguments);
                     let tool_result = self.execute_one(&tc.function.name, &tc.function.arguments);
                     let content = match tool_result {
                         Ok(s) => s,
                         Err(err) => i18n::tr(Msg::AgentToolError, &[("err", &format!("{err:#}"))]),
                     };
                     info!(tool = %tc.function.name, "tool_result");
-                    progress.step(&i18n::tr(
-                        Msg::AgentStepTool,
-                        &[("name", &tc.function.name)],
-                    ));
                     session
                         .messages
                         .push(ChatMessage::tool(&tc.id, truncate_result(&content)));

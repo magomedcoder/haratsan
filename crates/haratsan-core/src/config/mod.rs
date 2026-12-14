@@ -20,7 +20,9 @@ pub use llm::{
     LLM_CONNECT_TIMEOUT_SECS, LLM_MAX_TOKENS, LLM_REQUEST_TIMEOUT_SECS, LLM_STREAM_IDLE_SECS,
     LlmConfig, LlmProviderConfig,
 };
-pub use load::{haratsan_home, persist_llm_model, persist_llm_provider};
+pub use load::{
+    haratsan_home, locale_needs_pick, persist_llm_model, persist_llm_provider, persist_locale,
+};
 pub use mcp::{McpConfig, McpServerConfig};
 pub use permissions::PermissionsConfig;
 pub use run::RunConfig;

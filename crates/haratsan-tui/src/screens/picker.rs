@@ -404,7 +404,9 @@ impl PickerScreen {
         if self.selected >= self.rows.len() {
             self.selected = self.rows.len().saturating_sub(1);
         }
-        self.status = if adapter::has_manifest(&self.cwd) {
+        self.status = if self.show_recents && filter.is_empty() && !self.recents.paths.is_empty() {
+            i18n::t(Msg::PickerStatusRecents).into()
+        } else if adapter::has_manifest(&self.cwd) {
             i18n::t(Msg::PickerStatusProject).into()
         } else {
             i18n::t(Msg::PickerStatusNav).into()

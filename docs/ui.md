@@ -3,7 +3,7 @@
 Slash commands, keybinds, and attachments.
 
 ```bash
-haratsan
+haratsan # project picker (recents + browse / open new)
 haratsan /path/to/project
 haratsan /path/to/project --dry-run
 haratsan /path/to/project --session <id>
@@ -154,7 +154,7 @@ There is **no** `/theme` - one fixed palette.
 
 Bins on `PATH`. Converted output under `.haratsan/docs/converted/`.
 
-### Git & forge
+### Git
 
 | Command         | Description                       |
 | --------------- | --------------------------------- |
@@ -177,10 +177,6 @@ Bins on `PATH`. Converted output under `.haratsan/docs/converted/`.
 | `/show`         | `git show`                        |
 | `/init_repo`    | `git init`                        |
 | `/bisect`       | `git bisect`                      |
-| `/pr`           | Pull request                      |
-| `/issue`        | Issue                             |
-| `/comment`      | Comment on forge item             |
-| `/close`        | Close issue / PR                  |
 | `/review`       | Code review                       |
 | `/auto_review`  | Auto review                       |
 | `/create_patch` | Create patch                      |

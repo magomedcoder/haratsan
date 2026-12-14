@@ -1,5 +1,6 @@
 use haratsan_agent::{
-    AgentOutcome, PermissionMode, PermissionPolicy, RunOneShotOpts, open_context, run_one_shot,
+    ActivityMsg, AgentOutcome, PermissionMode, PermissionPolicy, RunOneShotOpts, open_context,
+    run_one_shot,
 };
 use haratsan_core::model::AgentMode;
 use std::collections::VecDeque;
@@ -21,6 +22,7 @@ pub struct Job {
     pub cancel: Arc<AtomicBool>,
     pub steer: Arc<Mutex<VecDeque<String>>>,
     pub stream_buf: Arc<Mutex<String>>,
+    pub activity_rx: Receiver<ActivityMsg>,
     pub perm_rx: Receiver<PermReq>,
     pub started: Instant,
 }
@@ -44,12 +46,14 @@ pub fn spawn_agent_job(args: SpawnAgentArgs) -> Job {
     let stream_buf = Arc::new(Mutex::new(String::new()));
     let stream_job = Arc::clone(&stream_buf);
     let (tx, rx) = mpsc::channel();
+    let (activity_tx, activity_rx) = mpsc::channel::<ActivityMsg>();
     let (perm_tx, perm_rx) = mpsc::sync_channel::<PermReq>(0);
     let job = Job {
         rx,
         cancel,
         steer,
         stream_buf,
+        activity_rx,
         perm_rx,
         started: Instant::now(),
     };
@@ -116,12 +120,19 @@ pub fn spawn_agent_job(args: SpawnAgentArgs) -> Job {
                     }
                 }) as Arc<dyn Fn(&str) + Send + Sync>
             };
+            let on_activity = {
+                let activity_tx = activity_tx;
+                Arc::new(move |msg: ActivityMsg| {
+                    let _ = activity_tx.send(msg);
+                }) as Arc<dyn Fn(ActivityMsg) + Send + Sync>
+            };
             run_one_shot(
                 &ctx,
                 &prompt,
                 RunOneShotOpts {
                     resume: true,
                     on_delta: Some(on_delta),
+                    on_activity: Some(on_activity),
                     session_id: if session_id.is_empty() {
                         None
                     } else {

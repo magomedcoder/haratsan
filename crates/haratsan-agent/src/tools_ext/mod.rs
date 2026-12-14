@@ -1,6 +1,5 @@
 use haratsan_core::i18n::{self, Msg};
 pub(crate) mod build;
-mod forge;
 mod git_extra;
 pub(crate) mod mcp;
 mod review;
@@ -46,13 +45,6 @@ pub fn register_extra(tools: &mut Vec<Arc<dyn Tool>>, ctx: &AgentContext, packs:
         tools.push(Arc::new(git_extra::GitInit));
         tools.push(Arc::new(git_extra::GitBisect));
         tools.push(Arc::new(git_extra::GitAbort));
-    }
-    if packs::has_pack(packs, ToolPack::Forge) {
-        tools.push(Arc::new(forge::CreatePullRequest));
-        tools.push(Arc::new(forge::ListPullRequests));
-        tools.push(Arc::new(forge::CreateIssue));
-        tools.push(Arc::new(forge::CommentIssue));
-        tools.push(Arc::new(forge::CloseIssue));
     }
     if packs::has_pack(packs, ToolPack::Review) {
         tools.push(Arc::new(review::CreatePatch));

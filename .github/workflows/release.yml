@@ -19,26 +19,33 @@ jobs:
         include:
           - os: ubuntu-22.04
             target: x86_64-unknown-linux-gnu
+            asset: x86_64-linux-gnu
             archive: tar.gz
           - os: ubuntu-22.04-arm
             target: aarch64-unknown-linux-gnu
+            asset: aarch64-linux-gnu
             archive: tar.gz
           - os: ubuntu-22.04
             target: x86_64-unknown-linux-musl
+            asset: x86_64-linux-musl
             archive: tar.gz
             musl: true
           - os: ubuntu-22.04-arm
             target: aarch64-unknown-linux-musl
+            asset: aarch64-linux-musl
             archive: tar.gz
             musl: true
           - os: macos-15-intel
             target: x86_64-apple-darwin
+            asset: x86_64-apple-darwin
             archive: tar.gz
           - os: macos-15
             target: aarch64-apple-darwin
+            asset: aarch64-apple-darwin
             archive: tar.gz
           - os: windows-latest
             target: x86_64-pc-windows-msvc
+            asset: x86_64-pc-windows-msvc
             archive: zip
     steps:
       - uses: actions/checkout@v4
@@ -52,7 +59,8 @@ jobs:
           sudo apt-get install -y musl-tools
           triple="$(echo '${{ matrix.target }}' | tr 'a-z-' 'A-Z_')"
           echo "CARGO_TARGET_${triple}_LINKER=musl-gcc" >> "$GITHUB_ENV"
-          echo "RUSTFLAGS=-C target-feature=+crt-static" >> "$GITHUB_ENV"
+          # Fully static so the binary runs on glibc hosts without ld-musl.
+          echo "RUSTFLAGS=-C target-feature=+crt-static -C link-self-contained=yes" >> "$GITHUB_ENV"
       - name: build
         run: cargo build --release -p haratsan --target ${{ matrix.target }}
       - name: package unix
@@ -62,13 +70,14 @@ jobs:
           set -euo pipefail
           version="${GITHUB_REF_NAME}"
           target="${{ matrix.target }}"
+          asset="${{ matrix.asset }}"
           src="target/${target}/release/haratsan"
           test -f "$src"
           strip "$src" || true
           mkdir -p dist/pkg
           cp "$src" dist/pkg/haratsan
           chmod +x dist/pkg/haratsan
-          tar -C dist/pkg -czf "dist/haratsan-${version}-${target}.tar.gz" haratsan
+          tar -C dist/pkg -czf "dist/haratsan-${version}-${asset}.tar.gz" haratsan
       - name: package windows
         if: matrix.archive == 'zip'
         shell: pwsh
@@ -76,10 +85,11 @@ jobs:
           $ErrorActionPreference = "Stop"
           $version = $env:GITHUB_REF_NAME
           $target = "${{ matrix.target }}"
+          $asset = "${{ matrix.asset }}"
           $src = "target\$target\release\haratsan.exe"
           if (-not (Test-Path $src)) { throw "missing $src" }
           New-Item -ItemType Directory -Force -Path dist | Out-Null
-          Compress-Archive -Path $src -DestinationPath "dist\haratsan-$version-$target.zip" -Force
+          Compress-Archive -Path $src -DestinationPath "dist\haratsan-$version-$asset.zip" -Force
       - uses: softprops/action-gh-release@v2
         with:
           files: dist/haratsan-*

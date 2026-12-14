@@ -43,6 +43,7 @@ pub fn draw(frame: &mut Frame<'_>, app: &mut App) {
 
     let body = chunks[2];
     match &mut app.screen {
+        Screen::Language(lang) => lang.draw(frame, body, &theme),
         Screen::Picker(picker) => picker.draw(frame, body, &theme),
         Screen::Session(session) => session.draw(frame, body, &theme),
     }
@@ -70,6 +71,7 @@ fn project_path(app: &App) -> Option<PathBuf> {
     match &app.screen {
         Screen::Session(s) => Some(s.root().to_path_buf()),
         Screen::Picker(p) => Some(p.cwd().to_path_buf()),
+        Screen::Language(_) => None,
     }
 }
 

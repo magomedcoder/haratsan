@@ -2,56 +2,78 @@
 
 ## Agent mode: `coding` vs `tests`
 
-| Режим                     | Как задать                      | Смысл                                    |
-| ------------------------- | ------------------------------- | ---------------------------------------- |
-| **coding** (по умолчанию) | `--mode coding`, `/mode coding` | Можно править production (с path policy) |
-| **tests**                 | `--mode tests`, `/mode tests`   | Запись через пути тестов адаптера        |
+| Режим                     | Как задать                      | Смысл                                                                       |
+| ------------------------- | ------------------------------- | --------------------------------------------------------------------------- |
+| **coding** (по умолчанию) | `--mode coding`, `/mode coding` | Агент может править production-исходники (с path escape / denylist)         |
+| **tests**                 | `--mode tests`, `/mode tests`   | Запись через тестовые пути адаптера языка (`path_allowed` / `suggest_path`) |
 
 ```bash
 haratsan --mode coding /проект
 haratsan --mode tests /проект
 ```
 
-В TUI/REPL: `/mode`, `/mode coding|tests`.
+В TUI: `/mode` показывает текущий; `/mode coding|tests` переключает. Для конвейера тестов - `/tests`.
 
 ## Цикл агента (write-first)
 
-В `coding` и `tests` агент:
+В `coding` и `tests` агент инструктирован:
 
-1. **Уточняет** неясную цель/пути/ограничения вопросами в чате (без tools в этом ходе).
-2. **Исследует**, затем **пишет в файлы** tools’ами (`write_file` / `apply_patch` / `write_test`) - не выкладывает полные исходники в чат.
-3. **Проверяет** (`run_tests` / `run_argv`), при падении чинит до зелёного или лимита.
-4. **Кратко резюмирует** (пути + статус проверок).
+1. **Уточнять** неясные цели/пути/ограничения вопросами в чате (без tools в этом ходе).
+2. **Исследовать**, затем **писать файлы** через tools (`write_file` / `apply_patch` / `write_test`) - не выкладывать полные исходники в чат.
+3. **Проверять** (`run_tests` / `run_argv`), при падении чинить до зелёного или лимита.
+4. **Кратко резюмировать** (пути + статус проверок).
 
-На вопросы отвечайте следующим сообщением в чате. Лимитов на число ходов/tool calls **нет** (до завершения или cancel). Wall clock и repair-лимиты заданы в коде.
+На уточняющие вопросы отвечайте следующим сообщением в чате. Лимитов на число ходов/tool calls **нет** (до завершения или cancel). Wall clock и repair-лимиты заданы в коде.
 
 ## Plan mode
 
-1. `/plan_mode on` - запись заблокирована
-2. Агент вызывает `propose_plan` (или `/propose_plan`)
-3. `/plan_mode approve` или `reject`
+Временный режим «explore, затем предложи план»:
 
-Не путать с `/plan` / `/tests` (coverage-план `.haratsan/plan.json`).
+1. `/plan_mode on` - запись заблокирована; доступны read/analysis/git/web/wiki/docs/MCP/`propose_plan`
+2. Агент вызывает `propose_plan` (или вы - `/propose_plan`)
+3. Одобрить: `/plan_mode approve` (или overlay **a**) / отклонить: `/plan_mode reject`
+
+```text
+/plan_mode on|off|approve|reject
+/plan_mode          # toggle
+```
+
+Не путать с `/plan` / `/tests` coverage-планом (`.haratsan/plan.json`).
 
 ## Permissions
 
-| Режим      | Смысл                                                  |
-| ---------- | ------------------------------------------------------ |
-| `auto`     | Авто-approve Write/Shell (`agent_auto_approve = true`) |
-| `prompt`   | Спрашивать каждый раз                                  |
-| `readonly` | Отказ в запись без confirm                             |
-| `dry-run`  | Без side effects                                       |
+Управляет подтверждениями для tools **Write** и **Shell**.
 
-```text
+| Режим      | Смысл                                                                      |
+| ---------- | -------------------------------------------------------------------------- |
+| `auto`     | Approve writes/shell (по умолчанию при `run.agent_auto_approve = true`)    |
+| `prompt`   | Спрашивать каждый раз (CLI)                                                |
+| `readonly` | Отказ в запись без confirm (типичный старт TUI, если auto_approve = false) |
+| `dry-run`  | Симуляция; без side effects                                                |
+
+```bash
+# Запуск TUI в dry-run
+haratsan /проект --dry-run
+
+# TUI
 /permissions
 /permissions auto|prompt|readonly
+/permissions show
 ```
+
+Также в конфиге:
 
 ```toml
 [run]
 agent_auto_approve = true
+
+[permissions]
+tool_allowlist = []   # пусто = все tools не из denylist разрешены
+tool_denylist = []
 ```
 
-Выход за корень проекта всегда -> код `5`.
+Выход за корень проекта всегда падает (exit `5`), независимо от approve.
 
-См. [coding.md](coding.md) [testing.md](testing.md) [config.md](config.md).
+## Связанное
+
+- [Coding](coding.md) [Тестирование](testing.md) [Конфиг](config.md) [Справка](reference.md)

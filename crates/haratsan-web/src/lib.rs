@@ -2,7 +2,7 @@ use anyhow::{Result, bail};
 use std::time::Duration;
 
 const DEFAULT_SEARCH: &str = "https://html.duckduckgo.com/html/";
-const USER_AGENT: &str = "haratsan-agent/0.1";
+const USER_AGENT: &str = concat!("haratsan/", env!("CARGO_PKG_VERSION"));
 
 fn http_client() -> Result<reqwest::blocking::Client> {
     Ok(reqwest::blocking::Client::builder()
@@ -70,24 +70,43 @@ fn strip_tags(html: &str) -> String {
     let mut in_tag = false;
     let mut in_script = false;
     let lower = html.to_ascii_lowercase();
-    let bytes = html.as_bytes();
+    let lower_bytes = lower.as_bytes();
     let mut i = 0;
-    while i < bytes.len() {
-        if !in_tag && lower[i..].starts_with("<script") {
+    while i < html.len() {
+        if !in_tag && lower_bytes[i..].starts_with(b"<script") {
             in_script = true;
         }
-        if in_script && lower[i..].starts_with("</script") {
+        if in_script && lower_bytes[i..].starts_with(b"</script") {
             in_script = false;
         }
-        match bytes[i] {
-            b'<' => in_tag = true,
-            b'>' => in_tag = false,
-            b if !in_tag && !in_script => out.push(b as char),
+        let ch = html[i..].chars().next().expect("char at boundary");
+        let len = ch.len_utf8();
+        match ch {
+            '<' => in_tag = true,
+            '>' => in_tag = false,
+            c if !in_tag && !in_script => out.push(c),
             _ => {}
         }
-        i += 1;
+        i += len;
     }
     out.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn strip_tags_keeps_cyrillic() {
+        let text = strip_tags("<a href=\"x\">Яндекс</a> <b>поиск</b>");
+        assert_eq!(text, "Яндекс поиск");
+    }
+
+    #[test]
+    fn strip_tags_skips_script_with_unicode() {
+        let text = strip_tags("<script>var x='Я';</script>ok Я");
+        assert_eq!(text, "ok Я");
+    }
 }
 
 fn extract_title(html: &str) -> Option<String> {

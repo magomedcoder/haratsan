@@ -1,6 +1,15 @@
 # Changelog
 
-## v0.2.0 - 09-12-2026
+## v0.2.1 - 14 декабря 2026
+
+- При первом запуске TUI спрашивает язык интерфейса (English / Русский), если `locale` не задан; выбор пишется в `~/.haratsan/haratsan.toml` (`--locale` / `HARATSAN_LOCALE` пропускают вопрос).
+- Запуск без пути открывает picker проектов (недавние + обзор / открыть новый), а не последний root; `Esc` выходит, если проект ещё не выбран.
+- Имена Linux-ассетов без `-unknown-` (`x86_64-linux-gnu` / `x86_64-linux-musl`); `install.sh` и `haratsan update` предпочитают **gnu** на обычном Linux (musl - fallback); musl-сборки целиком статичнее.
+- Во время запроса TUI показывает живую активность (ход модели / имя tool + spinner), бейджи **Думает** / **Работает** и компактные строки `-> tool(args)` в транскрипте.
+- В статус-баре `ctx` только использованные токены (без дефолтного лимита `/6000`).
+- `/web_search` больше не падает на кириллице в HTML; HTTP `User-Agent` берёт реальную версию пакета (`haratsan/<version>`).
+
+## v0.2.0 - 09 декабря 2026
 
 - Несколько сессий в одном TUI: вкладки с кэшем экрана, переключение `Ctrl+Tab` / `Ctrl+Shift+Tab`, новая вкладка - `Ctrl+T` или `/tab`.
 - Параллельные агенты на одном проекте: у каждой вкладки свой `Job` и свой `session_id`; фоновые вкладки продолжают работать.
@@ -17,6 +26,6 @@
 - Единый `IndexService`: Merkle sync, sparse n-gram lexical index, hybrid search, `prepare_edit_context`, template module summaries, `explore_project`; `/index` пересобирает все слои; после write - `touch`.
 - Описания tools, статус индекса в TUI, блоки Index/summaries в prompt и заголовки `prepare_edit_context` идут через `haratsan-core::i18n` (en/ru).
 
-## v0.1.0 - 06-12-2026
+## v0.1.0 - 06 декабря 2026
 
 - Первая сборка.

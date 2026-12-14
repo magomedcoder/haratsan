@@ -68,6 +68,7 @@ fn agent_loop_ends_on_text_without_tools() {
             deadline_secs: 30,
             stream: false,
             on_delta: None,
+            on_activity: None,
         },
     );
     let out = engine.run(&mut session).unwrap();
@@ -131,6 +132,7 @@ fn agent_loop_executes_tool_then_finishes() {
             deadline_secs: 30,
             stream: false,
             on_delta: None,
+            on_activity: None,
         },
     );
     let out = engine.run(&mut session).unwrap();
@@ -188,6 +190,7 @@ fn tool_error_becomes_tool_result_not_panic() {
             deadline_secs: 30,
             stream: false,
             on_delta: None,
+            on_activity: None,
         },
     );
     let out = engine.run(&mut session).unwrap();
@@ -205,7 +208,7 @@ fn tool_error_becomes_tool_result_not_panic() {
 }
 
 #[test]
-fn tests_mode_excludes_forge_ssh_git_write() {
+fn tests_mode_excludes_ssh_git_write() {
     let dir = tempfile::tempdir().unwrap();
     let llm = Arc::new(MockLlm::with_complete("ok"));
     let ctx = AgentContext {
@@ -230,14 +233,13 @@ fn tests_mode_excludes_forge_ssh_git_write() {
     assert!(names.iter().any(|n| n == "run_tests"));
     assert!(names.iter().any(|n| n == "read_file"));
     assert!(names.iter().any(|n| n == "git_status"));
-    assert!(!names.iter().any(|n| n == "create_pull_request"));
     assert!(!names.iter().any(|n| n == "git_commit"));
     assert!(!names.iter().any(|n| n == "use_ssh"));
     assert!(!names.iter().any(|n| n == "ssh_login"));
 }
 
 #[test]
-fn coding_mode_includes_forge_and_git_write() {
+fn coding_mode_includes_git_write() {
     let dir = tempfile::tempdir().unwrap();
     let llm = Arc::new(MockLlm::with_complete("ok"));
     let ctx = AgentContext {
@@ -258,7 +260,6 @@ fn coding_mode_includes_forge_and_git_write() {
     };
     let registry = crate::tools::default_registry(&ctx);
     let names = registry.names();
-    assert!(names.iter().any(|n| n == "create_pull_request"));
     assert!(names.iter().any(|n| n == "git_commit"));
     assert!(names.iter().any(|n| n == "use_ssh"));
 }

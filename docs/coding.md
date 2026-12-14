@@ -1,6 +1,6 @@
 # Coding agent
 
-Use Haratsan as a console coding agent: read the repo, change files, run commands, open PRs - with an OpenAI-compatible model.
+Use Haratsan as a console coding agent: read the repo, change files, run commands - with an OpenAI-compatible model.
 
 ## Start
 
@@ -36,7 +36,7 @@ See [modes.md](modes.md) § Agent loop (write-first). Full keys: [ui.md](ui.md).
 | Area        | Examples                                                                                                                                                                      |
 | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Files       | read, grep, write, patch, move, delete (under project root)                                                                                                                   |
-| Git / forge | status, diff, commit, PR, issues                                                                                                                                              |
+| Git | status, diff, commit, push/pull, branch, ... (standard git only)                                                                                                                |
 | Shell       | whitelisted argv tools; Docker only if `run.allow_docker`                                                                                                                     |
 | Analysis    | `/map`, `/symbol`, `/refs`, `/search` (hybrid), `/index`; tools `lexical_search`, `prepare_edit_context`, `explore_project`; IndexService under `.haratsan/workspace/<hash>/` |
 | Docs        | `/show_file`, `/convert` (PDF/office/OCR)                                                                                                                                     |

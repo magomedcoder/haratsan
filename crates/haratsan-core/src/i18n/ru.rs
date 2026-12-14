@@ -63,6 +63,9 @@ pub(crate) fn t(msg: Msg) -> &'static str {
         Msg::PickerStatusNav => {
             "↑↓ навигация  Enter папка  -> worktrees  Ctrl+Enter выбрать  Esc отмена"
         }
+        Msg::PickerStatusRecents => {
+            "недавние проекты (* )  Enter открыть  ниже папки - новый проект  Esc выход"
+        }
         Msg::PickerStatusWorktrees => {
             "worktrees - Enter открыть  имя в filter затем +/Ctrl+N  Del удалить  <- назад  Esc"
         }
@@ -82,6 +85,7 @@ pub(crate) fn t(msg: Msg) -> &'static str {
         Msg::SessionCleared => "сессия очищена",
         Msg::SessionSwitched => "сессия готова",
         Msg::SessionRunning => "выполняется... Esc отмена",
+        Msg::SessionEscHint => "Esc отмена",
         Msg::SessionCancelReq => "запрошена отмена...",
         Msg::SessionHelp => {
             "\
@@ -145,7 +149,7 @@ Haratsan - справка
         Msg::BadgePerm => "доступ",
         Msg::BadgePlan => "ПЛАН",
         Msg::StatusIdle => "ожидание",
-        Msg::CtxGauge => "ctx {used}/{limit}",
+        Msg::CtxGauge => "ctx {used}",
         Msg::PermWaitYn => "ждём y/N",
         Msg::StatusHelpHint => " /help",
         Msg::StatusOpenEditor => "Ctrl+E - открыть $EDITOR",
@@ -596,11 +600,6 @@ y/N для write/shell; approve/reject плана через /propose_plan
         Msg::ToolShell => "Запустить shell-команду в workspace (в audit; вывод ограничен)",
         Msg::ToolFindDupes => "Найти дубликаты содержимого файлов (по hash) в проекте",
         Msg::ToolFillInMiddle => "Fill-in-the-middle: дополнить между prefix и suffix через LLM",
-        Msg::ToolForgeCreatePr => "Создать PR/MR через gh или glab (по git remote)",
-        Msg::ToolForgeCreateIssue => "Создать issue GitHub/GitLab через gh/glab (по git remote)",
-        Msg::ToolForgeComment => "Комментарий к PR/MR или issue через gh/glab (по git remote)",
-        Msg::ToolForgeClose => "Закрыть PR/MR или issue через gh/glab (по git remote)",
-        Msg::ToolForgeListPrs => "Список открытых PR/MR через gh или glab (по git remote)",
         Msg::ToolLoadSkill => "Загрузить инструкции SKILL.md по имени",
         Msg::ToolKnowledge => "Список/поиск/чтение knowledge-бандлов в .haratsan/knowledge",
         Msg::ToolUpdateMemory => "Заменить постоянный MEMORY.md в .haratsan/",
@@ -719,8 +718,6 @@ y/N для write/shell; approve/reject плана через /propose_plan
         Msg::WorkflowRunResult => "workflow {name} ok={ok} fail={fail}\n{log}",
         Msg::UsageWorkflowRun => "usage: /workflow run <name|path> [--dry-run]",
         Msg::UsageWorkflow => "usage: /workflow [list|run name] (получено {sub})",
-        Msg::UsageComment => "usage: /comment <n> <body>",
-        Msg::UsageClose => "usage: /close <n>",
         Msg::AgentInfo => {
             "haratsan coding agent\nroot={root}\nlanguage={lang}\nmode={mode}\ncheckpoints={n}"
         }
@@ -885,8 +882,6 @@ y/N для write/shell; approve/reject плана через /propose_plan
         Msg::DebugAdviceReproduce => {
             "совет: в TUI попросите агента воспроизвести по traceback / debug_failure\n"
         }
-        Msg::DefaultPrTitle => "haratsan PR",
-        Msg::DefaultIssueTitle => "haratsan issue",
 
         Msg::ErrUnknownTestKind => "неизвестный вид теста: {kind}",
         Msg::ProposePlanRecorded => {

@@ -48,7 +48,11 @@ pub(crate) fn set(locale: Locale) {
     LOCALE.store(locale as u8, Ordering::Relaxed);
 }
 
-fn is_forced() -> bool {
+pub fn set_locale(locale: Locale) {
+    set(locale);
+}
+
+pub fn is_forced() -> bool {
     FORCED.load(Ordering::Relaxed)
 }
 
@@ -148,6 +152,7 @@ pub enum Msg {
     SecurityOverlayTitle,
     PickerStatusProject,
     PickerStatusNav,
+    PickerStatusRecents,
     PickerStatusWorktrees,
     PickerWorktreeCreated,
     PickerWorktreeCreateFailed,
@@ -165,6 +170,7 @@ pub enum Msg {
     SessionCleared,
     SessionSwitched,
     SessionRunning,
+    SessionEscHint,
     SessionCancelReq,
     SessionHelp,
     SessionUnknownCmd,
@@ -500,11 +506,6 @@ pub enum Msg {
     ToolShell,
     ToolFindDupes,
     ToolFillInMiddle,
-    ToolForgeCreatePr,
-    ToolForgeCreateIssue,
-    ToolForgeComment,
-    ToolForgeClose,
-    ToolForgeListPrs,
     ToolLoadSkill,
     ToolKnowledge,
     ToolUpdateMemory,
@@ -607,8 +608,6 @@ pub enum Msg {
     WorkflowRunResult,
     UsageWorkflowRun,
     UsageWorkflow,
-    UsageComment,
-    UsageClose,
     AgentInfo,
     VerbosityNote,
     InitHaratsanDone,
@@ -754,8 +753,6 @@ pub enum Msg {
     DebugFrameLine,
     DebugAdviceBug,
     DebugAdviceReproduce,
-    DefaultPrTitle,
-    DefaultIssueTitle,
 
     ErrUnknownTestKind,
     ProposePlanRecorded,

@@ -1,6 +1,15 @@
 # Changelog
 
-## v0.2.0 - 2026-12-09
+## v0.2.1 - 14 December 2026
+
+- First TUI launch asks for UI language (English / Русский) when `locale` is unset; choice is saved to `~/.haratsan/haratsan.toml` (`--locale` / `HARATSAN_LOCALE` still skip the prompt).
+- Launch without a path opens the project picker (recent projects + browse / open a new one) instead of auto-opening the last root; `Esc` quits when no project is selected.
+- Linux release asset names drop `-unknown-` (`x86_64-linux-gnu` / `x86_64-linux-musl`); `install.sh` and `haratsan update` prefer **gnu** on typical Linux (musl fallback); musl builds aim for fully static binaries.
+- While a request runs, the TUI shows live activity (model turn / tool name + spinner), **Thinking** vs **Working** badges, and compact `-> tool(args)` lines in the transcript.
+- Status bar `ctx` shows only used tokens (no default `/6000` limit).
+- `/web_search` no longer panics on Cyrillic HTML; HTTP `User-Agent` uses the real package version (`haratsan/<version>`).
+
+## v0.2.0 - 09 December 2026
 
 - Multi-session TUI tabs with parked screen state; switch via `Ctrl+Tab` / `Ctrl+Shift+Tab`; new tab with `Ctrl+T` or `/tab`.
 - Parallel agents on one project: isolated `Job` + `session_id` per tab; background tabs keep running.
@@ -17,6 +26,6 @@
 - Unified `IndexService`: Merkle sync, sparse n-gram lexical index, hybrid search, `prepare_edit_context`, template module summaries, `explore_project`; `/index` rebuilds all layers; writes call `touch`.
 - Tool descriptions, TUI index status, prompt Index/summaries blocks, and `prepare_edit_context` headers go through `haratsan-core::i18n` (en/ru).
 
-## v0.1.0 - 2026-12-06
+## v0.1.0 - 06 December 2026
 
 - Initial release.

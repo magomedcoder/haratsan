@@ -25,7 +25,7 @@ mod tools_ext;
 mod tests;
 
 pub(crate) use agent_loop::AgentLoop;
-pub use agent_loop::{AgentOptions, AgentOutcome, OnDelta};
+pub use agent_loop::{ActivityMsg, AgentOptions, AgentOutcome, OnActivity, OnDelta};
 pub use askpass::{
     AskpassRequest, apply as askpass_apply, is_secret as askpass_is_secret,
     run_helper as askpass_run_helper, start as askpass_start,
@@ -147,6 +147,7 @@ pub fn open_context(
 pub struct RunOneShotOpts {
     pub resume: bool,
     pub on_delta: Option<OnDelta>,
+    pub on_activity: Option<OnActivity>,
     pub session_id: Option<String>,
 }
 
@@ -155,6 +156,7 @@ impl RunOneShotOpts {
         Self {
             resume,
             on_delta: None,
+            on_activity: None,
             session_id: None,
         }
     }
@@ -192,6 +194,7 @@ pub fn run_one_shot(
         deadline_secs: ctx.config.run.agent_deadline_secs,
         stream: ctx.stream || run_opts.on_delta.is_some(),
         on_delta: run_opts.on_delta,
+        on_activity: run_opts.on_activity,
     };
     ctx.checkpoints.begin_turn(prompt);
     let mut engine = AgentLoop::new(ctx, registry, opts);

@@ -1,18 +1,18 @@
 # Тестирование
 
-Генерация, прогон и починка тестов (unit / integration / UI / contract) - из **TUI** в `--mode tests` (`/tests`, `/plan`, agent tools).
+Haratsan может **генерировать, прогонять и чинить** тесты (unit, integration, UI, contract) из **TUI** в `--mode tests` (slash `/tests`, `/plan`, agent tools).
 
-Языки: Go, C++, Rust, JS/TS, Dart/Flutter, Kotlin, Python, PHP.
+Поддерживаемые языки (адаптеры): Go, C++, Rust, JS/TS, Dart/Flutter, Kotlin, Python, PHP.
 
-## Kinds
+## Виды тестов
 
-| Kind          | Роль                                   |
-| ------------- | -------------------------------------- |
-| `unit`        | Изолированные проверки                 |
-| `integration` | IO / границы модулей                   |
-| `contract`    | API surface                            |
-| `ui`          | E2E (обычно Playwright)                |
-| `all`         | Доступные capabilities (часто default) |
+| Kind          | Роль                                                        |
+| ------------- | ----------------------------------------------------------- |
+| `unit`        | Изолированные проверки функций/методов                      |
+| `integration` | IO / границы модулей                                        |
+| `contract`    | API surface                                                 |
+| `ui`          | E2E (обычно Playwright)                                     |
+| `all`         | Раскрыть доступные capabilities (default для многих команд) |
 
 ## TUI-конвейер
 
@@ -20,12 +20,14 @@
 haratsan /проект --mode tests
 ```
 
+В TUI:
+
 | Slash / клавиша | Роль                                                                   |
 | --------------- | ---------------------------------------------------------------------- |
 | `/tests` [kind] | Overlay: scan -> plan; `g` generate, `t` run, `f` fix failed, `a` full |
 | `/scan`         | Профиль проекта                                                        |
-| `/plan` [kind]  | Coverage-план (`.haratsan/plan.json`)                                  |
-| `/test`         | Команда тестов проекта                                                 |
+| `/plan` [kind]  | Построить/сохранить coverage-план (`.haratsan/plan.json`)              |
+| `/test`         | Запустить test-команду проекта                                         |
 | промпт / `/run` | Агент с `write_test` / `run_tests` / `repair_test`                     |
 
 Цепочка внутри:
@@ -34,10 +36,10 @@ haratsan /проект --mode tests
 discover -> plan -> generate -> apply -> validate -> repair
 ```
 
-Write policy адаптера предпочитает тестовые пути.  
+Write policy адаптера предпочитает тестовые пути вместо production вроде `src/lib.rs`.  
 Тот же **write-first**, что в coding: уточнения -> тесты на диск -> run/repair -> краткий итог ([modes.md](modes.md)).
 
-Slash: [ui.md](ui.md).
+Полный slash: [ui.md](ui.md).
 
 ## UI e2e
 
@@ -45,18 +47,33 @@ Slash: [ui.md](ui.md).
 haratsan ui init /web-app
 haratsan ui doctor /web-app
 haratsan /web-app --mode tests
-# дальше /tests ui  или промпт агенту
+# дальше /tests ui  или попросите агента про Playwright coverage
 ```
 
-UI target: обязательный `use.baseURL` в `playwright.config`. Если приложение не отвечает - скрипт `dev`/`start` из `package.json`.
+UI target берётся из `playwright.config` `use.baseURL` (обязателен). Если приложение не отвечает, Haratsan может запустить `dev` / `start` из `package.json`.
 
-## Wiki -> UI
+## Wiki -> UI-сценарии
 
-В TUI: `/wiki` (`status` / `sync` / `analyze` / `run`). Кэш: `.haratsan/wiki/`.
+В TUI: overlay `/wiki` (`status` / `sync` / `analyze` / `run`).  
+Кэш в `.haratsan/wiki/`. См. [ui.md](ui.md).
 
-## Doctor и артефакты
+## Doctor
 
-`haratsan doctor /проект` - LLM, toolchain, host, build.  
-`.haratsan/plan.json`, `last_repair.json`, `traces/`, ...
+```bash
+haratsan doctor /проект
+```
 
-См. [modes.md](modes.md) [coding.md](coding.md) [ui.md](ui.md) [cli.md](cli.md).
+Проверяет LLM, toolchain, UI, опционально android/docker, security rules, documents, затем host/build info.
+
+## Артефакты
+
+| Путь                             | Смысл                 |
+| -------------------------------- | --------------------- |
+| `.haratsan/plan.json`            | Сохранённый план      |
+| `.haratsan/last_repair.json`     | Состояние last repair |
+| `.haratsan/traces/`              | Validation traces     |
+| `.haratsan/repair-history.jsonl` | История repair        |
+
+## Дальше
+
+- [Режимы](modes.md) [TUI](ui.md) [CLI-утилиты](cli.md) [Coding](coding.md) [Справка](reference.md)

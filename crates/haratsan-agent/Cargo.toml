@@ -26,7 +26,6 @@ haratsan-fs = { workspace = true }
 haratsan-shell = { workspace = true }
 haratsan-askpass = { workspace = true }
 haratsan-git = { workspace = true }
-haratsan-forge = { workspace = true }
 haratsan-build = { workspace = true }
 haratsan-review = { workspace = true }
 haratsan-skills = { workspace = true }

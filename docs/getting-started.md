@@ -58,7 +58,10 @@ Full keys: [config.md](config.md).
 Interactive work is the TUI - not `haratsan test ...` / `agent` / `security` one-shots.
 
 ```bash
-# Coding agent
+# Project picker (recent list + browse to open a new project)
+haratsan
+
+# Or open a path directly
 haratsan /path/to/project
 
 # Tests mode (write policy + /tests pipeline)
@@ -68,7 +71,9 @@ haratsan /path/to/project --mode tests
 haratsan doctor /path/to/project
 ```
 
-In the TUI: type a prompt, or `/tests`, `/security`, `/wiki`, `/model`, `/help`.  
+On first TUI launch (no `locale` in `~/.haratsan/haratsan.toml`, and no `--locale` / `HARATSAN_LOCALE`), Haratsan asks for the UI language (English / Русский) and saves it.  
+Without a path, the TUI then opens the **project picker**: recent projects at the top (`*`), folders below to navigate and open a new one (`Enter` / `Ctrl+Enter`).  
+In a session: type a prompt, or `/tests`, `/security`, `/wiki`, `/model`, `/help`.  
 Tabs: `Ctrl+T` new session, `Ctrl+Tab` switch; while busy `Enter` steers, `Alt+Enter` queues.  
 Slash commands and keys: [ui.md](ui.md).
 

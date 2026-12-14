@@ -204,7 +204,7 @@ fn system_prompt_ru(
 - Команды запускай только через run_tests / run_argv (whitelist адаптера).
 - Docker только если allow_docker=true и tool docker_info доступен.
 - Комментарии в тестах - на русском.
-- Forge / SSH / git commit-push недоступны в этом режиме."#
+- SSH / git commit-push недоступны в этом режиме."#
         }
     };
 
@@ -297,7 +297,7 @@ fn system_prompt_en(
 - Respect the language adapter write policy. Paths with .. are forbidden.
 - Run commands only through run_tests / run_argv (adapter whitelist).
 - Docker only if allow_docker=true and docker_info is available.
-- Forge / SSH / git commit-push are unavailable in this mode."#
+- SSH / git commit-push are unavailable in this mode."#
         }
     };
 

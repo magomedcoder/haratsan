@@ -441,28 +441,6 @@ pub fn handle(ctx: &mut AgentContext, cmd: &str) -> Result<Option<String>> {
                 }
             }
         },
-        "pull_request" | "pr" => {
-            let default_title = i18n::t(Msg::DefaultPrTitle);
-            let title = parts.next().unwrap_or(default_title);
-            let body = parts.collect::<Vec<_>>().join(" ");
-            let out = exec_tool(
-                ctx,
-                "create_pull_request",
-                serde_json::json!({"title": title, "body": body}),
-            )?;
-            Ok(Some(out))
-        }
-        "issue" => {
-            let default_title = i18n::t(Msg::DefaultIssueTitle);
-            let title = parts.next().unwrap_or(default_title);
-            let body = parts.collect::<Vec<_>>().join(" ");
-            let out = exec_tool(
-                ctx,
-                "create_issue",
-                serde_json::json!({"title": title, "body": body}),
-            )?;
-            Ok(Some(out))
-        }
         "review" => {
             let args = serde_json::json!({"auto": false});
             let out = haratsan_agent::tools::default_registry(ctx)
@@ -653,38 +631,6 @@ pub fn handle(ctx: &mut AgentContext, cmd: &str) -> Result<Option<String>> {
                 }
                 other => Ok(Some(i18n::tr(Msg::UsageWorkflow, &[("sub", other)]))),
             }
-        }
-        "comment" => {
-            let number: u64 = parts
-                .next()
-                .ok_or_else(|| anyhow::anyhow!("{}", i18n::t(Msg::UsageComment)))?
-                .parse()?;
-            let body = parts.collect::<Vec<_>>().join(" ");
-            let args = serde_json::json!({"number": number, "body": body, "kind": "pr"});
-            let out = haratsan_agent::tools::default_registry(ctx)
-                .get("comment_issue")
-                .ok_or_else(|| {
-                    anyhow::anyhow!(
-                        "{}",
-                        i18n::tr(Msg::ToolMissing, &[("name", "comment_issue")])
-                    )
-                })?
-                .execute(ctx, &args)?;
-            Ok(Some(out))
-        }
-        "close" => {
-            let number: u64 = parts
-                .next()
-                .ok_or_else(|| anyhow::anyhow!("{}", i18n::t(Msg::UsageClose)))?
-                .parse()?;
-            let args = serde_json::json!({"number": number, "kind": "pr"});
-            let out = haratsan_agent::tools::default_registry(ctx)
-                .get("close_issue")
-                .ok_or_else(|| {
-                    anyhow::anyhow!("{}", i18n::tr(Msg::ToolMissing, &[("name", "close_issue")]))
-                })?
-                .execute(ctx, &args)?;
-            Ok(Some(out))
         }
         "information" | "info" => Ok(Some(i18n::tr(
             Msg::AgentInfo,

@@ -3,7 +3,7 @@
 Slash-команды, клавиши и вложения.
 
 ```bash
-haratsan
+haratsan # picker проектов (недавние + обзор / открыть новый)
 haratsan /путь/к/проекту
 haratsan /путь/к/проекту --dry-run
 haratsan /путь/к/проекту --session <id>
@@ -154,7 +154,7 @@ Composer доступен, пока идёт job. Очередь: `/pending list
 
 Бинарники в `PATH`. Результат конвертации - `.haratsan/docs/converted/`.
 
-### Git и forge
+### Git
 
 | Команда         | Описание                          |
 | --------------- | --------------------------------- |
@@ -177,10 +177,6 @@ Composer доступен, пока идёт job. Очередь: `/pending list
 | `/show`         | `git show`                        |
 | `/init_repo`    | `git init`                        |
 | `/bisect`       | `git bisect`                      |
-| `/pr`           | Pull request                      |
-| `/issue`        | Issue                             |
-| `/comment`      | Комментарий в forge               |
-| `/close`        | Закрыть issue / PR                |
 | `/review`       | Code review                       |
 | `/auto_review`  | Авто-review                       |
 | `/create_patch` | Создать patch                     |

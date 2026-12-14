@@ -12,28 +12,59 @@
 
 ## Угрозы и защиты
 
-| Угроза                       | Защита                           |
-| ---------------------------- | -------------------------------- |
-| Запись вне разрешённых путей | Adapter `path_allowed`, код `5`  |
-| `..` / вне корня             | `path_escapes_root`              |
-| Бесконечный repair           | Встроенный лимит repair-попыток  |
-| Произвольный shell           | Whitelist argv                   |
-| Docker                       | Только `run.allow_docker`        |
-| Security auto-apply          | Только явный apply в `/security` |
+| Угроза                       | Защита                                                |
+| ---------------------------- | ----------------------------------------------------- |
+| Запись вне разрешённых путей | Adapter `path_allowed` + exit `5`                     |
+| Путь с `..` / вне корня      | `path_escapes_root`                                   |
+| Бесконечный repair           | Встроенный лимит repair-попыток                       |
+| Произвольный shell           | Whitelist argv tools (+ опциональный UI start script) |
+| Docker                       | Выкл., пока нет `run.allow_docker`                    |
+| Security auto-apply          | Только явный apply в `/security`                      |
 
 ## Локаль
 
-`--locale` -> `HARATSAN_LOCALE` -> `LC_*`/`LANG` -> `en` -> иначе `locale` в toml.
+Порядок: `--locale` -> `HARATSAN_LOCALE` -> `LC_*`/`LANG` -> default `en` -> иначе `locale` в toml, если не forced.
 
-## Пути
+## Важные пути
 
-**Home** (`~/.haratsan/`): `haratsan.toml`, `model`, `provider`, `sessions/`, `workflows/`, `logs/tui.log`.
+### Home (`~/.haratsan/` или `$HARATSAN_HOME`)
 
-**Workspace** (`.haratsan/`): `session_id`, `plan.json`, `audit.jsonl`, `checkpoints/`, `wiki/`, `docs/`, `traces/`, repair-файлы, `summaries.json`, `workspace/<hash>/` (`merkle/`, `chunks/`, `lexical/`, `graph/`, `embeddings/`).
+| Путь                 | Роль           |
+| -------------------- | -------------- |
+| `haratsan.toml`      | Конфиг         |
+| `model` / `provider` | Активные id    |
+| `sessions/<id>/`     | Named-чаты     |
+| `workflows/`         | Workflow-файлы |
+| `logs/tui.log`       | Лог TUI        |
 
-### Analysis: index stack
+### Workspace (`.haratsan/`)
 
-`IndexService` (`ensure` / `status` / `rebuild` / `touch` / `search`): AST chunking, Merkle, sparse n-gram lexical, opt-in semantic/hybrid, `prepare_edit_context`, template summaries, `explore_project`. `/index` и post-write `touch` идут через этот сервис.
+| Путь                        | Роль                                                                      |
+| --------------------------- | ------------------------------------------------------------------------- |
+| `session_id`                | Указатель на активную сессию (фокус UI; параллельные вкладки хранят свои) |
+| `plan.json`                 | План тестов                                                               |
+| `audit.jsonl`               | Audit tools / security                                                    |
+| `checkpoints/`              | Rewind                                                                    |
+| `wiki/`, `docs/`            | Кэши wiki / документов                                                    |
+| `traces/`, `*repair*`       | Артефакты pipeline                                                        |
+| `workspace/<hash>/`         | Analysis-кэши: `merkle/`, `chunks/`, `lexical/`, `graph/`, `embeddings/`  |
+| `workspace/<hash>/chunks/`  | AST chunk store (`chunks.jsonl` + `meta.json`)                            |
+| `workspace/<hash>/merkle/`  | Merkle leaf map + root для инкрементального sync                          |
+| `workspace/<hash>/lexical/` | Sparse n-gram posting index                                               |
+| `.haratsan/summaries.json`  | Template module architecture cards                                        |
+
+## Analysis: index stack
+
+`IndexService` (`ensure` / `status` / `rebuild` / `touch` / `search`):
+
+1. **AST chunking** - tree-sitter defs; boundary overlap; окна `fallback`
+2. **Merkle** - hash содержимого файлов; diff -> только stale-пути
+3. **Lexical / sparse n-grams** - anchors + selective grams; `lexical_search`
+4. **Semantic** - embeddings на AST-чанках (opt-in); hybrid = lexical ∪ semantic
+5. **Retrieval** - `prepare_edit_context` (outline + graph neighborhood + tests, с budget)
+6. **Summaries** - template module cards; `explore_project` для task maps
+
+`/index status|rebuild` и post-write `touch` идут через этот сервис.
 
 ## Локальные проверки CI
 
@@ -45,4 +76,6 @@
 
 Те же шаги, что `.github/workflows/ci.yml` (`fmt`, `clippy -D warnings`, `test`). Подробнее: [Contributing](../../CONTRIBUTING.md).
 
-Гайды: [getting-started](getting-started.md) [modes](modes.md) [coding](coding.md) [testing](testing.md) [config](config.md).
+## Связанные гайды
+
+[Быстрый старт](getting-started.md) [Режимы](modes.md) [Coding](coding.md) [Тестирование](testing.md) [Конфиг](config.md)

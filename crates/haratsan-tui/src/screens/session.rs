@@ -19,7 +19,8 @@ use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use haratsan_agent::facade::{build_and_save_plan, build_plan};
 use haratsan_agent::session_store::{self, PruneSpec};
 use haratsan_agent::{
-    AgentSession, AskpassRequest, PermissionMode, askpass_is_secret, force_compact, open_context,
+    ActivityMsg, AgentSession, AskpassRequest, PermissionMode, askpass_is_secret, force_compact,
+    open_context,
 };
 use haratsan_core::config::Config;
 use haratsan_core::i18n::{self, Msg};
@@ -94,6 +95,8 @@ pub struct SessionScreen {
     at_files: Vec<String>,
     pending_perm: Option<PermReq>,
     streaming_idx: Option<usize>,
+    activity_label: String,
+    activity_thinking: bool,
     overlay: Option<Overlay>,
     health: HealthProbe,
     tick_n: u64,
@@ -103,7 +106,6 @@ pub struct SessionScreen {
     bell_pending: bool,
     bell_on_done: bool,
     last_usage: Usage,
-    ctx_limit: u32,
     plan_stash: String,
     wiki_rx: Option<Receiver<String>>,
     update_rx: Option<Receiver<String>>,
@@ -127,9 +129,6 @@ impl SessionScreen {
     }
 
     pub fn open(path: PathBuf, dry_run: bool, session_id: Option<String>, mode: AgentMode) -> Self {
-        let ctx_limit = Config::load()
-            .map(|c| (c.run.max_context_chars / 4).max(1) as u32)
-            .unwrap_or(6000);
         let mut screen = Self {
             path: path.clone(),
             session_id: String::new(),
@@ -149,6 +148,8 @@ impl SessionScreen {
             at_files: Vec::new(),
             pending_perm: None,
             streaming_idx: None,
+            activity_label: String::new(),
+            activity_thinking: true,
             overlay: None,
             health: HealthProbe::new(""),
             tick_n: 0,
@@ -158,7 +159,6 @@ impl SessionScreen {
             bell_pending: false,
             bell_on_done: true,
             last_usage: Usage::default(),
-            ctx_limit,
             plan_stash: String::new(),
             wiki_rx: None,
             update_rx: None,
@@ -175,7 +175,6 @@ impl SessionScreen {
                 screen.mode = ctx.mode;
                 screen.path = ctx.profile.root.clone();
                 screen.health = HealthProbe::new(&screen.base_url);
-                screen.ctx_limit = (ctx.config.run.max_context_chars / 4).max(1) as u32;
                 let loaded = if let Some(id) = session_id {
                     session_store::resolve_id(&id)
                         .and_then(|id| session_store::load(&id))
@@ -331,8 +330,8 @@ impl SessionScreen {
         self.health.state().glyph()
     }
 
-    pub fn ctx_gauge(&self) -> (u32, u32) {
-        (self.last_usage.total(), self.ctx_limit)
+    pub fn ctx_used(&self) -> u32 {
+        self.last_usage.total()
     }
 
     pub fn badges(&self) -> String {
@@ -342,7 +341,7 @@ impl SessionScreen {
             AgentMode::Coding => {}
         }
         if self.job.is_some() {
-            if self.streaming_idx.is_some() {
+            if self.activity_thinking && self.streaming_idx.is_none() {
                 parts.push(i18n::t(Msg::BadgeThinking));
             } else {
                 parts.push(i18n::t(Msg::BadgeWorking));
@@ -454,6 +453,32 @@ impl SessionScreen {
             return;
         };
 
+        while let Ok(msg) = job.activity_rx.try_recv() {
+            match msg {
+                ActivityMsg::ModelTurn { label } => {
+                    self.streaming_idx = None;
+                    self.activity_label = label;
+                    self.activity_thinking = true;
+                }
+                ActivityMsg::ToolStart {
+                    name,
+                    arguments,
+                    label,
+                } => {
+                    self.streaming_idx = None;
+                    self.activity_label = label;
+                    self.activity_thinking = false;
+                    let args = truncate_tool_args(&arguments, 120);
+                    self.transcript.push("tool", format!("-> {name}({args})"));
+                    self.transcript.stick_bottom = true;
+                }
+                ActivityMsg::Done { label } => {
+                    self.activity_label = label;
+                    self.activity_thinking = false;
+                }
+            }
+        }
+
         if let Ok(buf) = job.stream_buf.lock() {
             if !buf.is_empty() {
                 let text = buf.clone();
@@ -478,6 +503,8 @@ impl SessionScreen {
                 let started = job.started;
                 self.job = None;
                 self.pending_perm = None;
+                self.activity_label.clear();
+                self.activity_thinking = true;
                 let text = if outcome.final_text.trim().is_empty() {
                     i18n::t(Msg::SessionEmptyResponse).into()
                 } else {
@@ -526,6 +553,8 @@ impl SessionScreen {
                 self.job = None;
                 self.pending_perm = None;
                 self.streaming_idx = None;
+                self.activity_label.clear();
+                self.activity_thinking = true;
                 let short: String = err.chars().take(120).collect();
                 self.transcript
                     .push("system", format!("{}{short}", i18n::t(Msg::ErrorPrefix)));
@@ -534,13 +563,23 @@ impl SessionScreen {
             }
             Err(TryRecvError::Empty) => {
                 if self.pending_perm.is_none() && self.pending_askpass.is_none() {
-                    self.status = format!("{spin} {}  {elapsed}s", i18n::t(Msg::SessionRunning));
+                    let label = if self.activity_label.is_empty() {
+                        i18n::t(Msg::SessionRunning).to_string()
+                    } else {
+                        self.activity_label.clone()
+                    };
+                    self.status = format!(
+                        "{spin} {label}  {elapsed}s · {}",
+                        i18n::t(Msg::SessionEscHint)
+                    );
                     self.status_error = false;
                 }
             }
             Err(TryRecvError::Disconnected) => {
                 self.job = None;
                 self.pending_perm = None;
+                self.activity_label.clear();
+                self.activity_thinking = true;
                 self.status = i18n::t(Msg::SessionThreadExit).into();
                 self.status_error = true;
             }
@@ -2173,6 +2212,8 @@ impl SessionScreen {
             prompt,
         }));
         self.streaming_idx = None;
+        self.activity_label.clear();
+        self.activity_thinking = true;
         self.status = i18n::t(Msg::SessionRunning).into();
         self.status_error = false;
     }
@@ -2454,7 +2495,7 @@ impl SessionScreen {
     }
 
     fn draw_status_bar(&self, frame: &mut Frame<'_>, area: Rect, theme: &Theme, width: u16) {
-        let (used, limit) = self.ctx_gauge();
+        let used = self.ctx_used();
         let phase = {
             let b = self.badges();
             if b.is_empty() {
@@ -2474,10 +2515,7 @@ impl SessionScreen {
             Span::styled(format!(" {phase}"), phase_style),
             Span::styled("   ", theme.faint()),
             Span::styled(
-                i18n::tr(
-                    Msg::CtxGauge,
-                    &[("used", &used.to_string()), ("limit", &limit.to_string())],
-                ),
+                i18n::tr(Msg::CtxGauge, &[("used", &used.to_string())]),
                 theme.faint(),
             ),
         ];
@@ -2564,6 +2602,16 @@ impl SessionScreen {
             inner,
         );
     }
+}
+
+fn truncate_tool_args(args: &str, max_chars: usize) -> String {
+    let trimmed = args.trim();
+    if trimmed.chars().count() <= max_chars {
+        return trimmed.to_string();
+    }
+    let mut out: String = trimmed.chars().take(max_chars.saturating_sub(1)).collect();
+    out.push('…');
+    out
 }
 
 fn centered(area: Rect, percent_x: u16, height: u16) -> Rect {
