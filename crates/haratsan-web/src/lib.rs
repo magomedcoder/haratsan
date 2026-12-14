@@ -92,23 +92,6 @@ fn strip_tags(html: &str) -> String {
     out.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn strip_tags_keeps_cyrillic() {
-        let text = strip_tags("<a href=\"x\">Яндекс</a> <b>поиск</b>");
-        assert_eq!(text, "Яндекс поиск");
-    }
-
-    #[test]
-    fn strip_tags_skips_script_with_unicode() {
-        let text = strip_tags("<script>var x='Я';</script>ok Я");
-        assert_eq!(text, "ok Я");
-    }
-}
-
 fn extract_title(html: &str) -> Option<String> {
     let lower = html.to_ascii_lowercase();
     let start = lower.find("<title>")? + 7;
@@ -177,4 +160,21 @@ fn parse_ddg_results(html: &str) -> Vec<(String, String, String)> {
         }
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn strip_tags_keeps_cyrillic() {
+        let text = strip_tags("<a href=\"x\">Яндекс</a> <b>поиск</b>");
+        assert_eq!(text, "Яндекс поиск");
+    }
+
+    #[test]
+    fn strip_tags_skips_script_with_unicode() {
+        let text = strip_tags("<script>var x='Я';</script>ok Я");
+        assert_eq!(text, "ok Я");
+    }
 }
