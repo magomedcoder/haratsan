@@ -5,7 +5,10 @@ use super::slash_table::{
 };
 use crate::clipboard;
 use crate::composer::{PromptFrame, normalize_paste};
-use crate::files::{active_at_needle, extract_at_specs, list_at_candidates, read_attach_snippet};
+use crate::files::{
+    AtIndex, active_at_needle, collect_at_index, extract_at_specs, list_at_candidates,
+    preview_at_candidate, read_attach_snippet_with_symbols,
+};
 use crate::health::HealthProbe;
 use crate::overlays::{
     BranchOverlay, ChatSessionsOverlay, DiffOverlay, ManualOverlay, ModelOverlay, Overlay,
@@ -25,7 +28,7 @@ use haratsan_agent::{
 use haratsan_core::config::Config;
 use haratsan_core::i18n::{self, Msg};
 use haratsan_core::model::{AgentMode, TestKind};
-use haratsan_providers::Usage;
+use haratsan_providers::{ChatMessage, Usage};
 use ratatui::Frame;
 use ratatui::layout::{Constraint, Direction, Layout, Rect};
 use ratatui::style::Modifier;
@@ -113,6 +116,17 @@ pub struct SessionScreen {
     plan_mode: bool,
     pending_askpass: Option<AskpassRequest>,
     askpass_secret: bool,
+    at_index: Option<(Instant, AtIndex)>,
+    shell_rx: Option<Receiver<String>>,
+    btw_rx: Option<Receiver<Result<String, String>>>,
+    find: Option<FindState>,
+}
+
+#[derive(Debug, Clone)]
+struct FindState {
+    query: String,
+    matches: Vec<usize>,
+    selected: usize,
 }
 
 impl SessionScreen {
@@ -166,6 +180,10 @@ impl SessionScreen {
             plan_mode: false,
             pending_askpass: None,
             askpass_secret: false,
+            at_index: None,
+            shell_rx: None,
+            btw_rx: None,
+            find: None,
         };
         match open_context(&path, dry_run, false, true, None, Some(mode)) {
             Ok(ctx) => {
@@ -250,7 +268,10 @@ impl SessionScreen {
     }
 
     pub fn is_busy(&self) -> bool {
-        self.job.is_some() || self.wiki_rx.is_some()
+        self.job.is_some()
+            || self.wiki_rx.is_some()
+            || self.shell_rx.is_some()
+            || self.btw_rx.is_some()
     }
 
     pub fn session_id(&self) -> &str {
@@ -437,6 +458,45 @@ impl SessionScreen {
             self.update_rx = None;
             if let Some(msg) = maybe_msg {
                 self.push_system(msg);
+            }
+        }
+        let shell_done = match &self.shell_rx {
+            Some(rx) => match rx.try_recv() {
+                Ok(msg) => Some(msg),
+                Err(TryRecvError::Disconnected) => Some(i18n::t(Msg::SessionThreadExit).into()),
+                Err(TryRecvError::Empty) => None,
+            },
+            None => None,
+        };
+        if let Some(msg) = shell_done {
+            self.shell_rx = None;
+            self.push_system(msg);
+            if self.job.is_none() {
+                self.status = i18n::t(Msg::StatusIdle).into();
+                self.status_error = false;
+            }
+        }
+        let btw_done = match &self.btw_rx {
+            Some(rx) => match rx.try_recv() {
+                Ok(res) => Some(res),
+                Err(TryRecvError::Disconnected) => {
+                    Some(Err(i18n::t(Msg::SessionThreadExit).into()))
+                }
+                Err(TryRecvError::Empty) => None,
+            },
+            None => None,
+        };
+        if let Some(res) = btw_done {
+            self.btw_rx = None;
+            match res {
+                Ok(text) => self.push_system(format!("btw: {text}")),
+                Err(err) => {
+                    self.push_system(i18n::tr(Msg::BtwFailed, &[("err", &err)]));
+                    self.status_error = true;
+                }
+            }
+            if self.job.is_none() && !self.status_error {
+                self.status = i18n::t(Msg::StatusIdle).into();
             }
         }
         if self.pending_perm.is_none() {
@@ -645,6 +705,10 @@ impl SessionScreen {
             }
             let action = overlay.handle_key(key);
             return self.apply_overlay_action(action);
+        }
+
+        if self.find.is_some() {
+            return self.handle_find_key(key);
         }
 
         let wants_paste = (key.modifiers.contains(KeyModifiers::CONTROL)
@@ -1151,11 +1215,20 @@ impl SessionScreen {
 
     fn refresh_at_files(&mut self) {
         if let Some(needle) = active_at_needle(&self.prompt.text) {
-            let symbols = haratsan_lang::discover::discover(&self.path)
-                .ok()
-                .and_then(|p| haratsan_lang::index::index_symbols(&p).ok())
-                .unwrap_or_default();
-            self.at_files = list_at_candidates(&self.path, &needle, &symbols);
+            let stale = self
+                .at_index
+                .as_ref()
+                .map(|(t, _)| t.elapsed() > Duration::from_secs(8))
+                .unwrap_or(true);
+            if stale {
+                self.at_index = Some((Instant::now(), collect_at_index(&self.path)));
+            }
+            let index = self
+                .at_index
+                .as_ref()
+                .map(|(_, idx)| idx)
+                .expect("at index");
+            self.at_files = list_at_candidates(index, &needle);
             if self.at_selected >= self.at_files.len() {
                 self.at_selected = self.at_files.len().saturating_sub(1);
             }
@@ -1181,7 +1254,10 @@ impl SessionScreen {
         self.prompt.clear();
         self.refresh_at_files();
         self.update_ghost();
-        if text.starts_with('/') || haratsan_commands::resolve_nl(&text).is_some() {
+        if text.starts_with('/')
+            || text.starts_with('!')
+            || haratsan_commands::resolve_nl(&text).is_some()
+        {
             return Some((text.clone(), text));
         }
 
@@ -1189,8 +1265,15 @@ impl SessionScreen {
         let mut prompt = text.clone();
         if !specs.is_empty() {
             prompt.push_str("\n\n# Attached files\n");
+            let symbols = self
+                .at_index
+                .as_ref()
+                .map(|(_, idx)| idx.symbols.as_slice())
+                .unwrap_or(&[]);
             for spec in &specs {
-                if let Some((path, body)) = read_attach_snippet(&self.path, spec) {
+                if let Some((path, body)) =
+                    read_attach_snippet_with_symbols(&self.path, spec, symbols)
+                {
                     prompt.push_str(&format!("\n## {path}\n```\n{body}\n```\n"));
                 }
             }
@@ -1204,6 +1287,9 @@ impl SessionScreen {
         };
         if let Some(cmd) = text.strip_prefix('/') {
             return self.handle_slash(cmd);
+        }
+        if text.starts_with('!') {
+            return self.run_bang_shell(text.trim_start_matches('!').trim());
         }
         if let Some(cmd) = haratsan_commands::resolve_nl(&text) {
             return self.handle_slash(&cmd);
@@ -1225,6 +1311,9 @@ impl SessionScreen {
         if text.starts_with('/') {
             return self.handle_slash(text.trim_start_matches('/'));
         }
+        if text.starts_with('!') {
+            return self.run_bang_shell(text.trim_start_matches('!').trim());
+        }
         self.transcript.push("you", text);
         if let Some(job) = &self.job {
             if let Ok(mut q) = job.steer.lock() {
@@ -1243,6 +1332,9 @@ impl SessionScreen {
         };
         if text.starts_with('/') {
             return self.handle_slash(text.trim_start_matches('/'));
+        }
+        if text.starts_with('!') {
+            return self.run_bang_shell(text.trim_start_matches('!').trim());
         }
         self.transcript.push("you", text);
         self.enqueue_pending(prompt);
@@ -1263,6 +1355,14 @@ impl SessionScreen {
         match name {
             "help" | "h" | "?" => {
                 self.push_system(Self::help_text());
+            }
+            "btw" => {
+                let question = cmd.strip_prefix("btw").unwrap_or("").trim();
+                self.start_btw(question);
+            }
+            "find" => {
+                let query = cmd.strip_prefix("find").unwrap_or("").trim();
+                self.open_find(query);
             }
             "exit" | "quit" | "q" => return SessionAction::Quit,
             "mode" => {
@@ -2267,7 +2367,190 @@ impl SessionScreen {
         for cmd in SLASH_CMDS {
             out.push_str(&format!("  /{cmd:<14} {}\n", slash_desc(cmd)));
         }
+        out.push_str("  !command         shell, output in transcript\n");
         out
+    }
+
+    fn run_bang_shell(&mut self, command: &str) -> SessionAction {
+        if command.is_empty() {
+            self.push_system(i18n::t(Msg::UsageBangShell).into());
+            return SessionAction::None;
+        }
+        if self.dry_run {
+            self.push_system(i18n::t(Msg::BangShellDryRun).into());
+            return SessionAction::None;
+        }
+        if matches!(
+            self.perm_mode,
+            Some(PermissionMode::DenyWrites | PermissionMode::DryRun)
+        ) {
+            self.push_system(i18n::t(Msg::BangShellDenied).into());
+            return SessionAction::None;
+        }
+        if self.shell_rx.is_some() {
+            self.push_system(i18n::t(Msg::BangShellBusy).into());
+            return SessionAction::None;
+        }
+        self.transcript.push("you", format!("!{command}"));
+        self.status = i18n::t(Msg::BangShellRunning).into();
+        self.status_error = false;
+        let (tx, rx) = mpsc::channel();
+        self.shell_rx = Some(rx);
+        let root = self.path.clone();
+        let command = command.to_string();
+        thread::spawn(move || {
+            let msg = match haratsan_shell::run_shell(&root, &command, ".", 60) {
+                Ok(out) => {
+                    let mut text = format!("$ {command}\n");
+                    if !out.stdout.is_empty() {
+                        text.push_str(&out.stdout);
+                    }
+                    if !out.stderr.is_empty() {
+                        if !text.ends_with('\n') {
+                            text.push('\n');
+                        }
+                        text.push_str(&out.stderr);
+                    }
+                    if !out.status.success() {
+                        text.push_str(&format!("\nexit {}", out.status));
+                    }
+                    text
+                }
+                Err(e) => format!("!shell: {e:#}"),
+            };
+            let _ = tx.send(msg);
+        });
+        SessionAction::None
+    }
+
+    fn start_btw(&mut self, question: &str) {
+        if question.is_empty() {
+            self.push_system(i18n::t(Msg::UsageBtw).into());
+            return;
+        }
+        if !self.require_model() {
+            return;
+        }
+        if self.btw_rx.is_some() {
+            self.push_system(i18n::t(Msg::BtwBusy).into());
+            return;
+        }
+        self.status = i18n::t(Msg::BtwWorking).into();
+        self.status_error = false;
+        let (tx, rx) = mpsc::channel();
+        self.btw_rx = Some(rx);
+        let path = self.path.clone();
+        let model = self.model.clone();
+        let session_id = self.session_id.clone();
+        let question = question.to_string();
+        thread::spawn(move || {
+            let result = (|| {
+                let ctx = open_context(&path, false, false, true, Some(&model), None)
+                    .map_err(|e| format!("{e:#}"))?;
+                let mut messages = vec![ChatMessage::system(
+                    "Answer the user's side question using the conversation context. Do not call tools. Do not modify files. Be concise.",
+                )];
+                if !session_id.is_empty() {
+                    if let Ok((_, session)) = session_store::load(&session_id) {
+                        let useful: Vec<ChatMessage> = session
+                            .messages
+                            .into_iter()
+                            .filter(|m| {
+                                matches!(m.role.as_str(), "user" | "assistant")
+                                    && m.content.as_deref().is_some_and(|c| !c.trim().is_empty())
+                            })
+                            .collect();
+                        let start = useful.len().saturating_sub(16);
+                        messages.extend(useful.into_iter().skip(start));
+                    }
+                }
+                messages.push(ChatMessage::user(question));
+                let reply = ctx
+                    .llm
+                    .chat(&messages, &[], None)
+                    .map_err(|e| format!("{e:#}"))?;
+                Ok(reply
+                    .content
+                    .unwrap_or_else(|| i18n::t(Msg::SessionEmptyResponse).into()))
+            })();
+            let _ = tx.send(result);
+        });
+    }
+
+    fn open_find(&mut self, query: &str) {
+        let mut state = FindState {
+            query: query.to_string(),
+            matches: Vec::new(),
+            selected: 0,
+        };
+        state.matches = self.transcript.find_entry_matches(&state.query);
+        if let Some(&idx) = state.matches.first() {
+            self.transcript.jump_to_entry(idx);
+        }
+        self.find = Some(state);
+    }
+
+    fn refresh_find(&mut self) {
+        let Some(find) = self.find.as_mut() else {
+            return;
+        };
+        find.matches = self.transcript.find_entry_matches(&find.query);
+        find.selected = 0;
+        if let Some(&idx) = find.matches.first() {
+            self.transcript.jump_to_entry(idx);
+        }
+    }
+
+    fn find_step(&mut self, dir: i8) {
+        let Some(find) = self.find.as_mut() else {
+            return;
+        };
+        if find.matches.is_empty() {
+            return;
+        }
+        let n = find.matches.len();
+        if dir >= 0 {
+            find.selected = (find.selected + 1) % n;
+        } else {
+            find.selected = if find.selected == 0 {
+                n - 1
+            } else {
+                find.selected - 1
+            };
+        }
+        let idx = find.matches[find.selected];
+        self.transcript.jump_to_entry(idx);
+    }
+
+    fn handle_find_key(&mut self, key: KeyEvent) -> SessionAction {
+        match key.code {
+            KeyCode::Esc => {
+                self.find = None;
+            }
+            KeyCode::Enter if key.modifiers.contains(KeyModifiers::SHIFT) => {
+                self.find_step(-1);
+            }
+            KeyCode::Enter | KeyCode::Down => self.find_step(1),
+            KeyCode::Up => self.find_step(-1),
+            KeyCode::Backspace => {
+                if let Some(find) = self.find.as_mut() {
+                    find.query.pop();
+                }
+                self.refresh_find();
+            }
+            KeyCode::Char(c)
+                if !c.is_control()
+                    && !key.modifiers.contains(KeyModifiers::CONTROL)
+                    && !key.modifiers.contains(KeyModifiers::ALT) =>
+            {
+                if let Some(find) = self.find.as_mut() {
+                    find.query.push(c);
+                }
+                self.refresh_find();
+            }
+            _ => {}
+        }
+        SessionAction::None
     }
 
     fn slash_cmd_active(&self) -> bool {
@@ -2365,7 +2648,16 @@ impl SessionScreen {
 
         let narrow = area.width < 60 || area.height < 12;
         let very_narrow = area.width < 40;
-        let composer_h: u16 = if narrow { 3 } else { 4 };
+        let prompt_lines = if self.find.is_some() {
+            1
+        } else {
+            self.prompt.text.lines().count().max(1) as u16
+        };
+        let composer_h: u16 = if narrow {
+            3
+        } else {
+            (prompt_lines + 2).clamp(4, 10)
+        };
         let status_h: u16 = 2;
 
         let room_above = area
@@ -2424,10 +2716,35 @@ impl SessionScreen {
             .style(theme.base());
         let composer_inner = composer_block.inner(chunks[1]);
         frame.render_widget(composer_block, chunks[1]);
-        let mut composer = self
-            .prompt
-            .display_lines(theme, composer_inner.width)
-            .style(theme.base());
+        let mut composer = if let Some(find) = &self.find {
+            let count = if find.query.trim().is_empty() {
+                String::new()
+            } else if find.matches.is_empty() {
+                i18n::t(Msg::FindNoMatch).to_string()
+            } else {
+                i18n::tr(
+                    Msg::FindMatchCount,
+                    &[
+                        ("i", &(find.selected + 1).to_string()),
+                        ("n", &find.matches.len().to_string()),
+                    ],
+                )
+            };
+            Paragraph::new(Line::from(vec![
+                Span::styled(
+                    format!("{}: ", i18n::t(Msg::FindPrompt)),
+                    theme.accent_style(),
+                ),
+                Span::styled(find.query.clone(), theme.base()),
+                Span::styled("▋".to_string(), theme.accent_style()),
+                Span::styled(format!("  {count}"), theme.muted()),
+            ]))
+            .style(theme.base())
+        } else {
+            self.prompt
+                .display_lines(theme, composer_inner.width)
+                .style(theme.base())
+        };
         if self.pending_askpass.is_some() {
             composer = composer.block(Block::default().borders(Borders::NONE).title(Span::styled(
                 i18n::t(Msg::AskpassTitle),
@@ -2444,10 +2761,25 @@ impl SessionScreen {
                 let items: Vec<PopupItem> = if self.at_files.is_empty() {
                     vec![PopupItem::new(i18n::t(Msg::PopupNoMatches), "")]
                 } else {
-                    self.at_files
-                        .iter()
-                        .map(|f| PopupItem::new(format!("@{f}"), i18n::t(Msg::AttachHint)))
-                        .collect()
+                    {
+                        let symbols = self
+                            .at_index
+                            .as_ref()
+                            .map(|(_, idx)| idx.symbols.as_slice())
+                            .unwrap_or(&[]);
+                        self.at_files
+                            .iter()
+                            .map(|f| {
+                                let preview = preview_at_candidate(&self.path, f, symbols);
+                                let desc = if preview.is_empty() {
+                                    i18n::t(Msg::AttachHint).to_string()
+                                } else {
+                                    preview
+                                };
+                                PopupItem::new(format!("@{f}"), desc)
+                            })
+                            .collect()
+                    }
                 };
                 draw_popup(
                     frame,
@@ -2534,7 +2866,9 @@ impl SessionScreen {
             ));
         }
 
-        let detail = if self.status.is_empty() {
+        let detail = if self.find.is_some() {
+            i18n::t(Msg::FindHint).to_string()
+        } else if self.status.is_empty() {
             i18n::t(Msg::StatusHelpHint).to_string()
         } else {
             truncate_middle(&self.status, width.saturating_sub(2) as usize)

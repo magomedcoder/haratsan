@@ -16,14 +16,14 @@ curl -fsSL -o install.cmd https://raw.githubusercontent.com/magomedcoder/haratsa
 
 ### Docs
 
-[Getting started](docs/getting-started.md)
-[Modes](docs/modes.md)  
-[Coding agent](docs/coding.md)  
-[Testing](docs/testing.md)  
-[CLI](docs/cli.md)  
-[TUI](docs/ui.md)  
-[Config](docs/config.md)
-[Reference](docs/reference.md)
+* [Getting started](docs/getting-started.md)
+* [Modes](docs/modes.md)  
+* [Coding agent](docs/coding.md)  
+* [Testing](docs/testing.md)  
+* [CLI](docs/cli.md)  
+* [TUI](docs/ui.md)  
+* [Config](docs/config.md)
+* [Reference](docs/reference.md)
 
 Contributor gate: [Contributing](CONTRIBUTING.md) (`./scripts/check.sh`).
 

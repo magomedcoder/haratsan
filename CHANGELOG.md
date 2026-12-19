@@ -1,5 +1,13 @@
 # Changelog
 
+## dev
+- `@file` / `@Symbol` palette caches the project index between keystrokes and shows a one-line preview.
+- `!<command>` runs a shell command and writes output to the transcript.
+- `/btw <question>` answers from session context without saving to history.
+- External editor prefers `VISUAL` then `EDITOR`, round-trips multiline prompts, and the composer grows with line count.
+- `/find` incremental search over loaded chat messages.
+
+
 ## v0.2.1 - 14 December 2026
 
 - First TUI launch asks for UI language (English / Русский) when `locale` is unset; choice is saved to `~/.haratsan/haratsan.toml` (`--locale` / `HARATSAN_LOCALE` still skip the prompt).

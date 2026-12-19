@@ -76,7 +76,9 @@ Each tab is an isolated chat (`session_id`) with its own agent job. Switching ta
 | `@path#L10-40` | Line range              |
 | `@Symbol`      | Jump / attach by symbol |
 
-`Tab` - completion in `@` / `/` palette.
+`Tab` - completion in `@` / `/` palette. The `@` list is cached between keystrokes; the palette description shows a one-line preview of the selected file or symbol.
+
+Type `!<command>` to run a shell command; stdout/stderr go to the transcript (not the agent). `/btw <question>` answers from session context without saving to history. `/find [text]` searches loaded messages (Enter / Shift+Enter to step, Esc to close).
 
 ## Slash palette
 
@@ -110,6 +112,8 @@ There is **no** `/theme` - one fixed palette.
 | `/version`                   | Current vs latest release                                                 |
 | `/update` [`check`\|`force`] | Install latest release (`check` only reports)                             |
 | `/exit`                      | Leave session                                                             |
+| `/btw <question>`            | Answer from context without writing to history                            |
+| `/find [text]`               | Incremental search over loaded messages                                   |
 
 ### Project & analysis
 

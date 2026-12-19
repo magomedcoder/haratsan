@@ -864,6 +864,22 @@ pub enum Msg {
     PromptSemanticReady,
     PromptSemanticOptIn,
     PromptAnalysisNav,
+    SlashBtw,
+    SlashFind,
+    UsageBtw,
+    UsageFind,
+    UsageBangShell,
+    BangShellDryRun,
+    BangShellDenied,
+    BangShellRunning,
+    BangShellBusy,
+    BtwWorking,
+    BtwFailed,
+    BtwBusy,
+    FindPrompt,
+    FindNoMatch,
+    FindMatchCount,
+    FindHint,
 }
 
 pub fn t(msg: Msg) -> &'static str {

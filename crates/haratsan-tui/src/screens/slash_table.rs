@@ -90,6 +90,8 @@ pub const SLASH_CMDS: &[&str] = &[
     "wiki",
     "version",
     "update",
+    "btw",
+    "find",
 ];
 
 pub fn slash_desc(cmd: &str) -> &'static str {
@@ -142,6 +144,8 @@ pub fn slash_desc(cmd: &str) -> &'static str {
         "pending" => i18n::t(Msg::SlashPending),
         "version" => i18n::t(Msg::SlashVersion),
         "update" => i18n::t(Msg::SlashUpdate),
+        "btw" => i18n::t(Msg::SlashBtw),
+        "find" => i18n::t(Msg::SlashFind),
         _ => "",
     }
 }

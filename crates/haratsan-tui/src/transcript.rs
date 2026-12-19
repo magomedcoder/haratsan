@@ -125,6 +125,38 @@ impl TranscriptView {
         self.offset = self.offset.saturating_add(n);
     }
 
+    pub fn jump_to_entry(&mut self, idx: usize) {
+        if self.entries.is_empty() {
+            return;
+        }
+        let idx = idx.min(self.entries.len() - 1);
+        let mut line = 0u16;
+        for entry in self.entries.iter().take(idx) {
+            let n = entry.text.lines().count().max(1) as u16;
+            line = line.saturating_add(n.saturating_add(1));
+        }
+        self.stick_bottom = false;
+        self.offset = line;
+    }
+
+    pub fn find_entry_matches(&self, needle: &str) -> Vec<usize> {
+        let q = needle.trim().to_lowercase();
+        if q.is_empty() {
+            return Vec::new();
+        }
+        self.entries
+            .iter()
+            .enumerate()
+            .filter_map(|(i, e)| {
+                if e.text.to_lowercase().contains(&q) {
+                    Some(i)
+                } else {
+                    None
+                }
+            })
+            .collect()
+    }
+
     fn collapse_sig(&self) -> u64 {
         self.entries
             .iter()

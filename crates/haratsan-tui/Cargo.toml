@@ -20,6 +20,7 @@ haratsan-lang = { workspace = true }
 haratsan-pipeline = { workspace = true }
 haratsan-providers = { workspace = true }
 haratsan-security = { workspace = true }
+haratsan-shell = { workspace = true }
 haratsan-wiki = { workspace = true }
 unicode-width = { workspace = true }
 walkdir = { workspace = true }

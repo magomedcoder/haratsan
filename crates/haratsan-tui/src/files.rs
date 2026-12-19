@@ -1,4 +1,5 @@
 use haratsan_core::model::Symbol;
+use haratsan_core::security::path_escapes_root;
 use std::path::Path;
 use walkdir::WalkDir;
 
@@ -15,7 +16,24 @@ const SKIP_DIRS: &[&str] = &[
     ".vscode",
 ];
 
-fn list_project_files(root: &Path, needle: &str) -> Vec<String> {
+const FILE_INDEX_CAP: usize = 4000;
+
+#[derive(Debug, Clone, Default)]
+pub struct AtIndex {
+    pub files: Vec<String>,
+    pub symbols: Vec<Symbol>,
+}
+
+pub fn collect_at_index(root: &Path) -> AtIndex {
+    let files = list_project_files(root, "", FILE_INDEX_CAP);
+    let symbols = haratsan_lang::discover::discover(root)
+        .ok()
+        .and_then(|p| haratsan_lang::index::index_symbols(&p).ok())
+        .unwrap_or_default();
+    AtIndex { files, symbols }
+}
+
+fn list_project_files(root: &Path, needle: &str, cap: usize) -> Vec<String> {
     let needle = needle.to_lowercase();
     let mut out = Vec::new();
     let walker = WalkDir::new(root)
@@ -46,23 +64,33 @@ fn list_project_files(root: &Path, needle: &str) -> Vec<String> {
         if needle.is_empty() || rel.to_lowercase().contains(&needle) {
             out.push(rel);
         }
-        if out.len() >= 200 {
+        if out.len() >= cap {
             break;
         }
     }
     out.sort();
+    out
+}
+
+fn filter_files(files: &[String], needle: &str) -> Vec<String> {
+    let needle = needle.to_lowercase();
+    let mut out: Vec<String> = files
+        .iter()
+        .filter(|rel| needle.is_empty() || rel.to_lowercase().contains(&needle))
+        .cloned()
+        .collect();
     out.truncate(80);
     out
 }
 
-pub fn list_at_candidates(root: &Path, needle: &str, symbols: &[Symbol]) -> Vec<String> {
-    let mut out = list_project_files(root, needle);
+pub fn list_at_candidates(index: &AtIndex, needle: &str) -> Vec<String> {
+    let mut out = filter_files(&index.files, needle);
     let needle_l = needle.to_lowercase();
     let want_symbols =
         needle.contains("::") || needle.contains('.') || !needle.contains('/') || needle.is_empty();
     if want_symbols {
         let mut sym_out: Vec<(f64, String)> = Vec::new();
-        for s in symbols {
+        for s in &index.symbols {
             let name = if s.qualname.is_empty() {
                 s.name.clone()
             } else {
@@ -92,7 +120,27 @@ pub fn list_at_candidates(root: &Path, needle: &str, symbols: &[Symbol]) -> Vec<
     out
 }
 
-pub fn read_attach_snippet(root: &Path, spec: &str) -> Option<(String, String)> {
+pub fn preview_at_candidate(root: &Path, spec: &str, symbols: &[Symbol]) -> String {
+    if let Some((_, body)) = read_attach_snippet_with_symbols(root, spec, symbols) {
+        let line = body
+            .lines()
+            .map(str::trim)
+            .find(|l| !l.is_empty())
+            .unwrap_or("");
+        let mut preview: String = line.chars().take(72).collect();
+        if line.chars().count() > 72 {
+            preview.push('…');
+        }
+        return preview;
+    }
+    String::new()
+}
+
+pub fn read_attach_snippet_with_symbols(
+    root: &Path,
+    spec: &str,
+    symbols: &[Symbol],
+) -> Option<(String, String)> {
     let spec = spec.trim().trim_start_matches('@');
 
     if spec.ends_with('/') {
@@ -100,10 +148,13 @@ pub fn read_attach_snippet(root: &Path, spec: &str) -> Option<(String, String)> 
     }
 
     if let Some(name) = spec.strip_prefix("Symbol:") {
-        return resolve_symbol_attach(root, name);
+        return resolve_symbol_cached(root, name, symbols)
+            .or_else(|| resolve_symbol_attach(root, name));
     }
     if !spec.contains('/') && !spec.contains('\\') && !spec.contains('#') {
-        if let Some(hit) = resolve_symbol_attach(root, spec) {
+        if let Some(hit) =
+            resolve_symbol_cached(root, spec, symbols).or_else(|| resolve_symbol_attach(root, spec))
+        {
             return Some(hit);
         }
     }
@@ -114,6 +165,10 @@ pub fn read_attach_snippet(root: &Path, spec: &str) -> Option<(String, String)> 
     };
     let path_part = path_part.trim();
     if path_part.is_empty() {
+        return None;
+    }
+    let rel = Path::new(path_part);
+    if path_escapes_root(root, rel) {
         return None;
     }
     let full = root.join(path_part);
@@ -149,6 +204,9 @@ pub fn read_attach_snippet(root: &Path, spec: &str) -> Option<(String, String)> 
 }
 
 fn read_dir_listing(root: &Path, rel: &str) -> Option<(String, String)> {
+    if !rel.is_empty() && path_escapes_root(root, Path::new(rel)) {
+        return None;
+    }
     let abs = if rel.is_empty() {
         root.to_path_buf()
     } else {
@@ -183,6 +241,46 @@ fn read_dir_listing(root: &Path, rel: &str) -> Option<(String, String)> {
     Some((format!("{rel}/"), lines.join("\n")))
 }
 
+fn resolve_symbol_cached(root: &Path, name: &str, symbols: &[Symbol]) -> Option<(String, String)> {
+    if symbols.is_empty() {
+        return None;
+    }
+    let q = name.to_lowercase();
+    let hit = symbols
+        .iter()
+        .find(|s| s.name.eq_ignore_ascii_case(name) || s.qualname.eq_ignore_ascii_case(name))
+        .or_else(|| {
+            symbols.iter().find(|s| {
+                s.name.to_lowercase().starts_with(&q) || s.qualname.to_lowercase().starts_with(&q)
+            })
+        })?;
+    let path = hit.file.to_string_lossy().replace('\\', "/");
+    let rel = Path::new(&path);
+    let rel_s = rel
+        .strip_prefix(root)
+        .map(|p| p.to_string_lossy().replace('\\', "/"))
+        .unwrap_or(path.clone());
+    if path_escapes_root(root, Path::new(&rel_s)) {
+        return None;
+    }
+    let full = if hit.file.is_absolute() {
+        hit.file.clone()
+    } else {
+        root.join(&rel_s)
+    };
+    let text = std::fs::read_to_string(&full).ok()?;
+    let start = hit.start_line.saturating_sub(1);
+    let end = hit.end_line.max(hit.start_line).min(hit.start_line + 40);
+    let preview = text
+        .lines()
+        .skip(start)
+        .take(end.saturating_sub(hit.start_line).max(1))
+        .collect::<Vec<_>>()
+        .join("\n");
+    let label = format!("{rel_s}#L{}-{}", hit.start_line, end);
+    Some((label, preview))
+}
+
 fn resolve_symbol_attach(root: &Path, name: &str) -> Option<(String, String)> {
     haratsan_agent::facade::resolve_symbol_attach(root, name)
 }
@@ -208,8 +306,8 @@ pub fn active_at_needle(composer: &str) -> Option<String> {
         }
 
         if idx > 0 {
-            let before = trimmed.as_bytes()[idx - 1];
-            if !before.is_ascii_whitespace() {
+            let before = trimmed[..idx].chars().next_back();
+            if before.is_some_and(|c| !c.is_whitespace()) {
                 return None;
             }
         }
@@ -229,9 +327,29 @@ mod tests {
         std::fs::write(dir.path().join("src/lib.rs"), "fn x(){}\n").unwrap();
         std::fs::create_dir_all(dir.path().join("target/debug")).unwrap();
         std::fs::write(dir.path().join("target/debug/x"), "bin").unwrap();
-        let files = list_project_files(dir.path(), "lib");
+        let files = list_project_files(dir.path(), "lib", 200);
         assert!(files.iter().any(|f| f.contains("lib.rs")), "{files:?}");
         assert!(!files.iter().any(|f| f.contains("target")), "{files:?}");
+    }
+
+    #[test]
+    fn list_at_candidates_filters_cached_files() {
+        let index = AtIndex {
+            files: vec!["src/lib.rs".into(), "README.md".into()],
+            symbols: Vec::new(),
+        };
+        let hits = list_at_candidates(&index, "lib");
+        assert_eq!(hits, vec!["src/lib.rs".to_string()]);
+    }
+
+    #[test]
+    fn attach_rejects_path_escape() {
+        let dir = tempfile::tempdir().unwrap();
+        assert!(read_attach_snippet_with_symbols(dir.path(), "../secret.txt", &[]).is_none());
+        std::fs::write(dir.path().join("ok.txt"), "hello\n").unwrap();
+        let hit = read_attach_snippet_with_symbols(dir.path(), "ok.txt", &[]).unwrap();
+        assert_eq!(hit.0, "ok.txt");
+        assert!(hit.1.contains("hello"));
     }
 
     #[test]

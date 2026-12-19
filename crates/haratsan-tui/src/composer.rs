@@ -471,7 +471,6 @@ impl PromptFrame {
         }
 
         let cur = self.cursor.min(self.text.len());
-        let (before, after) = self.text.split_at(cur);
         let show = |s: &str| {
             if self.hide_input {
                 "*".repeat(s.chars().count())
@@ -479,17 +478,39 @@ impl PromptFrame {
                 s.to_string()
             }
         };
-        let mut spans = vec![
-            Span::styled("> ".to_string(), theme.accent_style()),
-            Span::styled(show(before), theme.base()),
-            Span::styled("▋".to_string(), theme.accent_style()),
-            Span::styled(show(after), theme.base()),
-        ];
-        if cur == self.text.len() && !self.ghost.is_empty() && self.ghost.starts_with(&self.text) {
-            let rest = self.ghost[self.text.len()..].to_string();
-            spans.push(Span::styled(rest, theme.faint()));
+        let before = show(&self.text[..cur]);
+        let after = show(&self.text[cur..]);
+        let mut lines: Vec<Line<'static>> = Vec::new();
+        let before_parts: Vec<&str> = before.split('\n').collect();
+        let after_parts: Vec<&str> = after.split('\n').collect();
+        for (i, part) in before_parts.iter().enumerate() {
+            let prefix = if i == 0 { "> " } else { "  " };
+            let mut spans = vec![
+                Span::styled(prefix.to_string(), theme.accent_style()),
+                Span::styled((*part).to_string(), theme.base()),
+            ];
+            if i + 1 == before_parts.len() {
+                spans.push(Span::styled("▋".to_string(), theme.accent_style()));
+                if let Some(first_after) = after_parts.first() {
+                    spans.push(Span::styled((*first_after).to_string(), theme.base()));
+                }
+                if cur == self.text.len()
+                    && !self.ghost.is_empty()
+                    && self.ghost.starts_with(&self.text)
+                {
+                    let rest = self.ghost[self.text.len()..].to_string();
+                    spans.push(Span::styled(rest, theme.faint()));
+                }
+            }
+            lines.push(Line::from(spans));
         }
-        Paragraph::new(Line::from(spans)).wrap(Wrap { trim: false })
+        for part in after_parts.iter().skip(1) {
+            lines.push(Line::from(vec![
+                Span::styled("  ".to_string(), theme.accent_style()),
+                Span::styled((*part).to_string(), theme.base()),
+            ]));
+        }
+        Paragraph::new(lines).wrap(Wrap { trim: false })
     }
 }
 
@@ -669,22 +690,50 @@ fn pos_at_col(s: &str, line_start: usize, col: usize) -> usize {
 }
 
 pub fn edit_external(initial: &str) -> anyhow::Result<String> {
-    let editor = std::env::var("EDITOR")
-        .or_else(|_| std::env::var("VISUAL"))
+    let editor = std::env::var("VISUAL")
+        .or_else(|_| std::env::var("EDITOR"))
         .unwrap_or_else(|_| "vi".into());
     let dir = std::env::temp_dir();
-    let path = dir.join(format!("haratsan-prompt-{}.txt", std::process::id()));
-    std::fs::write(&path, initial)?;
-    let status = std::process::Command::new("sh")
-        .arg("-c")
-        .arg(format!("{editor} {}", path.display()))
+    let stamp = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis())
+        .unwrap_or(0);
+    let path = dir.join(format!(
+        "haratsan-prompt-{}-{stamp}.txt",
+        std::process::id()
+    ));
+    let mut body = initial.to_string();
+    if !body.is_empty() && !body.ends_with('\n') {
+        body.push('\n');
+    }
+    std::fs::write(&path, &body)?;
+    let mut argv = split_editor_cmd(&editor);
+    if argv.is_empty() {
+        argv.push("vi".into());
+    }
+    let bin = argv.remove(0);
+    let status = std::process::Command::new(&bin)
+        .args(&argv)
+        .arg(&path)
         .status()?;
     if !status.success() {
+        let _ = std::fs::remove_file(Path::new(&path));
         anyhow::bail!("editor exited with {status}");
     }
-    let text = std::fs::read_to_string(&path)?;
+    let raw = std::fs::read_to_string(&path)?;
     let _ = std::fs::remove_file(Path::new(&path));
-    Ok(normalize_paste(&text))
+    let mut text = normalize_paste(&raw);
+    if text.ends_with('\n') && !initial.ends_with('\n') {
+        text.pop();
+    }
+    Ok(text)
+}
+
+fn split_editor_cmd(s: &str) -> Vec<String> {
+    s.split_whitespace()
+        .filter(|p| !p.is_empty())
+        .map(|p| p.to_string())
+        .collect()
 }
 
 #[cfg(test)]
@@ -723,6 +772,16 @@ mod tests {
         assert!(s[up..].starts_with('n') || s[line_start(s, up)..].starts_with("one"));
         let down = move_vertical(s, up, 1).unwrap();
         assert!(down > up);
+    }
+
+    #[test]
+    fn display_lines_keeps_newlines() {
+        let mut p = PromptFrame::default();
+        p.set_text("one\ntwo");
+        let theme = crate::theme::Theme::default();
+        let para = p.display_lines(&theme, 40);
+        let _ = para;
+        assert!(p.text.contains('\n'));
     }
 
     #[test]

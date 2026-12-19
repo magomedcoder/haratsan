@@ -123,6 +123,7 @@ Attach
   @path            attach file or folder
   @path#L10-40     attach line range
   @Symbol          jump to symbol
+  !command         run shell, output in transcript
 
 Commands"
         }
@@ -137,7 +138,7 @@ Commands"
         Msg::UnsupportedWord => "unsupported",
         Msg::PermTitle => " allow tool? ",
         Msg::PermPrompt => "permission required - y/n",
-        Msg::ComposerPlaceholder => "Ask Haratsan...  (@file  /commands)",
+        Msg::ComposerPlaceholder => "Ask Haratsan...  (@file  /commands  !shell)",
         Msg::EmptyTranscript => "Start a prompt, or /help",
         Msg::EmptyWorktrees => "no git worktrees",
         Msg::DoctorTitle => "# haratsan doctor\n\n",
@@ -215,6 +216,9 @@ Commands"
 ## Navigation
 - Enter - send prompt
 - @path / @Symbol - attach
+- !command - shell, output in transcript
+- /btw - side question, not saved to history
+- /find - search loaded messages
 - /commands - slash palette
 - Esc Esc - cancel / close overlay
 - Ctrl+C Ctrl+C - quit
@@ -1031,5 +1035,21 @@ Commands:
         Msg::PromptAnalysisNav => {
             "# Code navigation\n- Order: project_map / explore_project -> find_symbol / lexical_search -> outline_file / prepare_edit_context -> (graph_*) -> read_file. Do not use shell to navigate.\n- Before write/patch: call prepare_edit_context for the target symbol/file.\n- Search: lexical_search (exact/partial) + semantic_search (hybrid when embeddings on).\n- Relationships: graph_callers / graph_callees / find_references as facts from the graph.\n- Keep tool output small; truncations are marked."
         }
+        Msg::SlashBtw => "side question from context (not saved)",
+        Msg::SlashFind => "search loaded chat messages",
+        Msg::UsageBtw => "usage: /btw <question>",
+        Msg::UsageFind => "usage: /find [text]",
+        Msg::UsageBangShell => "usage: !<command>",
+        Msg::BangShellDryRun => "!shell skipped (dry-run)",
+        Msg::BangShellDenied => "!shell blocked by permissions",
+        Msg::BangShellRunning => "running shell...",
+        Msg::BangShellBusy => "shell already running",
+        Msg::BtwWorking => "btw...",
+        Msg::BtwFailed => "btw failed: {err}",
+        Msg::BtwBusy => "btw already running",
+        Msg::FindPrompt => "find",
+        Msg::FindNoMatch => "no matches",
+        Msg::FindMatchCount => "{i}/{n}",
+        Msg::FindHint => "Enter next  Shift+Enter prev  Esc close",
     }
 }

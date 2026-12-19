@@ -123,6 +123,7 @@ Haratsan - справка
   @path            прикрепить файл или папку
   @path#L10-40     диапазон строк
   @Symbol          переход к символу
+  !команда         shell, вывод в transcript
 
 Команды"
         }
@@ -137,7 +138,7 @@ Haratsan - справка
         Msg::UnsupportedWord => "не поддерживается",
         Msg::PermTitle => " разрешить tool? ",
         Msg::PermPrompt => "нужно разрешение - y/n",
-        Msg::ComposerPlaceholder => "Спросите Haratsan...  (@файл  /команды)",
+        Msg::ComposerPlaceholder => "Спросите Haratsan...  (@файл  /команды  !shell)",
         Msg::EmptyTranscript => "Напишите промпт или /help",
         Msg::EmptyWorktrees => "нет git worktrees",
         Msg::DoctorTitle => "# haratsan doctor\n\n",
@@ -215,6 +216,9 @@ Haratsan - справка
 ## Навигация
 - Enter - отправить промпт
 - @path / @Symbol - вложение
+- !команда - shell, вывод в transcript
+- /btw - вопрос по контексту без записи в историю
+- /find - поиск по загруженным сообщениям
 - /команды - палитра slash
 - Esc Esc - отмена / закрыть overlay
 - Ctrl+C Ctrl+C - выход
@@ -1021,5 +1025,21 @@ y/N для write/shell; approve/reject плана через /propose_plan
         Msg::PromptAnalysisNav => {
             "# Навигация по коду\n- Порядок: project_map / explore_project -> find_symbol / lexical_search -> outline_file / prepare_edit_context -> (graph_*) -> read_file. Не ищи код через shell.\n- Перед write/patch: вызови prepare_edit_context по цели.\n- Поиск: lexical_search (точный/partial) + semantic_search (hybrid при embeddings).\n- Связи: graph_callers / graph_callees / find_references как факты из графа.\n- Не тащи огромный tool output: truncate помечен явно."
         }
+        Msg::SlashBtw => "вопрос по контексту (без записи в историю)",
+        Msg::SlashFind => "поиск по загруженным сообщениям",
+        Msg::UsageBtw => "usage: /btw <вопрос>",
+        Msg::UsageFind => "usage: /find [текст]",
+        Msg::UsageBangShell => "usage: !<команда>",
+        Msg::BangShellDryRun => "!shell пропущен (dry-run)",
+        Msg::BangShellDenied => "!shell запрещён правами",
+        Msg::BangShellRunning => "выполняется shell...",
+        Msg::BangShellBusy => "shell уже выполняется",
+        Msg::BtwWorking => "btw...",
+        Msg::BtwFailed => "btw ошибка: {err}",
+        Msg::BtwBusy => "btw уже выполняется",
+        Msg::FindPrompt => "поиск",
+        Msg::FindNoMatch => "нет совпадений",
+        Msg::FindMatchCount => "{i}/{n}",
+        Msg::FindHint => "Enter дальше  Shift+Enter назад  Esc закрыть",
     }
 }
