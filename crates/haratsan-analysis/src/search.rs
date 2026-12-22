@@ -1,4 +1,4 @@
-use super::{AnalysisHit, format_hits_json, truncate_hits};
+use super::AnalysisHit;
 use haratsan_core::model::Symbol;
 use std::path::Path;
 
@@ -235,12 +235,6 @@ pub fn outline_file(symbols: &[Symbol], file: &Path) -> Vec<AnalysisHit> {
         .collect();
     out.sort_by_key(|h| h.start_line);
     out
-}
-
-pub fn render_symbol_search(symbols: &[Symbol], query: &SymbolQuery) -> String {
-    let hits = find_symbol(symbols, query);
-    let (shown, trunc) = truncate_hits(&hits, query.max.max(1));
-    format_hits_json(&shown, trunc)
 }
 
 #[cfg(test)]

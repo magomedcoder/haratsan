@@ -1,4 +1,3 @@
-use petgraph::algo::is_cyclic_directed;
 use petgraph::graph::NodeIndex;
 use petgraph::stable_graph::StableDiGraph;
 use petgraph::visit::{EdgeRef, IntoEdgeReferences};
@@ -152,34 +151,6 @@ impl GraphStore {
 
     pub fn extracted_edges(&self) -> &[ExtractedEdge] {
         &self.extracted_edges
-    }
-
-    pub fn find_god_nodes(&self, top_n: usize) -> Vec<GodNodeEntry> {
-        let mut scored: Vec<GodNodeEntry> = self
-            .graph
-            .node_indices()
-            .map(|idx| {
-                let degree = self.graph.edges(idx).count()
-                    + self
-                        .graph
-                        .edges_directed(idx, petgraph::Direction::Incoming)
-                        .count();
-                GodNodeEntry {
-                    id: self.graph[idx].id.clone(),
-                    label: self.graph[idx].label.clone(),
-                    kind: self.graph[idx].kind.clone(),
-                    degree,
-                }
-            })
-            .collect();
-
-        scored.sort_by_key(|b| std::cmp::Reverse(b.degree));
-        scored.truncate(top_n);
-        scored
-    }
-
-    pub fn has_cycles(&self) -> bool {
-        is_cyclic_directed(&self.graph)
     }
 
     pub fn explain(&self, symbol: &str) -> Result<GraphExplanation, String> {
@@ -464,7 +435,6 @@ impl GraphStore {
                     node: self.graph[idx].clone(),
                     callers,
                     callees,
-                    god_rank: None,
                 }
             })
             .collect();
@@ -476,73 +446,6 @@ impl GraphStore {
         });
 
         results
-    }
-
-    pub fn cross_file_context(&self, file_path: &str) -> Vec<LookupResult> {
-        let mut results: Vec<LookupResult> = self
-            .graph
-            .node_indices()
-            .filter(|&idx| self.graph[idx].source_file == file_path)
-            .filter_map(|idx| {
-                let (callers, callees) = self.neighbours(idx);
-                let is_cross_file = |edge: &NeighbourEdge| {
-                    self.node_map
-                        .get(&edge.node_id)
-                        .is_some_and(|&other| self.graph[other].source_file != file_path)
-                };
-                let callers: Vec<_> = callers.into_iter().filter(is_cross_file).collect();
-                let callees: Vec<_> = callees.into_iter().filter(is_cross_file).collect();
-                if callers.is_empty() && callees.is_empty() {
-                    return None;
-                }
-                Some(LookupResult {
-                    node: self.graph[idx].clone(),
-                    callers,
-                    callees,
-                    god_rank: None,
-                })
-            })
-            .collect();
-
-        results.sort_by(|a, b| {
-            let degree_a = a.callers.len() + a.callees.len();
-            let degree_b = b.callers.len() + b.callees.len();
-            degree_b.cmp(&degree_a)
-        });
-
-        results
-    }
-
-    pub fn predictive_group_vectors(&self, file_path: &str) -> Vec<String> {
-        let mut file_scores: HashMap<String, usize> = HashMap::new();
-
-        for idx in self.graph.node_indices() {
-            if self.graph[idx].source_file == file_path {
-                for edge in self
-                    .graph
-                    .edges_directed(idx, petgraph::Direction::Incoming)
-                {
-                    let other_file = &self.graph[edge.source()].source_file;
-                    if other_file != file_path {
-                        *file_scores.entry(other_file.clone()).or_insert(0) += 1;
-                    }
-                }
-                for edge in self
-                    .graph
-                    .edges_directed(idx, petgraph::Direction::Outgoing)
-                {
-                    let other_file = &self.graph[edge.target()].source_file;
-                    if other_file != file_path {
-                        *file_scores.entry(other_file.clone()).or_insert(0) += 1;
-                    }
-                }
-            }
-        }
-
-        let mut predictions: Vec<(String, usize)> = file_scores.into_iter().collect();
-        predictions.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
-
-        predictions.into_iter().map(|(f, _)| f).collect()
     }
 
     pub fn all_nodes(&self) -> Vec<&GraphNode> {
@@ -568,50 +471,6 @@ impl GraphStore {
             })
             .collect()
     }
-
-    pub fn to_json(&self) -> anyhow::Result<String> {
-        #[derive(Serialize)]
-        struct Export<'a> {
-            nodes: Vec<&'a GraphNode>,
-            edges: Vec<ExportEdge<'a>>,
-        }
-
-        #[derive(Serialize)]
-        struct ExportEdge<'a> {
-            source: &'a str,
-            target: &'a str,
-            relation: &'a str,
-            confidence: &'a Confidence,
-            source_location: &'a str,
-        }
-
-        let edges: Vec<ExportEdge> = self
-            .graph
-            .edge_references()
-            .map(|e| ExportEdge {
-                source: &self.graph[e.source()].id,
-                target: &self.graph[e.target()].id,
-                relation: &e.weight().relation,
-                confidence: &e.weight().confidence,
-                source_location: &e.weight().source_location,
-            })
-            .collect();
-
-        let export = Export {
-            nodes: self.all_nodes(),
-            edges,
-        };
-
-        Ok(serde_json::to_string_pretty(&export)?)
-    }
-}
-
-#[derive(Debug, Clone)]
-pub struct GodNodeEntry {
-    pub id: String,
-    pub label: String,
-    pub kind: String,
-    pub degree: usize,
 }
 
 #[derive(Debug, Clone)]
@@ -735,8 +594,6 @@ pub struct LookupResult {
     pub callers: Vec<NeighbourEdge>,
 
     pub callees: Vec<NeighbourEdge>,
-
-    pub god_rank: Option<String>,
 }
 
 impl LookupResult {
@@ -745,9 +602,6 @@ impl LookupResult {
             "[Graph Lookup: \"{}\"]\n{} ({}, {})\n",
             self.node.label, self.node.id, self.node.kind, self.node.source_file,
         );
-        if let Some(rank) = &self.god_rank {
-            out.push_str(&format!("God Node rank: {}\n", rank));
-        }
         if self.callers.is_empty() {
             out.push_str("\nCallers: none\n");
         } else {
@@ -809,31 +663,6 @@ mod tests {
         store.add_node(make_node("a::foo", "fn"));
         store.add_node(make_node("a::foo", "fn"));
         assert_eq!(store.stats().node_count, 1);
-    }
-
-    #[test]
-    fn finds_god_nodes() {
-        let mut store = GraphStore::new();
-        for name in ["a::hub", "b::foo", "c::bar", "d::baz"] {
-            store.add_node(make_node(name, "fn"));
-        }
-
-        store.add_edge(make_edge("b::foo", "a::hub", "calls"));
-        store.add_edge(make_edge("c::bar", "a::hub", "calls"));
-        store.add_edge(make_edge("d::baz", "a::hub", "calls"));
-
-        let gods = store.find_god_nodes(1);
-        assert_eq!(gods[0].id, "a::hub");
-    }
-
-    #[test]
-    fn detects_cycles() {
-        let mut store = GraphStore::new();
-        store.add_node(make_node("a::fn1", "fn"));
-        store.add_node(make_node("a::fn2", "fn"));
-        store.add_edge(make_edge("a::fn1", "a::fn2", "calls"));
-        store.add_edge(make_edge("a::fn2", "a::fn1", "calls"));
-        assert!(store.has_cycles());
     }
 
     #[test]
@@ -902,10 +731,10 @@ mod tests {
             source_location: "L4".to_string(),
         });
 
-        let context = store.cross_file_context("a.rs");
-        assert_eq!(context.len(), 1);
-        assert_eq!(context[0].callers.len(), 1);
-        assert_eq!(context[0].callers[0].node_id, "b::caller");
+        let hits = store.lookup("a::changed");
+        assert_eq!(hits.len(), 1);
+        assert_eq!(hits[0].callers.len(), 1);
+        assert_eq!(hits[0].callers[0].node_id, "b::caller");
     }
 
     #[test]
@@ -922,61 +751,7 @@ mod tests {
             source_location: "L4".to_string(),
         });
 
-        assert!(store.cross_file_context("a.rs").is_empty());
-        assert!(store.cross_file_context("c.rs").is_empty());
-    }
-
-    #[test]
-    fn serialises_to_json() {
-        let mut store = GraphStore::new();
-        store.add_node(make_node("a::foo", "fn"));
-        let json = store.to_json().unwrap();
-        assert!(json.contains("a::foo"));
-    }
-
-    #[test]
-    fn cross_file_context_keeps_only_neighbours_in_other_files() {
-        let mut store = GraphStore::new();
-        store.add_node(make_node_in("a::changed", "fn", "a.rs"));
-        store.add_node(make_node_in("a::same_file_helper", "fn", "a.rs"));
-        store.add_node(make_node_in("b::caller", "fn", "b.rs"));
-        store.add_node(make_node_in("c::unrelated", "fn", "c.rs"));
-
-        store.add_edge(make_edge("a::changed", "a::same_file_helper", "calls"));
-        store.add_edge(make_edge("b::caller", "a::changed", "calls"));
-
-        let context = store.cross_file_context("a.rs");
-        assert_eq!(context.len(), 1);
-        assert_eq!(context[0].node.id, "a::changed");
-        assert_eq!(context[0].callers.len(), 1);
-        assert_eq!(context[0].callers[0].node_id, "b::caller");
-        assert!(context[0].callees.is_empty());
-
-        assert!(store.cross_file_context("c.rs").is_empty());
-    }
-
-    #[test]
-    fn predictive_group_vectors_ranks_files_by_coupling_strength() {
-        let mut store = GraphStore::new();
-        store.add_node(make_node_in("a::changed1", "fn", "a.rs"));
-        store.add_node(make_node_in("a::changed2", "fn", "a.rs"));
-
-        store.add_node(make_node_in("b::coupled1", "fn", "b.rs"));
-        store.add_node(make_node_in("b::coupled2", "fn", "b.rs"));
-        store.add_node(make_node_in("b::coupled3", "fn", "b.rs"));
-
-        store.add_node(make_node_in("c::weak_coupled1", "fn", "c.rs"));
-
-        store.add_edge(make_edge("a::changed1", "b::coupled1", "calls"));
-        store.add_edge(make_edge("a::changed1", "b::coupled2", "calls"));
-        store.add_edge(make_edge("b::coupled3", "a::changed2", "calls"));
-
-        store.add_edge(make_edge("c::weak_coupled1", "a::changed1", "calls"));
-
-        let predictions = store.predictive_group_vectors("a.rs");
-
-        assert_eq!(predictions.len(), 2);
-        assert_eq!(predictions[0], "b.rs");
-        assert_eq!(predictions[1], "c.rs");
+        assert!(store.lookup("a::changed")[0].callers.is_empty());
+        assert!(store.lookup("c::changed")[0].callers.is_empty());
     }
 }

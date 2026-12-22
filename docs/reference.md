@@ -8,7 +8,7 @@
 | `1`  | Generic error                                                                                                             |
 | `2`  | No goals in plan (`NO_GOALS`); security fail-on is a CI-gate helper / TUI display, not a typical `/security` process exit |
 | `3`  | Model / LLM unavailable                                                                                                   |
-| `5`  | Path / write policy / update confirmation required                                                                        |
+| `5`  | Path / write policy                                                                                                       |
 
 ## Threats and mitigations
 
@@ -23,11 +23,11 @@
 
 ## Locale
 
-Order: `--locale` -> `HARATSAN_LOCALE` -> `LC_*`/`LANG` -> default `en` -> else `locale` in toml if not forced.
+Order: `--locale` -> `LC_*`/`LANG` -> default `en` -> else `locale` in toml if not forced.
 
 ## Important paths
 
-### Home (`~/.haratsan/` or `$HARATSAN_HOME`)
+### Home (`~/.haratsan/`)
 
 | Path                 | Role           |
 | -------------------- | -------------- |
@@ -57,12 +57,12 @@ Order: `--locale` -> `HARATSAN_LOCALE` -> `LC_*`/`LANG` -> default `en` -> else 
 
 `IndexService` (`ensure` / `status` / `rebuild` / `touch` / `search`):
 
-1. **AST chunking** - tree-sitter defs; boundary overlap; `fallback` windows  
-2. **Merkle** - file content hashes; diff -> stale paths only  
-3. **Lexical / sparse n-grams** - anchors + selective grams; `lexical_search`  
-4. **Semantic** - embeddings on AST chunks (opt-in); hybrid = lexical ∪ semantic  
-5. **Retrieval** - `prepare_edit_context` (outline + graph neighborhood + tests, budgeted)  
-6. **Summaries** - template module cards; `explore_project` for task maps  
+1. **AST chunking** - tree-sitter defs; boundary overlap; `fallback` windows
+2. **Merkle** - file content hashes; diff -> stale paths only
+3. **Lexical / sparse n-grams** - anchors + selective grams; `lexical_search`
+4. **Semantic** - embeddings on AST chunks (opt-in); hybrid = lexical ∪ semantic
+5. **Retrieval** - `prepare_edit_context` (outline + graph neighborhood + tests, budgeted)
+6. **Summaries** - template module cards; `explore_project` for task maps
 
 `/index status|rebuild` and post-write `touch` go through this service.
 
@@ -78,4 +78,4 @@ Same steps as `.github/workflows/ci.yml` (`fmt`, `clippy -D warnings`, `test`). 
 
 ## Related guides
 
-[Getting started](getting-started.md) [Modes](modes.md) [Coding](coding.md) [Testing](testing.md) [Config](config.md)
+[README](../README.md) [Agent](agent.md) [Config](config.md)

@@ -35,11 +35,6 @@ pub trait Llm: Send + Sync {
     ) -> Result<ChatResult>;
 }
 
-pub fn create_client(config: &LlmConfig) -> Result<Arc<dyn Llm>> {
-    let cfg = ensure_llm_config(config.clone())?;
-    create_client_with_model(&cfg)
-}
-
 pub fn create_client_with_model(config: &LlmConfig) -> Result<Arc<dyn Llm>> {
     if config.model.trim().is_empty() {
         bail!(AppError::ModelNeedsSelection { count: 0 });

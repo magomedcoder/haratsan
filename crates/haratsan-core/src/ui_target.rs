@@ -1,9 +1,5 @@
 use std::path::Path;
 
-pub fn ui_framework() -> &'static str {
-    "playwright"
-}
-
 pub fn ui_base_url(root: &Path) -> Option<String> {
     for name in [
         "playwright.config.ts",

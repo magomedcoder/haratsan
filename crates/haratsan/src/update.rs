@@ -21,7 +21,7 @@ pub struct UpdateStatus {
     pub target: String,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone)]
 pub struct UpdateResult {
     pub status: UpdateStatus,
     pub installed: bool,
@@ -92,14 +92,7 @@ pub fn apply(force: bool) -> Result<UpdateResult> {
     })
 }
 
-pub fn print_status(status: &UpdateStatus, text: bool) {
-    if !text {
-        println!(
-            "{}",
-            serde_json::to_string_pretty(status).unwrap_or_default()
-        );
-        return;
-    }
+pub fn print_status(status: &UpdateStatus) {
     println!(
         "{}",
         i18n::tr(Msg::VersionCurrent, &[("version", &status.current)])
@@ -122,15 +115,8 @@ pub fn print_status(status: &UpdateStatus, text: bool) {
     }
 }
 
-pub fn print_result(result: &UpdateResult, text: bool) {
-    if !text {
-        println!(
-            "{}",
-            serde_json::to_string_pretty(result).unwrap_or_default()
-        );
-        return;
-    }
-    print_status(&result.status, true);
+pub fn print_result(result: &UpdateResult) {
+    print_status(&result.status);
     if result.installed {
         let path = result.binary.as_deref().unwrap_or("haratsan");
         println!(
@@ -460,9 +446,12 @@ fn cmp_semver(a: &str, b: &str) -> std::cmp::Ordering {
     let pa = semver_parts(a);
     let pb = semver_parts(b);
     let n = pa.len().max(pb.len());
-    for i in 0..n {
-        let x = pa.get(i).copied().unwrap_or(0);
-        let y = pb.get(i).copied().unwrap_or(0);
+    for (x, y) in (0..n).map(|i| {
+        (
+            pa.get(i).copied().unwrap_or(0),
+            pb.get(i).copied().unwrap_or(0),
+        )
+    }) {
         match x.cmp(&y) {
             std::cmp::Ordering::Equal => {}
             other => return other,

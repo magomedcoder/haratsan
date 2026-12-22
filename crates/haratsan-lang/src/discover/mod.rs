@@ -65,4 +65,53 @@ mod tests {
         ));
         assert_eq!(profile.unit_framework.as_deref(), Some("vitest"));
     }
+
+    fn write_go(dir: &Path) {
+        std::fs::write(
+            dir.join("go.mod"),
+            "module example.com/go_demo\n\ngo 1.22\n",
+        )
+        .unwrap();
+        std::fs::write(
+            dir.join("math.go"),
+            "package godemo\nfunc Add(a, b int) int { return a + b }\n",
+        )
+        .unwrap();
+        std::fs::write(
+            dir.join("math_test.go"),
+            "package godemo\nimport \"testing\"\nfunc TestAdd(t *testing.T) { if Add(2,3)!=5 { t.Fatal(\"add\") } }\n",
+        )
+        .unwrap();
+    }
+
+    fn write_python(dir: &Path) {
+        std::fs::create_dir_all(dir.join("src")).unwrap();
+        std::fs::create_dir_all(dir.join("tests")).unwrap();
+        std::fs::write(
+            dir.join("pyproject.toml"),
+            "[project]\nname=\"python_demo\"\nversion=\"0.1.0\"\n[tool.pytest.ini_options]\npythonpath=[\"src\"]\n",
+        )
+        .unwrap();
+        std::fs::write(dir.join("src/mathutil.py"), "def add(a,b): return a+b\n").unwrap();
+        std::fs::write(
+            dir.join("tests/test_add.py"),
+            "from mathutil import add\ndef test_add():\n    assert add(2,3)==5\n",
+        )
+        .unwrap();
+    }
+
+    #[test]
+    fn discovers_go_and_python_fixtures() {
+        let go = tempfile::tempdir().unwrap();
+        write_go(go.path());
+        let go_profile = discover(go.path()).unwrap();
+        assert_eq!(go_profile.language, Language::Go);
+        assert!(go_profile.supported);
+
+        let py = tempfile::tempdir().unwrap();
+        write_python(py.path());
+        let py_profile = discover(py.path()).unwrap();
+        assert_eq!(py_profile.language, Language::Python);
+        assert!(py_profile.supported);
+    }
 }

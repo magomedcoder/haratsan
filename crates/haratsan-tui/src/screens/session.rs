@@ -2332,23 +2332,31 @@ impl SessionScreen {
             let Ok(exe) = std::env::current_exe() else {
                 return;
             };
-            let out = Command::new(exe)
-                .args(["version", "--cached", "--format", "json"])
-                .output();
+            let out = Command::new(exe).args(["version", "--cached"]).output();
             let Ok(out) = out else {
                 return;
             };
             if !out.status.success() {
                 return;
             }
-            let Ok(v) = serde_json::from_slice::<serde_json::Value>(&out.stdout) else {
+            let cache = haratsan_core::config::haratsan_home().join("update-check.json");
+            let Ok(text) = std::fs::read_to_string(cache) else {
                 return;
             };
-            if v.get("update_available").and_then(|x| x.as_bool()) != Some(true) {
+            let Ok(v) = serde_json::from_str::<serde_json::Value>(&text) else {
+                return;
+            };
+            let Some(status) = v.get("status") else {
+                return;
+            };
+            if status.get("update_available").and_then(|x| x.as_bool()) != Some(true) {
                 return;
             }
-            let latest = v.get("latest").and_then(|x| x.as_str()).unwrap_or("?");
-            let current = v.get("current").and_then(|x| x.as_str()).unwrap_or("?");
+            let latest = status.get("latest").and_then(|x| x.as_str()).unwrap_or("?");
+            let current = status
+                .get("current")
+                .and_then(|x| x.as_str())
+                .unwrap_or("?");
             let msg = format!(
                 "{}\n{}",
                 i18n::tr(

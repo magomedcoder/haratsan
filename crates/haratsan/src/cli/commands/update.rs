@@ -1,35 +1,23 @@
-use crate::cli::args::OutputFormat;
 use crate::update;
 use anyhow::Result;
 use haratsan_core::error::ExitCode;
 use haratsan_core::i18n::{self, Msg};
 
-pub(crate) fn cmd_update(format: OutputFormat, check_only: bool, force: bool) -> Result<ExitCode> {
-    let text = matches!(format, OutputFormat::Text);
+pub(crate) fn cmd_update(check_only: bool, force: bool) -> Result<ExitCode> {
     if check_only {
-        return crate::cli::commands::version::cmd_version(format, false);
+        return crate::cli::commands::version::cmd_version(false);
     }
 
     match update::apply(force) {
         Ok(result) => {
-            update::print_result(&result, text);
+            update::print_result(&result);
             Ok(ExitCode::OK)
         }
         Err(err) => {
-            if text {
-                eprintln!(
-                    "{}",
-                    i18n::tr(Msg::VersionUpdateFailed, &[("err", &format!("{err:#}"))])
-                );
-            } else {
-                println!(
-                    "{}",
-                    serde_json::json!({
-                        "error": format!("{err:#}"),
-                        "current": update::current_version(),
-                    })
-                );
-            }
+            eprintln!(
+                "{}",
+                i18n::tr(Msg::VersionUpdateFailed, &[("err", &format!("{err:#}"))])
+            );
             Ok(ExitCode::ERROR)
         }
     }

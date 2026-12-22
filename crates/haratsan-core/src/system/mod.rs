@@ -6,7 +6,7 @@ mod report;
 
 pub use cpu::{CpuFeatures, CpuInfo, detect_cpu};
 pub use gpu::{GpuInfo, MemoryKind, detect_gpus};
-pub use os::{LoadAverage, OsInfo, available_space, detect as detect_os, open_files_limit};
+pub use os::{LoadAverage, OsInfo, detect as detect_os};
 pub use power::{PowerInfo, PowerSource, ThermalInfo, detect_power};
 pub use report::{detect_and_format, format_report};
 

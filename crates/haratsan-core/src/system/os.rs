@@ -1,5 +1,4 @@
 use crate::format::format_bytes;
-use std::path::Path;
 use sysinfo::{MemoryRefreshKind, RefreshKind, System};
 
 #[derive(Debug, Clone)]
@@ -103,10 +102,6 @@ fn detect_open_files_limit() -> Option<(u64, u64)> {
     None
 }
 
-pub fn open_files_limit() -> Option<(u64, u64)> {
-    detect_open_files_limit()
-}
-
 #[cfg(target_os = "linux")]
 fn detect_transparent_hugepages() -> Option<String> {
     let text = std::fs::read_to_string("/sys/kernel/mm/transparent_hugepage/enabled").ok()?;
@@ -118,29 +113,6 @@ fn detect_transparent_hugepages() -> Option<String> {
 
 #[cfg(not(target_os = "linux"))]
 fn detect_transparent_hugepages() -> Option<String> {
-    None
-}
-
-#[cfg(unix)]
-pub fn available_space(path: &Path) -> Option<u64> {
-    use std::os::unix::ffi::OsStrExt;
-
-    let c_path = std::ffi::CString::new(path.as_os_str().as_bytes()).ok()?;
-    let mut stat: libc::statvfs = unsafe { std::mem::zeroed() };
-    let rc = unsafe { libc::statvfs(c_path.as_ptr(), &mut stat) };
-    if rc != 0 {
-        return None;
-    }
-    let block = if stat.f_frsize > 0 {
-        stat.f_frsize
-    } else {
-        stat.f_bsize
-    };
-    Some(stat.f_bavail as u64 * block as u64)
-}
-
-#[cfg(not(unix))]
-pub fn available_space(_path: &Path) -> Option<u64> {
     None
 }
 

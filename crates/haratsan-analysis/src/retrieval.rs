@@ -8,7 +8,7 @@ use crate::chunking::ChunkStore;
 use crate::context;
 use crate::graph::{self, CodeGraph};
 use crate::lexical::{self, LexicalHit};
-use crate::map::{self, ProjectMap};
+use crate::map::ProjectMap;
 use crate::search::{self, SymbolQuery};
 
 const DEFAULT_BUDGET_CHARS: usize = 12_000;
@@ -236,8 +236,4 @@ pub fn impact_preview(graph: &CodeGraph, symbols: &[String]) -> String {
         }
     }
     lines.join("\n")
-}
-
-pub fn load_map(root: &Path) -> Option<ProjectMap> {
-    map::build_project_map(root, 3).ok()
 }

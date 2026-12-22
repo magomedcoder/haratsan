@@ -124,11 +124,6 @@ impl ChunkStore {
         self.file_hashes.insert(rel.to_string(), hash.to_string());
         self.version = STORE_VERSION;
     }
-
-    pub fn set_file_hashes(&mut self, hashes: HashMap<String, String>) {
-        self.file_hashes = hashes;
-        self.version = STORE_VERSION;
-    }
 }
 
 #[cfg(test)]

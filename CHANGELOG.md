@@ -1,16 +1,18 @@
 # Changelog
 
-## dev
+## v0.2.2 - 23 December 2026
+
 - `@file` / `@Symbol` palette caches the project index between keystrokes and shows a one-line preview.
 - `!<command>` runs a shell command and writes output to the transcript.
 - `/btw <question>` answers from session context without saving to history.
 - External editor prefers `VISUAL` then `EDITOR`, round-trips multiline prompts, and the composer grows with line count.
 - `/find` incremental search over loaded chat messages.
-
+- Interactive utilities moved fully into TUI slash: `/doctor`, `/ui init|doctor`, `/models`, `/providers`; CLI keeps `version` and `update`.
+- Chat transcript renders Markdown (headings, lists, quotes, tables, code, emphasis, links).
 
 ## v0.2.1 - 14 December 2026
 
-- First TUI launch asks for UI language (English / Русский) when `locale` is unset; choice is saved to `~/.haratsan/haratsan.toml` (`--locale` / `HARATSAN_LOCALE` still skip the prompt).
+- First TUI launch asks for UI language (English / Русский) when `locale` is unset; choice is saved to `~/.haratsan/haratsan.toml` (`--locale` still skips the prompt).
 - Launch without a path opens the project picker (recent projects + browse / open a new one) instead of auto-opening the last root; `Esc` quits when no project is selected.
 - Linux release asset names drop `-unknown-` (`x86_64-linux-gnu` / `x86_64-linux-musl`); `install.sh` and `haratsan update` prefer **gnu** on typical Linux (musl fallback); musl builds aim for fully static binaries.
 - While a request runs, the TUI shows live activity (model turn / tool name + spinner), **Thinking** vs **Working** badges, and compact `-> tool(args)` lines in the transcript.

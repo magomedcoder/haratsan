@@ -58,13 +58,6 @@ pub fn protected_branch(name: &str) -> bool {
     matches!(name, "main" | "master")
 }
 
-pub fn status_porcelain(root: &Path) -> Result<String> {
-    if !in_git_repo(root) {
-        bail!("status is only available inside a Git repository");
-    }
-    git(root, &["status", "--porcelain"])
-}
-
 pub fn status(root: &Path) -> Result<String> {
     let out = git(root, &["status", "--branch", "--short"])?;
     Ok(if out.trim().is_empty() {

@@ -32,19 +32,18 @@ pub(crate) fn init_tracing(debug: bool, for_tui: bool) {
         .with_default_directive(LevelFilter::INFO.into())
         .parse_lossy(std::env::var("RUST_LOG").unwrap_or_else(|_| default.into()));
     if for_tui {
-        if let Some(path) = tui_log_path() {
-            if let Ok(file) = std::fs::OpenOptions::new()
-                .create(true)
-                .append(true)
-                .open(&path)
-            {
-                let _ = tracing_subscriber::fmt()
-                    .with_env_filter(filter)
-                    .with_writer(std::sync::Mutex::new(file))
-                    .with_ansi(false)
-                    .try_init();
-                return;
-            }
+        let path = tui_log_path();
+        if let Ok(file) = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(&path)
+        {
+            let _ = tracing_subscriber::fmt()
+                .with_env_filter(filter)
+                .with_writer(std::sync::Mutex::new(file))
+                .with_ansi(false)
+                .try_init();
+            return;
         }
     }
     let _ = tracing_subscriber::fmt()
@@ -53,15 +52,8 @@ pub(crate) fn init_tracing(debug: bool, for_tui: bool) {
         .try_init();
 }
 
-pub(crate) fn tui_log_path() -> Option<PathBuf> {
-    if let Ok(p) = std::env::var("HARATSAN_TUI_LOG") {
-        let path = PathBuf::from(p);
-        if let Some(parent) = path.parent() {
-            let _ = std::fs::create_dir_all(parent);
-        }
-        return Some(path);
-    }
+pub(crate) fn tui_log_path() -> PathBuf {
     let dir = haratsan_core::config::haratsan_home().join("logs");
     let _ = std::fs::create_dir_all(&dir);
-    Some(dir.join("tui.log"))
+    dir.join("tui.log")
 }

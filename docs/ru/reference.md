@@ -8,7 +8,7 @@
 | `1` | Общая ошибка                                                                                                     |
 | `2` | Нет целей в плане (`NO_GOALS`); security fail-on - CI-gate helper / текст в TUI, не типичный exit из `/security` |
 | `3` | Модель / LLM недоступна                                                                                          |
-| `5` | Path / write policy / нужно подтверждение update                                                                 |
+| `5` | Path / write policy                                                                                              |
 
 ## Угрозы и защиты
 
@@ -23,11 +23,11 @@
 
 ## Локаль
 
-Порядок: `--locale` -> `HARATSAN_LOCALE` -> `LC_*`/`LANG` -> default `en` -> иначе `locale` в toml, если не forced.
+Порядок: `--locale` -> `LC_*`/`LANG` -> default `en` -> иначе `locale` в toml, если не forced.
 
 ## Важные пути
 
-### Home (`~/.haratsan/` или `$HARATSAN_HOME`)
+### Home (`~/.haratsan/`)
 
 | Путь                 | Роль           |
 | -------------------- | -------------- |
@@ -78,4 +78,4 @@
 
 ## Связанные гайды
 
-[Быстрый старт](getting-started.md) [Режимы](modes.md) [Coding](coding.md) [Тестирование](testing.md) [Конфиг](config.md)
+[README](../../README-ru.md) [Агент](agent.md) [Конфиг](config.md)

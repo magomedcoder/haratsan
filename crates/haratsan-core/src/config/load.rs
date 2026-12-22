@@ -7,6 +7,7 @@ use crate::i18n::{self, Msg};
 use anyhow::{Context, Result};
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
+use std::sync::{Mutex, OnceLock};
 
 #[derive(Debug, Deserialize, Default)]
 #[serde(deny_unknown_fields)]
@@ -28,9 +29,26 @@ pub(crate) struct RawConfig {
     permissions: Option<PermissionsConfig>,
 }
 
+fn home_override_slot() -> &'static Mutex<Option<PathBuf>> {
+    static SLOT: OnceLock<Mutex<Option<PathBuf>>> = OnceLock::new();
+    SLOT.get_or_init(|| Mutex::new(None))
+}
+
+/// Test isolation for the home root. Not a runtime setting.
+#[doc(hidden)]
+pub fn override_haratsan_home(path: Option<&Path>) {
+    *home_override_slot()
+        .lock()
+        .unwrap_or_else(|e| e.into_inner()) = path.map(Path::to_path_buf);
+}
+
 pub fn haratsan_home() -> PathBuf {
-    if let Ok(p) = std::env::var("HARATSAN_HOME") {
-        return PathBuf::from(p);
+    if let Some(path) = home_override_slot()
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .clone()
+    {
+        return path;
     }
     std::env::var_os("HOME")
         .or_else(|| std::env::var_os("USERPROFILE"))
@@ -97,20 +115,6 @@ fn load_llm_provider() -> Option<String> {
     } else {
         Some(id.to_string())
     }
-}
-
-pub fn persist_llm_provider(provider_id: &str) -> Result<PathBuf> {
-    let id = provider_id.trim();
-    if id.is_empty() {
-        anyhow::bail!("provider id is empty");
-    }
-    let home = haratsan_home();
-    std::fs::create_dir_all(&home).with_context(|| i18n::io_ctx(Msg::IoCreate, &home))?;
-    let path = llm_provider_path();
-    let tmp = home.join("provider.tmp");
-    std::fs::write(&tmp, format!("{id}\n")).with_context(|| i18n::io_ctx(Msg::IoWrite, &tmp))?;
-    std::fs::rename(&tmp, &path).with_context(|| i18n::io_ctx(Msg::IoWrite, &path))?;
-    Ok(path)
 }
 
 pub fn persist_locale(locale: &str) -> Result<PathBuf> {
@@ -242,12 +246,18 @@ mod tests {
 
     static ENV_LOCK: Mutex<()> = Mutex::new(());
 
+    struct HomeGuard;
+    impl Drop for HomeGuard {
+        fn drop(&mut self) {
+            override_haratsan_home(None);
+        }
+    }
+
     fn with_haratsan_home<T>(home: &Path, f: impl FnOnce() -> T) -> T {
-        let _guard = ENV_LOCK.lock().unwrap();
-        unsafe { std::env::set_var("HARATSAN_HOME", home) };
-        let out = f();
-        unsafe { std::env::remove_var("HARATSAN_HOME") };
-        out
+        let _lock = ENV_LOCK.lock().unwrap();
+        override_haratsan_home(Some(home));
+        let _home = HomeGuard;
+        f()
     }
 
     #[test]
@@ -309,7 +319,7 @@ android_opt_in = true
         .unwrap();
         let cfg = with_haratsan_home(home.path(), || {
             persist_llm_model("demo-model").unwrap();
-            persist_llm_provider("cloud").unwrap();
+            std::fs::write(home.path().join("provider"), "cloud\n").unwrap();
             Config::load().unwrap()
         });
         assert_eq!(cfg.llm.model, "demo-model");

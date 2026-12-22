@@ -21,7 +21,7 @@ pub use llm::{
     LlmConfig, LlmProviderConfig,
 };
 pub use load::{
-    haratsan_home, locale_needs_pick, persist_llm_model, persist_llm_provider, persist_locale,
+    haratsan_home, locale_needs_pick, override_haratsan_home, persist_llm_model, persist_locale,
 };
 pub use mcp::{McpConfig, McpServerConfig};
 pub use permissions::PermissionsConfig;

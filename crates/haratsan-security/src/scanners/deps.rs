@@ -47,7 +47,7 @@ pub fn scan(
                         severity: Severity::Info,
                         category: "deps".into(),
                         title: format!("Pinned dependency listed: {line}"),
-                        detail: "Run with --fetch-advisories (or config fetch_advisories) for CVE matching.".into(),
+                        detail: "Enable fetch_advisories in config for CVE matching.".into(),
                         path: walk::rel(root, &path),
                         start_line: i + 1,
                         end_line: i + 1,
@@ -58,7 +58,8 @@ pub fn scan(
                         cwe: vec![],
                         owasp: vec!["A06:2021".into()],
                         fix: FixHint {
-                            summary: "Keep dependencies updated; check OSV/GitHub Advisories".into(),
+                            summary: "Keep dependencies updated; check OSV/GitHub Advisories"
+                                .into(),
                             strategy: PatchStrategy::Deps,
                             template_id: None,
                         },

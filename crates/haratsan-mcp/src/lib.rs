@@ -122,10 +122,6 @@ pub fn call_tool(
     Ok(truncate_chars(&v["result"].to_string(), cap))
 }
 
-pub fn discover_tools(url: &str, headers: &BTreeMap<String, String>) -> Result<Vec<Value>> {
-    list_tools(url, headers)
-}
-
 pub fn approval_doc() -> &'static str {
     i18n::t(Msg::McpApprovalDoc)
 }

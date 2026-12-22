@@ -1,26 +1,43 @@
-# Интерактивный UI (TUI)
+# Использование
 
-Slash-команды, клавиши и вложения.
+Запуск, slash-команды, клавиши и вложения. Интерактив - здесь.
+
+Гайды: [README](../../README-ru.md) [агент](agent.md).
+
+## Запуск
 
 ```bash
-haratsan # picker проектов (недавние + обзор / открыть новый)
-haratsan /путь/к/проекту
-haratsan /путь/к/проекту --dry-run
-haratsan /путь/к/проекту --session <id>
-haratsan /путь/к/проекту --mode tests
-haratsan /путь/к/проекту --plain          # классический chat REPL
+haratsan
+haratsan -w /путь/к/проекту
+haratsan -w /путь/к/проекту --mode tests
+haratsan -w /путь/к/проекту --dry-run
+haratsan -w /путь/к/проекту --session <id>
+haratsan -w /путь/к/проекту --model <ID>
+haratsan -w /путь/к/проекту --plain # классический chat REPL
 ```
 
-| Флаг        | Описание                                  |
-| ----------- | ----------------------------------------- |
-| `PATH`      | Корень проекта (или любой файл внутри)    |
-| `--dry-run` | Tools не пишут / не запускают write shell |
-| `--session` | Открыть сохранённый чат по id / префиксу  |
-| `--mode`    | `coding` \| `tests`                       |
-| `--plain`   | REPL вместо TUI                           |
-| `--locale`  | `en` \| `ru`                              |
+`-w PATH` - корень проекта или любой файл внутри (discover по манифесту).  
+Без subcommand открывается TUI. `--plain` требует `-w PATH`.
 
-Гайды: [coding](coding.md) [testing](testing.md) [modes](modes.md).
+## Глобальные опции
+
+| Опция                  | Описание                               |
+| ---------------------- | -------------------------------------- |
+| `--debug`              | Подробный лог                          |
+| `--locale en\|ru`      | Язык UI                                |
+| `--model <ID>`         | Модель (persist в `~/.haratsan/model`) |
+| `--mode coding\|tests` | Политика записи ([агент](agent.md))    |
+| `-w <PATH>`            | Workspace                              |
+| `--dry-run`            | Без записи где поддерживается          |
+| `--session <ID>`       | Открыть named chat в TUI               |
+| `--plain`              | Plain REPL вместо TUI (запасной режим) |
+| `-h`, `--help`         | Справка                                |
+| `-V`, `--version`      | Версия                                 |
+
+`[[providers]]` и `agent_auto_approve` - в `~/.haratsan/haratsan.toml`.  
+Model: `--model` или `/model` / `/models`. Provider: `/providers` / `~/.haratsan/provider`.  
+Локаль: `--locale` -> `LANG` -> `locale` в toml -> `en`.  
+Конфиг: [config.md](config.md).
 
 ## Клавиши сессии
 
@@ -80,6 +97,8 @@ Composer доступен, пока идёт job. Очередь: `/pending list
 
 `!<команда>` запускает shell, stdout/stderr идут в transcript (не агенту). `/btw <вопрос>` отвечает по контексту сессии без записи в историю. `/find [текст]` ищет по загруженным сообщениям (Enter / Shift+Enter - шаг, Esc - закрыть).
 
+Сообщения чата показывают Markdown: заголовки, списки, цитаты, таблицы, блоки кода, `code`, **bold**, _italic_, ~~strike~~ и ссылки.
+
 ## Slash-палитра
 
 Ввод `/` открывает палитру команд (`↑↓` `Tab` `Enter`).
@@ -110,7 +129,7 @@ Composer доступен, пока идёт job. Очередь: `/pending list
 | `/stats`                     | Статистика сессии                                                          |
 | `/version`                   | Текущая / последняя версия                                                 |
 | `/update` [`check`\|`force`] | Установить последний релиз (`check` - только проверка)                     |
-| `/usage`                     | Usage токенов                                                              |
+| `/usage`                     | Сводка аудита и число checkpoint                                           |
 | `/exit`                      | Выйти из сессии                                                            |
 | `/btw <вопрос>`              | Ответ по контексту без записи в историю                                    |
 | `/find [текст]`              | Поиск по загруженным сообщениям                                            |
@@ -136,12 +155,16 @@ Composer доступен, пока идёт job. Очередь: `/pending list
 | `/audit`             | Сводка возможностей                                                           |
 | `/tools`             | Список tool агента                                                            |
 | `/init`              | Seed `.haratsan/` skills, knowledge, agents, tasks                            |
+| `/doctor`            | Проверка окружения                                                            |
+| `/ui`                | Playwright (`init` \| `doctor`)                                               |
+| `/models`            | Список LLM models                                                             |
+| `/providers`         | Список LLM providers                                                          |
 | `/workspace`         | Workspace (`list` \| `create` \| `delete`)                                    |
 | `/skills`            | Список skills                                                                 |
 | `/knowledge`         | База знаний                                                                   |
 | `/agents`            | Встроенные агенты                                                             |
 | `/tasks`             | Задачи                                                                        |
-| `/fork`              | Форк контекста сессии                                                         |
+| `/fork`              | Запуск explore-субагента                                                      |
 
 ### Файлы и документы
 
@@ -187,13 +210,13 @@ Composer доступен, пока идёт job. Очередь: `/pending list
 
 ### Build, shell, web
 
-| Команда       | Описание                     |
-| ------------- | ---------------------------- |
-| `/build`      | Сборка проекта               |
-| `/shell`      | Shell-команда                |
-| `/fetch`      | Скачать URL                  |
-| `/browse`     | Открыть / прочитать страницу |
-| `/web_search` | Веб-поиск                    |
+| Команда       | Описание                         |
+| ------------- | -------------------------------- |
+| `/build`      | Сборка проекта                   |
+| `/shell`      | Shell-команда                    |
+| `/fetch`      | Скачать URL или git fetch remote |
+| `/browse`     | Открыть / прочитать страницу     |
+| `/web_search` | Веб-поиск                        |
 
 ### Security, wiki, MCP, workflows, сессии
 
@@ -209,3 +232,20 @@ Composer доступен, пока идёт job. Очередь: `/pending list
 | `/session` [`new`\|`<id>`] | Сменить чат в **текущей** вкладке (во время job - используйте `/tab`)                        |
 | `/prune`                   | Удалить сохранённые сессии                                                                   |
 | `/model`                   | Выбрать LLM model                                                                            |
+
+## version / update
+
+```bash
+haratsan version
+haratsan update --check
+haratsan update
+haratsan update --force
+```
+
+`version` и `update --check` сравнивают текущую сборку с последним релизом на GitHub.  
+`update` скачивает подходящий asset и заменяет текущий бинарник (или ставит в `INSTALL_DIR` / `~/.local/bin`, если путь запуска нельзя перезаписать). После успешного обновления перезапустите Haratsan.  
+То же в TUI: `/version`, `/update`, `/update check`, `/update force`.
+
+## Дальше
+
+- [Агент](agent.md) [Конфиг](config.md)

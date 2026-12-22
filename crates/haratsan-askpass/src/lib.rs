@@ -1,11 +1,10 @@
 use std::ffi::OsString;
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
+use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};
 use std::sync::OnceLock;
 use std::sync::mpsc::{Receiver, Sender, channel};
-
-pub const HARATSAN_ASKPASS: &str = "HARATSAN_ASKPASS";
 
 static COMMAND_ENV: OnceLock<Vec<(&'static str, OsString)>> = OnceLock::new();
 
@@ -26,14 +25,19 @@ pub fn start() -> Option<Receiver<AskpassRequest>> {
     let address = listener.local_addr().ok()?;
     let token = format!("{:x}", unix_nonce());
 
+    let dir = std::env::temp_dir().join(format!(
+        "haratsan-askpass-{}-{}",
+        std::process::id(),
+        unix_nonce()
+    ));
+    std::fs::create_dir_all(&dir).ok()?;
+    std::fs::write(dir.join("endpoint"), format!("{address} {token}\n")).ok()?;
+    let helper = place_helper(&dir, &exe).ok()?;
+
     let env = vec![
-        ("GIT_ASKPASS", exe.clone().into_os_string()),
-        ("SSH_ASKPASS", exe.clone().into_os_string()),
+        ("GIT_ASKPASS", helper.clone().into_os_string()),
+        ("SSH_ASKPASS", helper.into_os_string()),
         ("SSH_ASKPASS_REQUIRE", OsString::from("force")),
-        (
-            HARATSAN_ASKPASS,
-            OsString::from(format!("{address} {token}")),
-        ),
         ("DISPLAY", OsString::from(":0")),
     ];
     if COMMAND_ENV.set(env).is_err() {
@@ -87,7 +91,7 @@ pub fn apply(command: &mut Command) -> &mut Command {
 }
 
 pub fn run_helper() -> Option<ExitCode> {
-    let target = std::env::var(HARATSAN_ASKPASS).ok()?;
+    let target = askpass_target()?;
     let mut args = std::env::args_os().skip(1);
     let (Some(prompt), None) = (args.next(), args.next()) else {
         return None;
@@ -104,6 +108,64 @@ pub fn run_helper() -> Option<ExitCode> {
         }
         None => ExitCode::FAILURE,
     })
+}
+
+fn askpass_target() -> Option<String> {
+    if let Ok(exe) = std::env::current_exe()
+        && let Some(target) = read_endpoint(exe.parent())
+    {
+        return Some(target);
+    }
+    for key in ["GIT_ASKPASS", "SSH_ASKPASS"] {
+        let Ok(raw) = std::env::var(key) else {
+            continue;
+        };
+        if let Some(target) = read_endpoint(Path::new(&raw).parent()) {
+            return Some(target);
+        }
+    }
+    None
+}
+
+fn read_endpoint(dir: Option<&Path>) -> Option<String> {
+    let text = std::fs::read_to_string(dir?.join("endpoint")).ok()?;
+    let text = text.trim().to_string();
+    if text.is_empty() { None } else { Some(text) }
+}
+
+fn place_helper(dir: &Path, exe: &Path) -> std::io::Result<PathBuf> {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let launcher = dir.join("askpass");
+        let body = format!("#!/bin/sh\nexec {} \"$@\"\n", shell_single_quote(exe));
+        std::fs::write(&launcher, body)?;
+        let mut perms = std::fs::metadata(&launcher)?.permissions();
+        perms.set_mode(0o755);
+        std::fs::set_permissions(&launcher, perms)?;
+        Ok(launcher)
+    }
+    #[cfg(windows)]
+    {
+        let name = exe
+            .file_name()
+            .unwrap_or_else(|| std::ffi::OsStr::new("haratsan.exe"));
+        let dest = dir.join(name);
+        if std::fs::hard_link(exe, &dest).is_err() {
+            std::fs::copy(exe, &dest)?;
+        }
+        Ok(dest)
+    }
+    #[cfg(not(any(unix, windows)))]
+    {
+        let _ = (dir, exe);
+        Err(std::io::Error::other("askpass helper is unsupported"))
+    }
+}
+
+#[cfg(unix)]
+fn shell_single_quote(path: &Path) -> String {
+    format!("'{}'", path.to_string_lossy().replace('\'', "'\\''"))
 }
 
 fn ask(address: &str, token: &str, prompt: &str) -> Option<String> {

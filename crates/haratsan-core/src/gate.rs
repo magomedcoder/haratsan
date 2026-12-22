@@ -89,22 +89,6 @@ fn has_heavy_io(content: &str) -> bool {
     markers.iter().any(|m| content.contains(m))
 }
 
-pub fn assert_density(content: &str) -> f64 {
-    let lines = content
-        .lines()
-        .filter(|l| !l.trim().is_empty())
-        .count()
-        .max(1) as f64;
-    let asserts = content
-        .lines()
-        .filter(|l| {
-            let t = l.to_ascii_lowercase();
-            t.contains("assert") || t.contains("expect(") || t.contains("require")
-        })
-        .count() as f64;
-    (asserts / lines).min(1.0)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

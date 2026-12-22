@@ -125,11 +125,3 @@ pub fn update_tests_run(
     save_tests_run(root, &state)?;
     Ok(state)
 }
-
-pub fn clear_tests_run(root: &Path) -> Result<()> {
-    let path = state_path(root);
-    if path.exists() {
-        std::fs::remove_file(path)?;
-    }
-    Ok(())
-}

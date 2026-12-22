@@ -120,5 +120,4 @@ case ":${PATH}:" in
 esac
 
 echo
-echo "Run 'haratsan --help' to get started."
-echo "Run 'haratsan completions bash|zsh|fish' for shell completions."
+echo "Run 'haratsan' to get started."

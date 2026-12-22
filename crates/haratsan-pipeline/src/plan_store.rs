@@ -22,3 +22,21 @@ pub fn load_plan(root: &Path) -> Result<TestPlan> {
     let text = std::fs::read_to_string(&path).with_context(|| i18n::io_ctx(Msg::IoRead, &path))?;
     Ok(serde_json::from_str(&text)?)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn save_and_load_roundtrip() {
+        let dir = tempfile::tempdir().unwrap();
+        let plan = TestPlan {
+            items: vec![],
+            warnings: vec!["none".into()],
+        };
+        save_plan(dir.path(), &plan).unwrap();
+        let loaded = load_plan(dir.path()).unwrap();
+        assert_eq!(loaded.items.len(), plan.items.len());
+        assert_eq!(loaded.warnings, plan.warnings);
+    }
+}

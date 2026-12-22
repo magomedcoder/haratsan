@@ -30,7 +30,6 @@ impl Tool for ProposePlan {
             anyhow::bail!("{}", i18n::t(Msg::ErrProposePlanPlanMode));
         }
         let plan = arg_str(args, "plan")?;
-        ctx.plan.set_pending_plan(plan.clone());
         ctx.audit
             .record(PROPOSE_PLAN, "pending", "awaiting approval");
         Ok(i18n::tr(

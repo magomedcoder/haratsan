@@ -1,5 +1,4 @@
 use anyhow::{Context, Result, anyhow, bail};
-use serde::{Deserialize, Serialize};
 use std::io::{Cursor, Read};
 use std::path::Path;
 
@@ -296,118 +295,6 @@ fn page_text(xml: &str) -> Result<String> {
     Ok(out.trim_end().to_string())
 }
 
-#[derive(Debug, Deserialize)]
-pub struct ConvertRequest {
-    pub target: String,
-
-    pub source: Option<String>,
-
-    pub content: Option<String>,
-
-    pub format: Option<String>,
-    #[serde(default = "crate::paths::overwrite_default")]
-    pub overwrite: bool,
-}
-
-#[derive(Debug, Serialize)]
-pub struct ConvertResponse {
-    pub target: String,
-    pub format: String,
-    pub bytes_written: usize,
-    pub overwritten: bool,
-}
-
-pub fn convert_in_workspace(workspace: &Path, request: &ConvertRequest) -> Result<ConvertResponse> {
-    let target = crate::paths::resolve_workspace_path(workspace, &request.target)?;
-    let source = request
-        .source
-        .as_deref()
-        .map(|source| crate::paths::resolve_workspace_path(workspace, source))
-        .transpose()?;
-    convert_file(workspace, request, source.as_deref(), &target)
-}
-
-pub fn command_target(source: &str, target: &str) -> String {
-    let bare_format = !target.contains(['/', '\\'])
-        && target
-            .trim_start_matches('.')
-            .chars()
-            .all(|c| c.is_ascii_alphanumeric())
-        && !target.trim_start_matches('.').is_empty()
-        && (target.starts_with('.') || !target.contains('.'));
-    if bare_format {
-        Path::new(source)
-            .with_extension(target.trim_start_matches('.'))
-            .to_string_lossy()
-            .into_owned()
-    } else {
-        target.to_string()
-    }
-}
-
-pub fn convert_file(
-    workspace: &Path,
-    request: &ConvertRequest,
-    source: Option<&Path>,
-    target: &Path,
-) -> Result<ConvertResponse> {
-    let to = format_of(target)
-        .with_context(|| format!("target '{}' has no extension", request.target))?;
-    let (input, from) =
-        match (source, &request.content) {
-            (Some(_), Some(_)) => bail!("give either 'source' or 'content', not both"),
-            (None, None) => bail!("give 'source' or 'content'"),
-            (Some(source), None) => {
-                let from = match &request.format {
-                    Some(format) => canonical_format(format),
-                    None => format_of(source)
-                        .with_context(|| "source has no extension; pass 'format'")?,
-                };
-                let input = std::fs::read(source)
-                    .with_context(|| format!("failed to read {}", source.display()))?;
-                (input, from)
-            }
-            (None, Some(content)) => {
-                let from =
-                    request.format.as_deref().map(canonical_format).context(
-                        "'content' needs a 'format' (md, html, csv, outline, svg, latex)",
-                    )?;
-                (content.clone().into_bytes(), from)
-            }
-        };
-
-    let existed = target.exists();
-    if existed && !request.overwrite {
-        bail!(
-            "{} already exists (the request passed \"overwrite\": false)",
-            request.target
-        );
-    }
-    let base = source
-        .and_then(Path::parent)
-        .or_else(|| target.parent())
-        .unwrap_or(workspace);
-    let bytes = convert(&input, &from, &to, base)?;
-
-    if let Some(parent) = target.parent() {
-        std::fs::create_dir_all(parent)
-            .with_context(|| format!("failed to create {}", parent.display()))?;
-    }
-    std::fs::write(target, &bytes)
-        .with_context(|| format!("failed to write {}", target.display()))?;
-
-    Ok(ConvertResponse {
-        target: target
-            .strip_prefix(workspace)
-            .unwrap_or(target)
-            .to_string_lossy()
-            .replace('\\', "/"),
-        format: to,
-        bytes_written: bytes.len(),
-        overwritten: existed,
-    })
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -442,37 +329,6 @@ mod tests {
         let pdf = render(markdown, "md", "pdf");
         let text = libreoffice_pure::pdf_to_txt_bytes(&pdf).unwrap();
         assert!(!String::from_utf8_lossy(&text).contains("SPDX"));
-    }
-
-    #[test]
-    fn a_bare_format_targets_the_source_with_that_extension() {
-        assert_eq!(command_target("doc/report.md", "pdf"), "doc/report.pdf");
-        assert_eq!(command_target("report.md", ".ODT"), "report.ODT");
-        assert_eq!(
-            command_target("report.md", "out/report.pdf"),
-            "out/report.pdf"
-        );
-        assert_eq!(command_target("report.md", "final.pdf"), "final.pdf");
-        assert_eq!(command_target("slides.odp", "out/pdf"), "out/pdf");
-    }
-
-    #[test]
-    fn convert_in_workspace_confines_both_paths() {
-        let workspace = tempfile::tempdir().unwrap();
-        std::fs::write(workspace.path().join("a.md"), "# A\n").unwrap();
-        let request = |source: &str, target: &str| ConvertRequest {
-            target: target.to_string(),
-            source: Some(source.to_string()),
-            content: None,
-            format: None,
-            overwrite: true,
-        };
-        let response = convert_in_workspace(workspace.path(), &request("a.md", "a.pdf")).unwrap();
-        assert_eq!(response.target, "a.pdf");
-        assert!(convert_in_workspace(workspace.path(), &request("a.md", "../a.pdf")).is_err());
-        assert!(
-            convert_in_workspace(workspace.path(), &request("/etc/hosts.md", "b.pdf")).is_err()
-        );
     }
 
     #[test]
@@ -558,41 +414,6 @@ mod tests {
     fn unsupported_conversions_are_errors() {
         assert!(convert(b"x", "md", "md", Path::new(".")).is_err());
         assert!(convert(b"x", "bogus", "pdf", Path::new(".")).is_err());
-    }
-
-    #[test]
-    fn convert_file_writes_the_target_and_refuses_to_overwrite_when_asked() {
-        let workspace = tempfile::tempdir().unwrap();
-        let target = workspace.path().join("out/report.odt");
-        let request = ConvertRequest {
-            target: "out/report.odt".to_string(),
-            source: None,
-            content: Some("# Hello\n".to_string()),
-            format: Some("markdown".to_string()),
-            overwrite: false,
-        };
-        let response = convert_file(workspace.path(), &request, None, &target).unwrap();
-        assert_eq!(response.target, "out/report.odt");
-        assert_eq!(response.format, "odt");
-        assert!(!response.overwritten);
-        assert_eq!(
-            std::fs::metadata(&target).unwrap().len() as usize,
-            response.bytes_written
-        );
-
-        let err = convert_file(workspace.path(), &request, None, &target).unwrap_err();
-        assert!(err.to_string().contains("already exists"), "{err}");
-
-        let pdf = workspace.path().join("out/report.pdf");
-        let to_pdf = ConvertRequest {
-            target: "out/report.pdf".to_string(),
-            source: Some("out/report.odt".to_string()),
-            content: None,
-            format: None,
-            overwrite: true,
-        };
-        convert_file(workspace.path(), &to_pdf, Some(&target), &pdf).unwrap();
-        assert!(is_pdf(&std::fs::read(&pdf).unwrap()));
     }
 
     #[test]
@@ -700,33 +521,5 @@ mod tests {
         for format in ["odt", "docx", "ods", "odp"] {
             assert!(extract_text(b"PK\x03\x04 not a package", format).is_err());
         }
-    }
-
-    #[test]
-    fn convert_file_needs_exactly_one_input() {
-        let workspace = tempfile::tempdir().unwrap();
-        let target = workspace.path().join("a.odt");
-        let mut request = ConvertRequest {
-            target: "a.odt".to_string(),
-            source: None,
-            content: None,
-            format: Some("md".to_string()),
-            overwrite: true,
-        };
-        assert!(convert_file(workspace.path(), &request, None, &target).is_err());
-        request.content = Some("# x".to_string());
-        let source = workspace.path().join("a.md");
-        std::fs::write(&source, "# x").unwrap();
-        assert!(convert_file(workspace.path(), &request, Some(&source), &target).is_err());
-        let content_without_format = ConvertRequest {
-            target: "a.odt".to_string(),
-            source: None,
-            content: Some("# x".to_string()),
-            format: None,
-            overwrite: true,
-        };
-        let err =
-            convert_file(workspace.path(), &content_without_format, None, &target).unwrap_err();
-        assert!(err.to_string().contains("format"), "{err}");
     }
 }

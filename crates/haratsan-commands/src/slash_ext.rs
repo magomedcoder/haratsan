@@ -2,7 +2,7 @@ use anyhow::{Result, bail};
 use haratsan_agent::{
     AgentContext, RestoreError, handle_mcp_slash, list_agents_for_slash, list_skills_for_slash,
 };
-use haratsan_core::config::haratsan_home;
+use haratsan_core::config::{Config, haratsan_home};
 use haratsan_core::i18n::{self, Msg};
 use std::fs;
 use std::path::Path;
@@ -646,6 +646,10 @@ pub fn handle(ctx: &mut AgentContext, cmd: &str) -> Result<Option<String>> {
             Ok(Some(i18n::tr(Msg::VerbosityNote, &[("level", level)])))
         }
         "init" => Ok(Some(run_init(ctx)?)),
+        "doctor" => Ok(Some(run_doctor(ctx)?)),
+        "ui" => Ok(Some(run_ui(ctx, parts.next())?)),
+        "models" => Ok(Some(run_models()?)),
+        "providers" => Ok(Some(run_providers()?)),
         "workspace" => {
             let sub = parts.next().unwrap_or("list");
             match sub {
@@ -731,6 +735,88 @@ fn list_workflows(_ctx: &AgentContext) -> Result<String> {
             ],
         )
     })
+}
+
+fn run_doctor(ctx: &AgentContext) -> Result<String> {
+    let report = haratsan_pipeline::doctor::run_doctor(&ctx.profile.root)?;
+    let mut out = report.render_text();
+    out.push_str(i18n::t(Msg::SysSectionBuild));
+    out.push('\n');
+    out.push_str(&format!(
+        "  {:<17}: {}\n",
+        i18n::t(Msg::SysLabelVersion),
+        env!("CARGO_PKG_VERSION")
+    ));
+    Ok(out)
+}
+
+fn run_ui(ctx: &AgentContext, sub: Option<&str>) -> Result<String> {
+    match sub {
+        Some("init") => {
+            if ctx.dry_run {
+                return Ok(i18n::t(Msg::SecurityDryRunHint).into());
+            }
+            let root = &ctx.profile.root;
+            haratsan_lang::adapter::scaffold_playwright(root)?;
+            let config_path = root.join("playwright.config.ts");
+            let e2e = root.join("e2e");
+            Ok(format!(
+                "{} {}\n{}: {}\n{}: {}",
+                i18n::t(Msg::PlaywrightInit),
+                root.display(),
+                i18n::t(Msg::ConfigLabel),
+                config_path.display(),
+                i18n::t(Msg::TestsLabel),
+                e2e.display(),
+            ))
+        }
+        Some("doctor") => {
+            let report = haratsan_pipeline::doctor::run_ui_doctor(&ctx.profile.root)?;
+            Ok(report.render_text())
+        }
+        _ => Ok(i18n::t(Msg::UsageUi).into()),
+    }
+}
+
+fn run_models() -> Result<String> {
+    let config = Config::load()?;
+    let models = haratsan_providers::list_models(&config.llm)?;
+    if models.is_empty() {
+        return Ok(i18n::t(Msg::ErrNoModels).into());
+    }
+    let current = config.llm.model.trim();
+    let mut lines = Vec::new();
+    for id in models {
+        if !current.is_empty() && id == current {
+            lines.push(format!("{id} *"));
+        } else {
+            lines.push(id);
+        }
+    }
+    Ok(lines.join("\n"))
+}
+
+fn run_providers() -> Result<String> {
+    let config = Config::load()?;
+    let llm = &config.llm;
+    if llm.providers.is_empty() {
+        return Ok(i18n::t(Msg::ProvidersNone).into());
+    }
+    let active = llm.active_provider_id.as_str();
+    let mut lines = Vec::new();
+    for p in &llm.providers {
+        let mark = if p.id == active { " *" } else { "" };
+        lines.push(i18n::tr(
+            Msg::ProvidersLine,
+            &[
+                ("id", &p.id),
+                ("kind", &p.kind),
+                ("url", &p.base_url),
+                ("mark", mark),
+            ],
+        ));
+    }
+    Ok(lines.join("\n"))
 }
 
 fn run_init(ctx: &AgentContext) -> Result<String> {
@@ -842,31 +928,5 @@ fn delete_workspace(name: &str) -> Result<String> {
         Ok(i18n::tr(Msg::WorkspaceDeletedName, &[("name", name)]))
     } else {
         Ok(i18n::tr(Msg::WorkspaceMissing, &[("name", name)]))
-    }
-}
-
-pub fn completion_script(shell: &str) -> String {
-    match shell {
-        "bash" => r#"# haratsan bash completion
-_haratsan() {
-  local cur=${COMP_WORDS[COMP_CWORD]}
-  COMPREPLY=( $(compgen -W "doctor version models providers ui init workflow completions --mode --model -w -c --config --dry-run --session --plain --help" -- "$cur") )
-}
-complete -F _haratsan haratsan
-"#
-        .into(),
-        "zsh" => r#"#compdef haratsan
-_arguments '1:command:(doctor version models providers ui init workflow completions)' '-w[workspace path]' '-c[config path]' '--config[PATH]' '--mode[coding|tests]' '--model[MODEL]' '--dry-run' '--session[ID]' '--plain' '--help'
-"#
-        .into(),
-        "fish" => r#"complete -c haratsan -a "doctor version models providers ui init workflow completions"
-complete -c haratsan -l mode -a "coding tests"
-complete -c haratsan -l model
-complete -c haratsan -l dry-run
-complete -c haratsan -l session
-complete -c haratsan -l plain
-"#
-        .into(),
-        other => i18n::tr(Msg::CompletionUnsupportedShell, &[("shell", other)]),
     }
 }

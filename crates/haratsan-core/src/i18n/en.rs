@@ -5,27 +5,13 @@ pub(crate) fn t(msg: Msg) -> &'static str {
         Msg::ErrorPrefix => "error: ",
         Msg::CancelHint => "\n^C - cancel after the current step...",
         Msg::NoGoals => "no goals",
-        Msg::WarningPrefix => "warning: ",
-        Msg::Language => "language",
-        Msg::Package => "package",
-        Msg::Supported => "supported",
-        Msg::TestCommand => "test_command",
-        Msg::TestStyle => "test_style",
-        Msg::HasTests => "has_tests",
-        Msg::UnitFramework => "unit_framework",
-        Msg::UiFramework => "ui_framework",
-        Msg::UiReady => "ui_ready",
-        Msg::Capabilities => "capabilities",
-        Msg::Note => "note",
-        Msg::PlanArrow => "->",
         Msg::LlmUnavailable => "LLM server unreachable - start it, then /model",
-        Msg::UnsupportedLanguage => "language recognized but not supported yet",
         Msg::PlaywrightInit => "Playwright initialized in",
         Msg::ConfigLabel => "config",
         Msg::TestsLabel => "tests",
 
         Msg::TuiNeedsTty => {
-            "haratsan requires an interactive terminal; use `haratsan <PATH> --plain`, or run in a TTY"
+            "haratsan requires an interactive terminal; use `haratsan -w PATH --plain`, or run in a TTY"
         }
         Msg::TitleCommands => " /commands↑↓TabEnter ",
         Msg::TitleSlashArgs => " /args↑↓TabEnter ",
@@ -36,7 +22,7 @@ pub(crate) fn t(msg: Msg) -> &'static str {
         Msg::AttachHint => "attach file or symbol",
         Msg::SlashHelp => "commands and keybinds",
         Msg::SlashScan => "discover project language/tests",
-        Msg::SlashPlan => "build test plan (unit|e2e|...)",
+        Msg::SlashPlan => "build test plan (unit|integration|ui|contract|all)",
         Msg::SlashRun => "run agent with prompt",
         Msg::SlashClear => "clear chat session",
         Msg::SlashAudit => "audit capability summary",
@@ -44,7 +30,7 @@ pub(crate) fn t(msg: Msg) -> &'static str {
         Msg::SlashGrep => "regex search in repo",
         Msg::SlashSymbol => "find symbol definition",
         Msg::SlashRefs => "find symbol references",
-        Msg::SlashSearch => "semantic / natural search",
+        Msg::SlashSearch => "hybrid lexical and semantic search",
         Msg::SlashIndex => "index status or rebuild",
         Msg::SlashMap => "project structure map",
         Msg::SlashListFiles => "list project files",
@@ -141,7 +127,7 @@ Commands"
         Msg::ComposerPlaceholder => "Ask Haratsan...  (@file  /commands  !shell)",
         Msg::EmptyTranscript => "Start a prompt, or /help",
         Msg::EmptyWorktrees => "no git worktrees",
-        Msg::DoctorTitle => "# haratsan doctor\n\n",
+        Msg::DoctorTitle => "# doctor\n\n",
         Msg::DoctorOk => "ok",
         Msg::DoctorFail => "FAIL",
 
@@ -198,7 +184,6 @@ Commands"
         Msg::ToolFailed => "{name} failed: {err}",
         Msg::IndexRebuilt => "index rebuilt: {n} symbols",
         Msg::IndexRebuildFailed => "index rebuild failed: {err}",
-        Msg::IndexFailed => "index failed: {err}",
         Msg::SessionCmdError => "/session: {err}",
         Msg::PruneUsage => "usage: /prune <id|-w|-o <days>|all>",
         Msg::PruneDone => "pruned {n} session(s)",
@@ -284,6 +269,10 @@ Commands:
   /compact
   /undo
   /rewind [turn-id]
+  /doctor
+  /ui init|doctor
+  /models
+  /providers
   /scan
   /plan [kind]
   /run <prompt>
@@ -308,18 +297,13 @@ Commands:
         Msg::AuditEmpty => "audit: empty",
         Msg::AuditHeader => "audit: {n} actions",
 
-        Msg::PlanProgress => "| plan -> generate -> validate -> repair ({n})",
-        Msg::PlanItemNotFound => "plan item '{symbol}' not found for repair",
-        Msg::PlainNeedsPath => "`--plain` requires PATH",
+        Msg::PlainNeedsPath => "`--plain` requires -w PATH",
         Msg::SecurityDryRunHint => "dry-run (not applied)",
         Msg::FindingNotFound => "finding not found: {id}",
         Msg::ReplTurnsLine => "- turns={turns} tools={tools} tokens≈{tokens} {status}",
-        Msg::ItemWritten => "written",
-        Msg::ItemPassed => "passed",
-        Msg::LlmClientCreate => "creating llm client",
         Msg::ErrPathEscapes => "path escapes project root: {path}",
         Msg::ErrPathForbidden => "path forbidden: {detail}",
-        Msg::ErrPathNeedsUpdate => "refusing to overwrite an existing file without --update",
+        Msg::ErrPathNeedsUpdate => "refusing to overwrite an existing file",
         Msg::ErrManifestWrite => "refusing to write manifest {name}",
         Msg::ErrGateNoAssertion => "gate: no assertion (assert/expect/REQUIRE)",
         Msg::ErrGateWeakTest => "gate: weak test (only snapshot/sleep without behavior checks)",
@@ -350,9 +334,7 @@ Commands:
             "integration_test package is missing; Flutter integration goals are skipped"
         }
         Msg::WarnUiSkipped => "skipping UI goal '{symbol}': UI runner is not ready",
-        Msg::WarnPlaywrightMissing => {
-            "Playwright is not installed; run `haratsan ui init` before UI tests"
-        }
+        Msg::WarnPlaywrightMissing => "Playwright is not installed; run `/ui init` before UI tests",
         Msg::NoteDockerAllowed => {
             "allow_docker=true: the docker_info tool is available to the agent; external services are still not started automatically"
         }
@@ -364,9 +346,8 @@ Commands:
             "blank workspace: no language manifest - wiki/docs -> Playwright UI only"
         }
         Msg::NoteBlankNeedUiInit => {
-            "Playwright not scaffolded yet - run `haratsan ui init` or `wiki run --write`"
+            "Playwright not scaffolded yet - run `/ui init` or `wiki run --write`"
         }
-        Msg::WarnBlankUiScaffold => "blank workspace: scaffolding Playwright before write",
         Msg::NoteAndroidOptIn => {
             "Android project: instrumented tests require run.android_opt_in = true in ~/.haratsan/haratsan.toml"
         }
@@ -386,9 +367,6 @@ Commands:
         Msg::ErrWaitUrlTimeout => "timeout waiting for {url}",
         Msg::ErrValidateTimeout => "validation exceeded timeout {secs}s",
         Msg::ErrNoRepairState => "no saved repair state in {path}",
-        Msg::ErrNoMutationTarget => "no covered pure symbol for mutation testing",
-        Msg::ErrNoMutationApplied => "could not apply any mutation",
-        Msg::ErrNoFixturesDir => "no fixtures directory: {path}",
         Msg::ErrNoAdapterForLang => "no adapter for {lang}",
         Msg::ErrProjectManifestNotFound => "project manifest not found under {path}",
         Msg::ErrProjectManifestAmbiguous => {
@@ -412,9 +390,6 @@ Commands:
         Msg::ErrLlmStreamTruncated => "llm stream ended unexpectedly",
         Msg::LlmReconnecting => "reconnecting to llm (attempt {n})...",
         Msg::LlmReconnected => "llm connection restored",
-        Msg::ErrEmbeddingsHttp => "embeddings HTTP {status}: {detail}",
-        Msg::ErrEmbeddingsNoData => "embeddings: no data",
-        Msg::ErrEmbeddingsNoEmbedding => "embeddings: no embedding",
         Msg::ErrEmbeddingsDisabled => "embeddings disabled (set [analysis] embeddings = true)",
         Msg::ErrEmbeddingsModelRequired => "need embeddings_model or select a chat model",
         Msg::ErrSemanticSearchNeedsEmbeddings => {
@@ -431,7 +406,7 @@ Commands:
         }
         Msg::SlashModel => "select LLM model (from /models)",
         Msg::SlashMode => "switch agent mode (coding|tests)",
-        Msg::SlashPermissions => "show or set write approvals (auto|prompt|readonly)",
+        Msg::SlashPermissions => "show or set write approvals (auto|prompt|readonly|dry-run|show)",
         Msg::SlashCompact => "compress chat history now",
         Msg::SlashUndo => "undo last agent file changes",
         Msg::SlashRewind => "list or restore a checkpoint turn",
@@ -586,7 +561,6 @@ Commands:
             "- freshness: {freshness}\n- merkle: {merkle}\n- chunks: {chunks} postings: {postings} vectors: {vectors} summaries: {summaries}"
         }
         Msg::PromptModuleSummariesHeader => "# Module summaries",
-        Msg::PromptNoModuleSummaries => "(no module summaries)",
         Msg::SessionIndexStatus => "{id}{mode} · idx:{freshness} c:{chunks}",
         Msg::IndexFresh => "fresh",
         Msg::IndexStale => "stale",
@@ -750,7 +724,6 @@ Commands:
         Msg::UsageWorkspace => "usage: /workspace [list|create name|delete name]",
         Msg::UsageWorkspaceDelete => "usage: /workspace delete <name>",
         Msg::ErrInvalidWorkspaceName => "invalid workspace name",
-        Msg::CompletionUnsupportedShell => "# unsupported shell: {shell} (bash|zsh|fish)",
 
         Msg::ProvidersNone => "(no providers in config)",
         Msg::ProvidersLine => "{id}\tkind={kind}\tbase_url={url}{mark}",
@@ -787,8 +760,6 @@ Commands:
         Msg::SysLabelMemoryKind => "Memory kind",
         Msg::SysLabelVram => "VRAM",
         Msg::SysLabelDriver => "Driver",
-        Msg::SysLabelRustc => "rustc",
-        Msg::SysLabelTarget => "Target",
         Msg::SysYes => "yes",
         Msg::SysNo => "no",
         Msg::SysUnknown => "unknown",
@@ -910,9 +881,6 @@ Commands:
         Msg::VersionUpToDate => "up to date",
         Msg::VersionUpdateAvailable => "update available: {latest} (you have {current})",
         Msg::VersionCheckFailed => "could not check for updates: {err}",
-        Msg::VersionInstallHint => {
-            "install latest:\n  curl -fsSL https://raw.githubusercontent.com/magomedcoder/haratsan/main/install.sh | sh"
-        }
         Msg::VersionUpdateHint => "run: haratsan update",
         Msg::VersionUpdated => "updated to {version} -> {path}",
         Msg::VersionRestartHint => "restart Haratsan to use the new binary",
@@ -922,6 +890,11 @@ Commands:
 
         Msg::SlashTests => "tests pipeline overlay (scan->...->eval, fix failed)",
         Msg::SlashInit => "seed .haratsan skills/knowledge + document tips",
+        Msg::SlashDoctor => "environment health check",
+        Msg::SlashUi => "Playwright scaffold / UI checks",
+        Msg::SlashModels => "list LLM models",
+        Msg::SlashProviders => "list LLM providers",
+        Msg::UsageUi => "usage: /ui init|doctor",
         Msg::SlashTools => "list agent tools",
         Msg::SlashWorkspace => "list / create / delete workspaces",
         Msg::SlashStats => "session statistics",
@@ -930,7 +903,6 @@ Commands:
         Msg::SlashPlanMode => "plan mode on/off/approve/reject",
         Msg::SlashPending => "queued prompts while busy",
         Msg::BadgeTests => "TESTS",
-        Msg::BadgeModeCoding => "coding",
         Msg::SessionWelcome => {
             "Welcome.\nPipelines: /tests  /security  /wiki\nDocuments: /show_file report.pdf · /convert notes.docx\nAnalysis (map + symbols) is injected automatically. /init - project · /manual - help"
         }
@@ -1038,7 +1010,6 @@ Commands:
         Msg::SlashBtw => "side question from context (not saved)",
         Msg::SlashFind => "search loaded chat messages",
         Msg::UsageBtw => "usage: /btw <question>",
-        Msg::UsageFind => "usage: /find [text]",
         Msg::UsageBangShell => "usage: !<command>",
         Msg::BangShellDryRun => "!shell skipped (dry-run)",
         Msg::BangShellDenied => "!shell blocked by permissions",
@@ -1051,5 +1022,48 @@ Commands:
         Msg::FindNoMatch => "no matches",
         Msg::FindMatchCount => "{i}/{n}",
         Msg::FindHint => "Enter next  Shift+Enter prev  Esc close",
+
+        Msg::SlashMcp => "list or manage MCP servers",
+        Msg::SlashBuild => "detect and build the project",
+        Msg::SlashShell => "run a shell command",
+        Msg::SlashFetch => "fetch a URL, or git fetch a remote",
+        Msg::SlashBrowse => "open and read a web page",
+        Msg::SlashWebSearch => "search the web",
+        Msg::SlashStatus => "git status",
+        Msg::SlashLog => "git log",
+        Msg::SlashCommit => "create a git commit",
+        Msg::SlashPush => "git push",
+        Msg::SlashPull => "git pull",
+        Msg::SlashStash => "git stash (push|pop|list)",
+        Msg::SlashMerge => "git merge",
+        Msg::SlashRebase => "git rebase",
+        Msg::SlashSquash => "squash commits",
+        Msg::SlashCherryPick => "cherry-pick a commit",
+        Msg::SlashRevert => "revert a commit",
+        Msg::SlashRestore => "restore files from git",
+        Msg::SlashInitRepo => "git init",
+        Msg::SlashBisect => "git bisect",
+        Msg::SlashAmend => "amend the last commit",
+        Msg::SlashShow => "git show",
+        Msg::SlashAdd => "git add",
+        Msg::SlashInformation => "session and project info",
+        Msg::SlashVerbosity => "log level note (show|info|debug)",
+        Msg::SlashReview => "review the current diff",
+        Msg::SlashAutoReview => "automatic review of the current diff",
+        Msg::SlashCreatePatch => "create a patch from current changes",
+        Msg::SlashSkills => "list agent skills",
+        Msg::SlashKnowledge => "list or query the knowledge base",
+        Msg::SlashAgents => "list built-in and project agents",
+        Msg::SlashTasks => "list tasks in .haratsan/tasks",
+        Msg::SlashFork => "run an explore subagent",
+        Msg::SlashDeveloper => "force coding mode",
+        Msg::SlashCommitter => "show the committer role hint",
+        Msg::SlashTest => "run project tests",
+        Msg::SlashUsage => "audit summary and checkpoint count",
+        Msg::SlashSchedule => "schedule help and list",
+        Msg::SlashWorkflows => "list workflows from ~/.haratsan/workflows",
+        Msg::SlashWorkflow => "list or run a workflow",
+        Msg::SlashModifyFile => "edit a file",
+        Msg::SlashTab => "new session tab (Ctrl+T)",
     }
 }

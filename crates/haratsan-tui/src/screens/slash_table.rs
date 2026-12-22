@@ -53,6 +53,10 @@ pub const SLASH_CMDS: &[&str] = &[
     "workflows",
     "workflow",
     "init",
+    "doctor",
+    "ui",
+    "models",
+    "providers",
     "workspace",
     "tools",
     "scan",
@@ -125,7 +129,6 @@ pub fn slash_desc(cmd: &str) -> &'static str {
         "manual" => i18n::t(Msg::SlashManual),
         "recent" => i18n::t(Msg::SlashRecent),
         "session" => i18n::t(Msg::SlashSession),
-        "tab" => "new session tab (Ctrl+T)",
         "prune" => i18n::t(Msg::SlashPrune),
         "diff" => i18n::t(Msg::SlashDiff),
         "branch" => i18n::t(Msg::SlashBranch),
@@ -135,6 +138,10 @@ pub fn slash_desc(cmd: &str) -> &'static str {
         "wiki" => i18n::t(Msg::SlashWiki),
         "tests" => i18n::t(Msg::SlashTests),
         "init" => i18n::t(Msg::SlashInit),
+        "doctor" => i18n::t(Msg::SlashDoctor),
+        "ui" => i18n::t(Msg::SlashUi),
+        "models" => i18n::t(Msg::SlashModels),
+        "providers" => i18n::t(Msg::SlashProviders),
         "tools" => i18n::t(Msg::SlashTools),
         "workspace" => i18n::t(Msg::SlashWorkspace),
         "stats" => i18n::t(Msg::SlashStats),
@@ -146,6 +153,48 @@ pub fn slash_desc(cmd: &str) -> &'static str {
         "update" => i18n::t(Msg::SlashUpdate),
         "btw" => i18n::t(Msg::SlashBtw),
         "find" => i18n::t(Msg::SlashFind),
+        "mcp" => i18n::t(Msg::SlashMcp),
+        "build" => i18n::t(Msg::SlashBuild),
+        "shell" => i18n::t(Msg::SlashShell),
+        "fetch" => i18n::t(Msg::SlashFetch),
+        "browse" => i18n::t(Msg::SlashBrowse),
+        "web_search" => i18n::t(Msg::SlashWebSearch),
+        "status" => i18n::t(Msg::SlashStatus),
+        "log" => i18n::t(Msg::SlashLog),
+        "commit" => i18n::t(Msg::SlashCommit),
+        "push" => i18n::t(Msg::SlashPush),
+        "pull" => i18n::t(Msg::SlashPull),
+        "stash" => i18n::t(Msg::SlashStash),
+        "merge" => i18n::t(Msg::SlashMerge),
+        "rebase" => i18n::t(Msg::SlashRebase),
+        "squash" => i18n::t(Msg::SlashSquash),
+        "cherry_pick" => i18n::t(Msg::SlashCherryPick),
+        "revert" => i18n::t(Msg::SlashRevert),
+        "restore" => i18n::t(Msg::SlashRestore),
+        "init_repo" => i18n::t(Msg::SlashInitRepo),
+        "bisect" => i18n::t(Msg::SlashBisect),
+        "amend" => i18n::t(Msg::SlashAmend),
+        "show" => i18n::t(Msg::SlashShow),
+        "add" => i18n::t(Msg::SlashAdd),
+        "information" => i18n::t(Msg::SlashInformation),
+        "verbosity" => i18n::t(Msg::SlashVerbosity),
+        "review" => i18n::t(Msg::SlashReview),
+        "auto_review" => i18n::t(Msg::SlashAutoReview),
+        "create_patch" => i18n::t(Msg::SlashCreatePatch),
+        "skills" => i18n::t(Msg::SlashSkills),
+        "knowledge" => i18n::t(Msg::SlashKnowledge),
+        "agents" => i18n::t(Msg::SlashAgents),
+        "tasks" => i18n::t(Msg::SlashTasks),
+        "fork" => i18n::t(Msg::SlashFork),
+        "developer" => i18n::t(Msg::SlashDeveloper),
+        "committer" => i18n::t(Msg::SlashCommitter),
+        "test" => i18n::t(Msg::SlashTest),
+        "usage" => i18n::t(Msg::SlashUsage),
+        "schedule" => i18n::t(Msg::SlashSchedule),
+        "workflows" => i18n::t(Msg::SlashWorkflows),
+        "workflow" => i18n::t(Msg::SlashWorkflow),
+        "modify_file" => i18n::t(Msg::SlashModifyFile),
+        "tab" => i18n::t(Msg::SlashTab),
         _ => "",
     }
 }
@@ -203,6 +252,10 @@ pub fn slash_args(cmd: &str) -> Option<Vec<(&'static str, &'static str)>> {
             ("check", i18n::t(Msg::SlashVersion)),
             ("force", "reinstall latest"),
         ],
+        "ui" => vec![
+            ("init", "Playwright scaffold"),
+            ("doctor", i18n::t(Msg::SlashDoctor)),
+        ],
         _ => return None,
     })
 }
@@ -247,7 +300,17 @@ pub fn slash_args_filtered(cmd: &str, prefix: &str) -> Vec<(&'static str, &'stat
 
 #[cfg(test)]
 mod tests {
-    use super::{SLASH_CMDS, slash_arg_query, slash_args, slash_args_filtered};
+    use super::{SLASH_CMDS, slash_arg_query, slash_args, slash_args_filtered, slash_desc};
+
+    #[test]
+    fn every_slash_cmd_has_description() {
+        for cmd in SLASH_CMDS {
+            assert!(
+                !slash_desc(cmd).is_empty(),
+                "missing slash description for /{cmd}"
+            );
+        }
+    }
 
     #[test]
     fn slash_filter_prefix() {

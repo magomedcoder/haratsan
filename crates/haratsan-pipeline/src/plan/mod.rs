@@ -673,13 +673,9 @@ mod tests {
 
     fn with_empty_home<T>(f: impl FnOnce() -> T) -> T {
         let home = tempfile::tempdir().unwrap();
-        let prev = std::env::var_os("HARATSAN_HOME");
-        unsafe { std::env::set_var("HARATSAN_HOME", home.path()) };
+        haratsan_core::config::override_haratsan_home(Some(home.path()));
         let out = f();
-        match prev {
-            Some(v) => unsafe { std::env::set_var("HARATSAN_HOME", v) },
-            None => unsafe { std::env::remove_var("HARATSAN_HOME") },
-        }
+        haratsan_core::config::override_haratsan_home(None);
         out
     }
 

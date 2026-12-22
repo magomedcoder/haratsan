@@ -1,26 +1,43 @@
-# Interactive UI (TUI)
+# Usage
 
-Slash commands, keybinds, and attachments.
+Launch, slash commands, keybinds, and attachments. Interactive work lives here.
+
+Guides: [README](../README.md) [agent](agent.md).
+
+## Launch
 
 ```bash
-haratsan # project picker (recents + browse / open new)
-haratsan /path/to/project
-haratsan /path/to/project --dry-run
-haratsan /path/to/project --session <id>
-haratsan /path/to/project --mode tests
-haratsan /path/to/project --plain          # classic chat REPL
+haratsan
+haratsan -w /path/to/project
+haratsan -w /path/to/project --mode tests
+haratsan -w /path/to/project --dry-run
+haratsan -w /path/to/project --session <id>
+haratsan -w /path/to/project --model <ID>
+haratsan -w /path/to/project --plain # classic chat REPL
 ```
 
-| Flag        | Description                                 |
-| ----------- | ------------------------------------------- |
-| `PATH`      | Project root (or any file inside it)        |
-| `--dry-run` | Tools do not write / do not run write shell |
-| `--session` | Open stored chat by id / prefix             |
-| `--mode`    | `coding` \| `tests`                         |
-| `--plain`   | REPL instead of TUI                         |
-| `--locale`  | `en` \| `ru`                                |
+`-w PATH` is the project root or any file inside it (manifest discovery).  
+Without a subcommand, Haratsan opens the TUI. `--plain` needs `-w PATH`.
 
-Guides: [coding](coding.md) [testing](testing.md) [modes](modes.md).
+## Global options
+
+| Option                 | Description                                     |
+| ---------------------- | ----------------------------------------------- |
+| `--debug`              | Verbose log (prompts, HTTP to the model)        |
+| `--locale en\|ru`      | UI language                                     |
+| `--model <ID>`         | Select model (persisted to `~/.haratsan/model`) |
+| `--mode coding\|tests` | Agent write policy ([agent](agent.md))          |
+| `-w <PATH>`            | Workspace path                                  |
+| `--dry-run`            | No write side effects where supported           |
+| `--session <ID>`       | Open named chat session in TUI                  |
+| `--plain`              | Plain REPL instead of TUI (escape hatch)        |
+| `-h`, `--help`         | Help                                            |
+| `-V`, `--version`      | Version                                         |
+
+`[[providers]]` and `agent_auto_approve` come from `~/.haratsan/haratsan.toml`.  
+Model: `--model` or `/model` / `/models`. Provider: `/providers` / `~/.haratsan/provider`.  
+Locale: `--locale` -> `LANG` -> `locale` in toml -> `en`.  
+Config keys: [config.md](config.md).
 
 ## Session keys
 
@@ -80,6 +97,8 @@ Each tab is an isolated chat (`session_id`) with its own agent job. Switching ta
 
 Type `!<command>` to run a shell command; stdout/stderr go to the transcript (not the agent). `/btw <question>` answers from session context without saving to history. `/find [text]` searches loaded messages (Enter / Shift+Enter to step, Esc to close).
 
+Chat messages render Markdown: headings, lists, quotes, tables, fenced code, `code`, **bold**, _italic_, ~~strike~~, and links.
+
 ## Slash palette
 
 Type `/` to open the command palette (`↑↓` `Tab` `Enter`).
@@ -108,7 +127,7 @@ There is **no** `/theme` - one fixed palette.
 | `/information`               | Session / project info                                                    |
 | `/verbosity`                 | Log level note (`show` \| `info` \| `debug`)                              |
 | `/stats`                     | Session statistics                                                        |
-| `/usage`                     | Token usage                                                               |
+| `/usage`                     | Audit summary and checkpoint count                                        |
 | `/version`                   | Current vs latest release                                                 |
 | `/update` [`check`\|`force`] | Install latest release (`check` only reports)                             |
 | `/exit`                      | Leave session                                                             |
@@ -136,12 +155,16 @@ There is **no** `/theme` - one fixed palette.
 | `/audit`             | Capabilities / audit summary                                                    |
 | `/tools`             | List agent tools                                                                |
 | `/init`              | Seed `.haratsan/` skills, knowledge, agents, tasks                              |
+| `/doctor`            | Environment health check                                                        |
+| `/ui`                | Playwright (`init` \| `doctor`)                                                 |
+| `/models`            | List LLM models                                                                 |
+| `/providers`         | List LLM providers                                                              |
 | `/workspace`         | Workspaces (`list` \| `create` \| `delete`)                                     |
 | `/skills`            | List skills                                                                     |
 | `/knowledge`         | Knowledge base                                                                  |
 | `/agents`            | Built-in agents                                                                 |
 | `/tasks`             | Tasks                                                                           |
-| `/fork`              | Fork session context                                                            |
+| `/fork`              | Run an explore subagent                                                         |
 
 ### Files & documents
 
@@ -187,13 +210,13 @@ Bins on `PATH`. Converted output under `.haratsan/docs/converted/`.
 
 ### Build, shell, web
 
-| Command       | Description         |
-| ------------- | ------------------- |
-| `/build`      | Build the project   |
-| `/shell`      | Run a shell command |
-| `/fetch`      | Fetch a URL         |
-| `/browse`     | Open / read a page  |
-| `/web_search` | Web search          |
+| Command       | Description                        |
+| ------------- | ---------------------------------- |
+| `/build`      | Build the project                  |
+| `/shell`      | Run a shell command                |
+| `/fetch`      | Fetch a URL, or git fetch a remote |
+| `/browse`     | Open / read a page                 |
+| `/web_search` | Web search                         |
 
 ### Security, wiki, MCP, workflows, sessions
 
@@ -209,3 +232,20 @@ Bins on `PATH`. Converted output under `.haratsan/docs/converted/`.
 | `/session` [`new`\|`<id>`] | Switch chat in the **current** tab (blocked while a job runs - use `/tab`)                        |
 | `/prune`                   | Delete stored sessions                                                                            |
 | `/model`                   | Select LLM model                                                                                  |
+
+## version / update
+
+```bash
+haratsan version
+haratsan update --check
+haratsan update
+haratsan update --force
+```
+
+`version` and `update --check` compare the running build to the latest GitHub release.  
+`update` downloads the matching release asset and replaces the current binary (or installs into `INSTALL_DIR` / `~/.local/bin` when the running path is not writable). Restart after a successful update.  
+The same actions are in the TUI: `/version`, `/update`, `/update check`, `/update force`.
+
+## Next
+
+- [Agent](agent.md) [Config](config.md)

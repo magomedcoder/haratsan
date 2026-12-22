@@ -48,9 +48,6 @@ pub fn plan_mode_allows(name: &str) -> bool {
 #[derive(Clone, Default)]
 pub struct PlanState {
     on: Arc<AtomicBool>,
-
-    last_plan: Arc<Mutex<Option<String>>>,
-    approved: Arc<AtomicBool>,
 }
 
 impl PlanState {
@@ -64,9 +61,6 @@ impl PlanState {
 
     pub fn set_enabled(&self, on: bool) {
         self.on.store(on, Ordering::Relaxed);
-        if on {
-            self.approved.store(false, Ordering::Relaxed);
-        }
     }
 
     pub fn toggle(&self) -> bool {
@@ -75,36 +69,11 @@ impl PlanState {
         next
     }
 
-    pub fn is_approved(&self) -> bool {
-        self.approved.load(Ordering::Relaxed)
-    }
-
     pub fn approve(&self) {
-        self.approved.store(true, Ordering::Relaxed);
         self.on.store(false, Ordering::Relaxed);
     }
 
-    pub fn reject(&self) {
-        self.approved.store(false, Ordering::Relaxed);
-        if let Ok(mut g) = self.last_plan.lock() {
-            *g = None;
-        }
-    }
-
-    pub fn set_pending_plan(&self, plan: String) {
-        if let Ok(mut g) = self.last_plan.lock() {
-            *g = Some(plan);
-        }
-        self.approved.store(false, Ordering::Relaxed);
-    }
-
-    pub fn take_pending_plan(&self) -> Option<String> {
-        self.last_plan.lock().ok().and_then(|mut g| g.take())
-    }
-
-    pub fn peek_pending_plan(&self) -> Option<String> {
-        self.last_plan.lock().ok().and_then(|g| g.clone())
-    }
+    pub fn reject(&self) {}
 }
 
 #[derive(Clone, Default)]

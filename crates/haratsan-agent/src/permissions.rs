@@ -62,10 +62,6 @@ impl std::fmt::Debug for PermissionPolicy {
 }
 
 impl PermissionPolicy {
-    pub fn from_flags(yes: bool, dry_run: bool) -> Self {
-        Self::from_permissions_and_flags(&PermissionsConfig::default(), yes, dry_run, false)
-    }
-
     pub fn for_tui(yes: bool, dry_run: bool) -> Self {
         Self::from_permissions_and_flags(&PermissionsConfig::default(), yes, dry_run, true)
     }

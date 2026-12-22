@@ -52,73 +52,6 @@ pub struct ExtractedPdf {
 }
 
 impl ExtractedPdf {
-    pub fn context_for_query(&self, query: &str) -> Result<String> {
-        if let Some(number) = requested_page(query) {
-            let Some(page) = self.pages.iter().find(|page| page.number == number) else {
-                return Ok(format!(
-                    "[Requested PDF page {number} is not in the stored page index. The index covers pages {}-{} of {}. No content from the requested page is available.]",
-                    self.inspected_start, self.inspected_end, self.total_pages
-                ));
-            };
-            if page.text.is_empty() {
-                return Ok(format!(
-                    "[Requested PDF page {number} is unavailable: {}. Do not infer its contents.]",
-                    page.warning.as_deref().unwrap_or("no text was detected")
-                ));
-            }
-            let selected = Self {
-                total_pages: self.total_pages,
-                inspected_start: self.inspected_start,
-                inspected_end: self.inspected_end,
-                query: None,
-                pages: vec![page.clone()],
-            };
-            return Ok(format!(
-                "Selected the requested PDF page; other pages are omitted.\n{}",
-                selected.context_text()?
-            ));
-        }
-        let terms = words(query);
-        let mut scores: Vec<_> = self
-            .pages
-            .iter()
-            .enumerate()
-            .filter(|(_, p)| !p.text.is_empty())
-            .map(|(i, p)| (terms.intersection(&page_words(p)).count(), i))
-            .collect();
-        scores.sort_by_key(|&(score, i)| (std::cmp::Reverse(score), i));
-        if scores.iter().any(|(score, _)| *score > 0) {
-            scores.retain(|(score, _)| *score > 0);
-        }
-        let selected: HashSet<_> = scores.into_iter().take(6).map(|(_, i)| i).collect();
-        let mut doc = self.clone();
-        doc.pages = self
-            .pages
-            .iter()
-            .enumerate()
-            .filter(|(i, _)| selected.contains(i))
-            .map(|(_, p)| p.clone())
-            .collect();
-        doc.query = None;
-        let unreadable: Vec<_> = self
-            .pages
-            .iter()
-            .filter(|p| p.source == PageSource::Unreadable || p.warning.is_some())
-            .map(|p| p.number.to_string())
-            .collect();
-        let mut context = format!(
-            "Selected up to six stored PDF pages for this question; other stored pages are omitted.\n{}",
-            doc.context_text()?
-        );
-        if !unreadable.is_empty() {
-            context.push_str(&format!(
-                "\n[PDF pages with unavailable or partial extraction: {}]\n",
-                unreadable.join(", ")
-            ));
-        }
-        Ok(context)
-    }
-
     pub fn context_text(&self) -> Result<String> {
         if self.pages.iter().all(|page| page.text.is_empty()) {
             let reason = self
@@ -426,20 +359,6 @@ fn page_words(page: &PdfPageText) -> HashSet<String> {
     terms
 }
 
-fn requested_page(query: &str) -> Option<usize> {
-    let mut after_page = false;
-    for word in query
-        .split(|c: char| !c.is_alphanumeric())
-        .filter(|word| !word.is_empty())
-    {
-        if after_page && let Ok(number) = word.parse() {
-            return Some(number);
-        }
-        after_page = word.eq_ignore_ascii_case("page");
-    }
-    None
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -514,9 +433,6 @@ mod tests {
         assert!(context.contains("Native text is read"));
         assert!(context.contains("[Page 2 | unreadable]"));
         assert!(context.contains("OCR models missing"));
-        let focused = doc.context_for_query("What is on page 2?").unwrap();
-        assert!(focused.contains("page 2 is unavailable"));
-        assert!(focused.contains("OCR models missing"));
     }
 
     #[test]
@@ -567,13 +483,10 @@ mod tests {
         };
         let persisted = serde_json::to_string(&document).unwrap();
         let restored: ExtractedPdf = serde_json::from_str(&persisted).unwrap();
-        let context = restored.context_for_query("apricot harvest").unwrap();
+        let context = restored.context_text().unwrap();
         assert!(context.contains("[Page 9 | embedded text]"));
         assert!(context.contains("forty two tonnes"));
-        assert!(!context.contains("[Page 8 |"));
-        let focused = restored.context_for_query("What does page 9 say?").unwrap();
-        assert!(focused.contains("Apricot harvest"));
-        assert!(!focused.contains("Ordinary content"));
+        assert!(context.contains("[Page 8 |"));
     }
 
     #[test]
@@ -587,7 +500,7 @@ mod tests {
         assert!(ocr.calls.is_empty());
         let restored: ExtractedPdf =
             serde_json::from_str(&serde_json::to_string(&doc).unwrap()).unwrap();
-        let context = restored.context_for_query("Apples Q1").unwrap();
+        let context = restored.context_text().unwrap();
         assert!(context.contains("colspan=\"3\""));
         assert!(context.contains("rowspan=\"2\""));
         assert_eq!(context.matches("Quarterly report").count(), 1);

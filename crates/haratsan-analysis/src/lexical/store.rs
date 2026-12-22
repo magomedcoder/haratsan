@@ -1,4 +1,4 @@
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
@@ -196,13 +196,6 @@ impl LexicalIndex {
                     why: why.get(&id).cloned().unwrap_or_else(|| "lexical".into()),
                 })
             })
-            .collect()
-    }
-
-    pub fn chunk_ids_for_query(&self, query: &str, limit: usize) -> HashSet<String> {
-        self.search(query, limit)
-            .into_iter()
-            .map(|h| h.chunk_id)
             .collect()
     }
 }

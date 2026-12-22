@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
@@ -170,15 +170,6 @@ impl MerkleStore {
 
     pub fn apply_scan(&mut self, scan: &[SourceFile]) {
         *self = Self::from_scan(scan);
-    }
-
-    pub fn leaf(&self, rel: &str) -> Option<&str> {
-        self.leaves.get(rel).map(String::as_str)
-    }
-
-    pub fn stale_set(&self, scan: &[SourceFile]) -> HashSet<String> {
-        let diff = self.diff_scan(scan);
-        diff.stale.into_iter().chain(diff.removed).collect()
     }
 }
 

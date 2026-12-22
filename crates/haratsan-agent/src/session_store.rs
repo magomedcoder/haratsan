@@ -338,7 +338,7 @@ mod tests {
         let ws = dir.path().join("proj");
         fs::create_dir_all(&ws).unwrap();
 
-        unsafe { std::env::set_var("HARATSAN_HOME", &home) };
+        haratsan_core::config::override_haratsan_home(Some(&home));
 
         let (meta, mut session) = create(&ws).unwrap();
         assert_eq!(active_id(&ws).as_deref(), Some(meta.id.as_str()));
@@ -362,6 +362,6 @@ mod tests {
 
         assert_eq!(prune(PruneSpec::Workspace(ws.clone())).unwrap(), 2);
         assert!(list_for_workspace(&ws).unwrap().is_empty());
-        unsafe { std::env::remove_var("HARATSAN_HOME") };
+        haratsan_core::config::override_haratsan_home(None);
     }
 }

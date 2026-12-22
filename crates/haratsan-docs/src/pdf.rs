@@ -11,36 +11,9 @@ use anyhow::{Context, Result, anyhow};
 use printpdf::{
     Mm, Op, ParsedFont, PdfDocument, PdfFontHandle, PdfPage, PdfSaveOptions, Point, Pt, TextItem,
 };
-use std::path::Path;
-
-pub fn is_pdf_path(path: &Path) -> bool {
-    path.extension()
-        .is_some_and(|ext| ext.eq_ignore_ascii_case("pdf"))
-}
-
-pub fn is_pdf(path: &Path, bytes: &[u8]) -> bool {
-    is_pdf_path(path) || bytes.starts_with(b"%PDF-")
-}
 
 pub fn extract_text(bytes: &[u8]) -> Result<String> {
     extract_document(bytes, &PdfReadOptions::default())?.context_text()
-}
-
-pub fn read_text(path: &Path) -> Result<String> {
-    let bytes =
-        std::fs::read(path).with_context(|| format!("failed to read {}", path.display()))?;
-    decode_text(path, &bytes)
-}
-
-pub fn decode_text(path: &Path, bytes: &[u8]) -> Result<String> {
-    if is_pdf(path, bytes) {
-        extract_text(bytes).map_err(|err| anyhow!("{}: {err:#}", path.display()))
-    } else if let Some(format) = crate::office::readable_format(path, bytes) {
-        crate::office::extract_text(bytes, &format)
-            .map_err(|err| anyhow!("{}: {err:#}", path.display()))
-    } else {
-        String::from_utf8(bytes.to_vec()).context("not valid UTF-8")
-    }
 }
 
 pub fn encode_text(title: &str, text: &str) -> Result<Vec<u8>> {
@@ -121,14 +94,9 @@ mod tests {
     fn pdf_text_round_trip_and_detection() {
         let bytes = encode_text("Report", "Revenue rose to 42 million.\nCafé résumé.").unwrap();
         assert!(bytes.starts_with(b"%PDF-"));
-        let text = decode_text(Path::new("REPORT.PDF"), &bytes).unwrap();
+        let text = extract_text(&bytes).unwrap();
         assert!(text.contains("Revenue rose to 42 million."), "{text}");
         assert!(text.contains("Café résumé."), "{text}");
-        assert!(
-            decode_text(Path::new("report.bin"), &bytes)
-                .unwrap()
-                .contains("42 million")
-        );
     }
 
     #[test]

@@ -1,9 +1,9 @@
 # Конфиг `haratsan.toml`
 
-Один файл: **`~/.haratsan/haratsan.toml`** (или `$HARATSAN_HOME/haratsan.toml`).  
+Один файл: **`~/.haratsan/haratsan.toml`**.  
 Создаётся при первом запуске, если отсутствует. **Нет** per-project overlay.
 
-Model и активный provider выбираются в TUI (`/model`) или CLI (`--model`, `haratsan models` / `providers`).
+Model выбирается в TUI (`/model`, `/models`) или CLI (`--model`). `/providers` показывает список providers.
 
 Workflows: только **`~/.haratsan/workflows/`**.
 
@@ -42,15 +42,15 @@ enabled = false
 
 ## Что остаётся настраиваемым
 
-| Ключ                       | Смысл                                                                                                  |
-| -------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `locale`                   | `en` \| `ru` (при первом TUI спрашивает, если не задан; также `--locale` / `HARATSAN_LOCALE` / `LANG`) |
-| `[[providers]]`            | OpenAI-compat LLM endpoints (failover = список после active)                                           |
-| `[run].agent_auto_approve` | Авто-approve Write/Shell (TUI `/permissions` всё ещё может менять сессию)                              |
-| `[run].allow_docker`       | Docker tools                                                                                           |
-| `[run].android_opt_in`     | Android instrumented tests                                                                             |
-| `[mcp]`                    | MCP-серверы (HTTP `url` или stdio `command`/`args`)                                                    |
-| `[permissions]`            | Опциональные allow/deny списки tools                                                                   |
+| Ключ                       | Смысл                                                                              |
+| -------------------------- | ---------------------------------------------------------------------------------- |
+| `locale`                   | `en` \| `ru` (при первом TUI спрашивает, если не задан; также `--locale` / `LANG`) |
+| `[[providers]]`            | OpenAI-compat LLM endpoints (failover = список после active)                       |
+| `[run].agent_auto_approve` | Авто-approve Write/Shell (TUI `/permissions` всё ещё может менять сессию)          |
+| `[run].allow_docker`       | Docker tools                                                                       |
+| `[run].android_opt_in`     | Android instrumented tests                                                         |
+| `[mcp]`                    | MCP-серверы (HTTP `url` или stdio `command`/`args`)                                |
+| `[permissions]`            | Опциональные allow/deny списки tools                                               |
 
 ## Built-in (не в toml)
 
@@ -66,6 +66,6 @@ enabled = false
 ## Когда нужен LLM
 
 **Нужен:** TUI / `--plain` промпты; `/tests` generate·run·repair; `/wiki` analyze; LLM security-патчи.  
-**Не нужен:** `/scan` / `/plan`, `/security` scan без LLM-патча, `ui init`, `models`, `providers`, части `doctor`.
+**Не нужен:** `/scan` / `/plan`, `/security` scan без LLM-патча, `/ui init`, `/models`, `/providers`, части `/doctor`.
 
-См. [modes.md](modes.md) [getting-started.md](getting-started.md).
+См. [agent.md](agent.md) [README](../../README-ru.md).

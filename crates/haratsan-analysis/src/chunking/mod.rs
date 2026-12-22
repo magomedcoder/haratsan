@@ -17,7 +17,6 @@ use streaming_iterator::StreamingIterator;
 use tree_sitter::{Node, Parser, Query, QueryCursor};
 
 use crate::graph::extract::SupportedLanguage;
-use crate::workspace_scan::{self, SourceFile};
 
 /// Строк контекста до/после AST-границы (не тела соседних defs)
 pub const BOUNDARY_CONTEXT_LINES: usize = 2;
@@ -282,51 +281,6 @@ pub fn chunk_file(path: &Path, rel_path: &str, content: &str) -> Vec<AstChunk> {
         Ok(c) => c.chunk_file(path, rel_path, content, &opts),
         Err(_) => fallback_windows(rel_path, content, &opts),
     }
-}
-
-pub fn chunk_scan(scan: &[SourceFile], opts: &ChunkOptions) -> anyhow::Result<Vec<AstChunk>> {
-    let chunker = AstChunker::new()?;
-    let mut out = Vec::new();
-    for file in scan {
-        let Ok(content) = std::fs::read_to_string(&file.path) else {
-            continue;
-        };
-        out.extend(chunker.chunk_file(&file.path, &file.rel, &content, opts));
-    }
-    Ok(out)
-}
-
-pub fn ensure_chunk_store(
-    workspace: &Path,
-    opts: &ChunkOptions,
-) -> anyhow::Result<(ChunkStore, Vec<AstChunk>)> {
-    let scan = workspace_scan::scan_workspace(workspace);
-    let mut store = ChunkStore::load(workspace);
-    let chunker = AstChunker::new()?;
-
-    let current: std::collections::HashSet<&str> = scan.iter().map(|f| f.rel.as_str()).collect();
-    store.retain_files(|rel| current.contains(rel.as_str()));
-
-    let mut all = Vec::new();
-    let mut new_hashes = std::collections::HashMap::new();
-
-    for file in &scan {
-        new_hashes.insert(file.rel.clone(), file.hash.clone());
-        if store.file_hash(&file.rel) == Some(file.hash.as_str()) {
-            all.extend(store.chunks_for_file(&file.rel).cloned());
-            continue;
-        }
-        let Ok(content) = std::fs::read_to_string(&file.path) else {
-            continue;
-        };
-        let chunks = chunker.chunk_file(&file.path, &file.rel, &content, opts);
-        store.replace_file(&file.rel, &file.hash, chunks.clone());
-        all.extend(chunks);
-    }
-
-    store.set_file_hashes(new_hashes);
-    store.save(workspace)?;
-    Ok((store, all))
 }
 
 struct RawDef {

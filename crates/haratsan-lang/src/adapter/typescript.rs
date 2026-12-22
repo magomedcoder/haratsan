@@ -54,7 +54,7 @@ impl LanguageAdapter for TypeScriptAdapter {
         let notes = if has_playwright {
             vec![]
         } else {
-            vec!["Playwright не установлен; перед UI-тестами выполните `haratsan ui init`".into()]
+            vec!["Playwright не установлен; перед UI-тестами выполните `/ui init`".into()]
         };
 
         let mut language = Language::TypeScript;

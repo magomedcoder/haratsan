@@ -22,7 +22,6 @@ impl ExitCode {
 
 #[derive(Debug)]
 pub enum AppError {
-    NoGoals,
     LlmUnavailable,
     PathEscapesRoot { path: String },
     PathForbidden { detail: String },
@@ -33,9 +32,7 @@ pub enum AppError {
     GateForbiddenNetwork,
     GateUnitNetwork,
     PlainNeedsPath,
-    PlanItemNotFound { symbol: String },
     FindingNotFound { id: String },
-    UnsupportedLanguage { lang: String },
     NoModels,
     ModelNeedsSelection { count: usize },
 }
@@ -43,7 +40,6 @@ pub enum AppError {
 impl fmt::Display for AppError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::NoGoals => f.write_str(i18n::t(Msg::NoGoals)),
             Self::LlmUnavailable => f.write_str(i18n::t(Msg::LlmUnavailable)),
             Self::PathEscapesRoot { path } => {
                 f.write_str(&i18n::tr(Msg::ErrPathEscapes, &[("path", path)]))
@@ -60,14 +56,8 @@ impl fmt::Display for AppError {
             Self::GateForbiddenNetwork => f.write_str(i18n::t(Msg::ErrGateForbiddenNetwork)),
             Self::GateUnitNetwork => f.write_str(i18n::t(Msg::ErrGateUnitNetwork)),
             Self::PlainNeedsPath => f.write_str(i18n::t(Msg::PlainNeedsPath)),
-            Self::PlanItemNotFound { symbol } => {
-                f.write_str(&i18n::tr(Msg::PlanItemNotFound, &[("symbol", symbol)]))
-            }
             Self::FindingNotFound { id } => {
                 f.write_str(&i18n::tr(Msg::FindingNotFound, &[("id", id)]))
-            }
-            Self::UnsupportedLanguage { lang } => {
-                write!(f, "{}: {lang}", i18n::t(Msg::UnsupportedLanguage))
             }
             Self::NoModels => f.write_str(i18n::t(Msg::ErrNoModels)),
             Self::ModelNeedsSelection { count } => f.write_str(&i18n::tr(
@@ -83,7 +73,6 @@ impl std::error::Error for AppError {}
 impl AppError {
     pub fn exit_code(&self) -> ExitCode {
         match self {
-            Self::NoGoals => ExitCode::NO_GOALS,
             Self::LlmUnavailable => ExitCode::LLM_UNAVAILABLE,
             Self::PathEscapesRoot { .. }
             | Self::PathForbidden { .. }
@@ -95,9 +84,7 @@ impl AppError {
             | Self::GateWeakTest
             | Self::GateUnitNetwork
             | Self::PlainNeedsPath
-            | Self::PlanItemNotFound { .. }
-            | Self::FindingNotFound { .. }
-            | Self::UnsupportedLanguage { .. } => ExitCode::ERROR,
+            | Self::FindingNotFound { .. } => ExitCode::ERROR,
         }
     }
 }
@@ -120,7 +107,8 @@ pub fn exit_from_error(err: &Error) -> ExitCode {
     if msg.contains("отказ")
         || msg.contains("запрещён")
         || msg.contains("политик")
-        || msg.contains("--update")
+        || msg.contains("overwrite")
+        || msg.contains("перезаписать")
         || msg.contains("выходит за корень")
         || msg.contains("refused")
         || msg.contains("forbidden")
@@ -149,7 +137,7 @@ mod tests {
 
     #[test]
     fn maps_path_policy() {
-        let err = anyhow!("отказ перезаписать существующий файл без --update");
+        let err = anyhow!("отказ перезаписать существующий файл");
         assert_eq!(exit_from_error(&err), ExitCode::PATH_POLICY);
     }
 
@@ -162,7 +150,6 @@ mod tests {
     #[test]
     fn typed_errors_map_to_exit_codes() {
         let cases = [
-            (AppError::NoGoals, ExitCode::NO_GOALS),
             (AppError::LlmUnavailable, ExitCode::LLM_UNAVAILABLE),
             (AppError::PathNeedsUpdate, ExitCode::PATH_POLICY),
             (

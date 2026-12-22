@@ -48,8 +48,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command ^
   "  if (($env:PATH -split ';') -notcontains $installDir) {" ^
   "    Write-Host ('warning: {0} is not in PATH' -f $installDir)" ^
   "  };" ^
-  "  Write-Host 'Run \"haratsan --help\" to get started.';" ^
-  "  Write-Host 'For completions: haratsan completions powershell';" ^
+  "  Write-Host 'Run \"haratsan\" to get started.';" ^
   "} finally {" ^
   "  if (Test-Path -LiteralPath $tmp) {" ^
   "    Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue" ^

@@ -4,7 +4,7 @@ use crate::width::{self, wrap_display};
 use haratsan_core::i18n::{self, Msg};
 use ratatui::Frame;
 use ratatui::layout::Rect;
-use ratatui::style::Modifier;
+use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::Paragraph;
 
@@ -206,20 +206,22 @@ impl TranscriptView {
                 entry.text.clone()
             };
 
-            let rendered = match entry.kind {
-                LineKind::ToolCall => tool_lines(theme, &body_text),
-                LineKind::Table => markdown::render_with_tables(theme, &body_text),
-                LineKind::CodeBlock
-                | LineKind::Plain
-                | LineKind::UserInput
-                | LineKind::Collapsible => markdown::render_lite(theme, &body_text),
-            };
-
             let body_style = match entry.role {
                 "you" | "user" => theme.role_style("you").remove_modifier(Modifier::BOLD),
-                "assistant" | "haratsan" => theme.base(),
+                "assistant" | "haratsan" => ratatui::style::Style::default()
+                    .fg(theme.assistant)
+                    .bg(theme.bg),
                 _ => theme.muted(),
             };
+            let rendered = match entry.kind {
+                LineKind::ToolCall => tool_lines(theme, &body_text),
+                LineKind::Table
+                | LineKind::CodeBlock
+                | LineKind::Plain
+                | LineKind::UserInput
+                | LineKind::Collapsible => markdown::render(theme, &body_text, body_style),
+            };
+
             let prefix = match entry.role {
                 "you" | "user" => "› ",
                 _ => "  ",
@@ -229,12 +231,11 @@ impl TranscriptView {
 
             let last = rendered.len().saturating_sub(1);
             for (li, line) in rendered.into_iter().enumerate() {
-                let flat: String = line.spans.iter().map(|s| s.content.as_ref()).collect();
-                let chunks = wrap_display(&flat, wrap_w);
+                let chunks = wrap_styled_line(&line, wrap_w, body_style);
                 let nchunks = chunks.len();
                 for (ci, chunk) in chunks.into_iter().enumerate() {
                     let mut spans = vec![Span::styled(prefix.to_string(), body_style)];
-                    spans.push(Span::styled(chunk, body_style));
+                    spans.extend(chunk);
                     if streaming && li == last && ci + 1 == nchunks {
                         spans.push(Span::styled(" ▋", theme.accent_style()));
                     }
@@ -334,6 +335,81 @@ impl TranscriptView {
     }
 }
 
+fn wrap_styled_line(
+    line: &Line<'static>,
+    width: usize,
+    fallback: Style,
+) -> Vec<Vec<Span<'static>>> {
+    if width == 0 {
+        return vec![line.spans.clone()];
+    }
+    if let Some(first) = line.spans.first()
+        && line.spans.iter().all(|s| s.style == first.style)
+    {
+        let style = if first.style == Style::default() {
+            fallback
+        } else {
+            first.style
+        };
+        let flat: String = line.spans.iter().map(|s| s.content.as_ref()).collect();
+        return wrap_display(&flat, width)
+            .into_iter()
+            .map(|chunk| vec![Span::styled(chunk, style)])
+            .collect();
+    }
+    let mut rows: Vec<Vec<Span<'static>>> = Vec::new();
+    let mut current: Vec<Span<'static>> = Vec::new();
+    let mut line_w = 0usize;
+    let push_row = |current: &mut Vec<Span<'static>>, rows: &mut Vec<Vec<Span<'static>>>| {
+        rows.push(std::mem::take(current));
+    };
+    for span in &line.spans {
+        let style = if span.style == Style::default() {
+            fallback
+        } else {
+            span.style
+        };
+        for ch in span.content.chars() {
+            if ch == '\n' {
+                push_row(&mut current, &mut rows);
+                line_w = 0;
+                continue;
+            }
+            let cw = width::str_width(&ch.to_string());
+            if cw == 0 {
+                push_char(&mut current, ch, style);
+                continue;
+            }
+            if line_w > 0 && line_w + cw > width {
+                push_row(&mut current, &mut rows);
+                line_w = 0;
+            }
+            if line_w == 0 && cw > width {
+                push_char(&mut current, ch, style);
+                push_row(&mut current, &mut rows);
+                continue;
+            }
+            push_char(&mut current, ch, style);
+            line_w += cw;
+        }
+    }
+    rows.push(current);
+    if rows.is_empty() {
+        rows.push(vec![Span::styled(String::new(), fallback)]);
+    }
+    rows
+}
+
+fn push_char(spans: &mut Vec<Span<'static>>, ch: char, style: Style) {
+    if let Some(last) = spans.last_mut()
+        && last.style == style
+    {
+        last.content.to_mut().push(ch);
+        return;
+    }
+    spans.push(Span::styled(ch.to_string(), style));
+}
+
 fn tool_lines(theme: &Theme, text: &str) -> Vec<Line<'static>> {
     text.lines()
         .map(|l| {
@@ -385,5 +461,28 @@ mod tests {
         v.scroll_up(3);
         assert!(!v.stick_bottom);
         assert_eq!(v.offset, 17);
+    }
+
+    #[test]
+    fn markdown_bold_survives_layout() {
+        let mut v = TranscriptView::new();
+        v.push("assistant", "hello **world** and `code`");
+        let theme = Theme::default();
+        let lines = v.build_lines(&theme, 40, None);
+        let world = lines
+            .iter()
+            .flat_map(|l| l.spans.iter())
+            .find(|s| s.content.contains("world"))
+            .expect("world span");
+        assert!(
+            world.style.add_modifier.contains(Modifier::BOLD),
+            "{world:?}"
+        );
+        let code = lines
+            .iter()
+            .flat_map(|l| l.spans.iter())
+            .find(|s| s.content.contains("code"))
+            .expect("code span");
+        assert_eq!(code.style.bg, Some(theme.bg_raised));
     }
 }

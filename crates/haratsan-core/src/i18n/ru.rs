@@ -5,27 +5,13 @@ pub(crate) fn t(msg: Msg) -> &'static str {
         Msg::ErrorPrefix => "ошибка: ",
         Msg::CancelHint => "\n^C - отмена после текущего шага...",
         Msg::NoGoals => "нет целей",
-        Msg::WarningPrefix => "предупреждение: ",
-        Msg::Language => "язык",
-        Msg::Package => "пакет",
-        Msg::Supported => "поддерживается",
-        Msg::TestCommand => "команда_тестов",
-        Msg::TestStyle => "стиль_тестов",
-        Msg::HasTests => "есть_тесты",
-        Msg::UnitFramework => "фреймворк_юнитов",
-        Msg::UiFramework => "фреймворк_ui",
-        Msg::UiReady => "ui_готов",
-        Msg::Capabilities => "возможности",
-        Msg::Note => "заметка",
-        Msg::PlanArrow => "->",
         Msg::LlmUnavailable => "LLM-сервер недоступен - запустите его, затем /model",
-        Msg::UnsupportedLanguage => "язык распознан, но пока не поддерживается",
         Msg::PlaywrightInit => "Playwright инициализирован в",
         Msg::ConfigLabel => "конфиг",
         Msg::TestsLabel => "тесты",
 
         Msg::TuiNeedsTty => {
-            "haratsan требует интерактивный терминал; используйте `haratsan <PATH> --plain`, или запустите в TTY"
+            "haratsan требует интерактивный терминал; используйте `haratsan -w PATH --plain`, или запустите в TTY"
         }
         Msg::TitleCommands => " /команды↑↓TabEnter ",
         Msg::TitleSlashArgs => " /параметры↑↓TabEnter ",
@@ -36,7 +22,7 @@ pub(crate) fn t(msg: Msg) -> &'static str {
         Msg::AttachHint => "прикрепить файл или символ",
         Msg::SlashHelp => "команды и клавиши",
         Msg::SlashScan => "язык проекта и тесты",
-        Msg::SlashPlan => "план тестов (unit|e2e|...)",
+        Msg::SlashPlan => "план тестов (unit|integration|ui|contract|all)",
         Msg::SlashRun => "запуск агента с промптом",
         Msg::SlashClear => "очистить сессию чата",
         Msg::SlashAudit => "сводка возможностей",
@@ -44,7 +30,7 @@ pub(crate) fn t(msg: Msg) -> &'static str {
         Msg::SlashGrep => "поиск regex по репо",
         Msg::SlashSymbol => "определение символа",
         Msg::SlashRefs => "ссылки на символ",
-        Msg::SlashSearch => "семантический поиск",
+        Msg::SlashSearch => "гибридный lexical и semantic поиск",
         Msg::SlashIndex => "статус / rebuild индекса",
         Msg::SlashMap => "карта структуры проекта",
         Msg::SlashListFiles => "список файлов проекта",
@@ -141,7 +127,7 @@ Haratsan - справка
         Msg::ComposerPlaceholder => "Спросите Haratsan...  (@файл  /команды  !shell)",
         Msg::EmptyTranscript => "Напишите промпт или /help",
         Msg::EmptyWorktrees => "нет git worktrees",
-        Msg::DoctorTitle => "# haratsan doctor\n\n",
+        Msg::DoctorTitle => "# doctor\n\n",
         Msg::DoctorOk => "ok",
         Msg::DoctorFail => "FAIL",
 
@@ -198,7 +184,6 @@ Haratsan - справка
         Msg::ToolFailed => "{name} не удался: {err}",
         Msg::IndexRebuilt => "индекс пересобран: {n} символов",
         Msg::IndexRebuildFailed => "пересборка индекса не удалась: {err}",
-        Msg::IndexFailed => "индекс не удался: {err}",
         Msg::SessionCmdError => "/session: {err}",
         Msg::PruneUsage => "usage: /prune <id|-w|-o <days>|all>",
         Msg::PruneDone => "удалено сессий: {n}",
@@ -284,6 +269,10 @@ y/N для write/shell; approve/reject плана через /propose_plan
   /compact
   /undo
   /rewind [turn-id]
+  /doctor
+  /ui init|doctor
+  /models
+  /providers
   /scan
   /plan [kind]
   /run <prompt>
@@ -308,18 +297,13 @@ y/N для write/shell; approve/reject плана через /propose_plan
         Msg::AuditEmpty => "аудит: пусто",
         Msg::AuditHeader => "аудит: {n} действий",
 
-        Msg::PlanProgress => "| plan -> generate -> validate -> repair ({n})",
-        Msg::PlanItemNotFound => "элемент плана '{symbol}' не найден для repair",
-        Msg::PlainNeedsPath => "`--plain` требует PATH",
+        Msg::PlainNeedsPath => "`--plain` требует -w PATH",
         Msg::SecurityDryRunHint => "dry-run (не применено)",
         Msg::FindingNotFound => "находка не найдена: {id}",
         Msg::ReplTurnsLine => "- ходы={turns} tools={tools} tokens≈{tokens} {status}",
-        Msg::ItemWritten => "записан",
-        Msg::ItemPassed => "пройден",
-        Msg::LlmClientCreate => "создание клиента llm",
         Msg::ErrPathEscapes => "путь выходит за корень проекта: {path}",
         Msg::ErrPathForbidden => "путь запрещён: {detail}",
-        Msg::ErrPathNeedsUpdate => "отказ перезаписать существующий файл без --update",
+        Msg::ErrPathNeedsUpdate => "отказ перезаписать существующий файл",
         Msg::ErrManifestWrite => "отказ писать манифест {name}",
         Msg::ErrGateNoAssertion => "gate: нет утверждения (assert/expect/REQUIRE)",
         Msg::ErrGateWeakTest => "gate: слабый тест (только snapshot/sleep без проверки поведения)",
@@ -349,7 +333,7 @@ y/N для write/shell; approve/reject плана через /propose_plan
         }
         Msg::WarnUiSkipped => "пропуск UI-цели '{symbol}': UI-раннер не готов",
         Msg::WarnPlaywrightMissing => {
-            "Playwright не установлен; перед UI-тестами выполните `haratsan ui init`"
+            "Playwright не установлен; перед UI-тестами выполните `/ui init`"
         }
         Msg::NoteDockerAllowed => {
             "allow_docker=true: tool docker_info доступен агенту; внешние сервисы по-прежнему не поднимаются автоматически"
@@ -364,9 +348,8 @@ y/N для write/shell; approve/reject плана через /propose_plan
             "blank workspace: нет манифеста языка - только wiki/docs -> Playwright UI"
         }
         Msg::NoteBlankNeedUiInit => {
-            "Playwright ещё не scaffold - выполните `haratsan ui init` или `wiki run --write`"
+            "Playwright ещё не scaffold - выполните `/ui init` или `wiki run --write`"
         }
-        Msg::WarnBlankUiScaffold => "blank workspace: scaffolding Playwright перед записью",
         Msg::NoteAndroidOptIn => {
             "Android-проект: instrumented-тесты требуют run.android_opt_in = true в ~/.haratsan/haratsan.toml"
         }
@@ -386,9 +369,6 @@ y/N для write/shell; approve/reject плана через /propose_plan
         Msg::ErrWaitUrlTimeout => "таймаут ожидания {url}",
         Msg::ErrValidateTimeout => "проверка превысила таймаут {secs}с",
         Msg::ErrNoRepairState => "нет сохранённого состояния repair в {path}",
-        Msg::ErrNoMutationTarget => "нет покрытого чистого символа для мутации",
-        Msg::ErrNoMutationApplied => "не удалось применить ни одну мутацию",
-        Msg::ErrNoFixturesDir => "нет каталога fixtures: {path}",
         Msg::ErrNoAdapterForLang => "нет адаптера для {lang}",
         Msg::ErrProjectManifestNotFound => "манифест проекта не найден в {path}",
         Msg::ErrProjectManifestAmbiguous => {
@@ -410,9 +390,6 @@ y/N для write/shell; approve/reject плана через /propose_plan
         Msg::ErrLlmStreamTruncated => "llm стрим оборвался неожиданно",
         Msg::LlmReconnecting => "повтор подключения к llm (попытка {n})...",
         Msg::LlmReconnected => "соединение с llm восстановлено",
-        Msg::ErrEmbeddingsHttp => "embeddings HTTP {status}: {detail}",
-        Msg::ErrEmbeddingsNoData => "embeddings: нет data",
-        Msg::ErrEmbeddingsNoEmbedding => "embeddings: нет embedding",
         Msg::ErrEmbeddingsDisabled => "embeddings выключены ([analysis] embeddings = true)",
         Msg::ErrEmbeddingsModelRequired => "нужен embeddings_model или выбранная chat-модель",
         Msg::ErrSemanticSearchNeedsEmbeddings => {
@@ -429,7 +406,9 @@ y/N для write/shell; approve/reject плана через /propose_plan
         }
         Msg::SlashModel => "выбрать LLM model (из /models)",
         Msg::SlashMode => "сменить режим агента (coding|tests)",
-        Msg::SlashPermissions => "показать/задать approvals записи (auto|prompt|readonly)",
+        Msg::SlashPermissions => {
+            "показать/задать approvals записи (auto|prompt|readonly|dry-run|show)"
+        }
         Msg::SlashCompact => "сжать историю чата сейчас",
         Msg::SlashUndo => "отменить последние правки агента",
         Msg::SlashRewind => "список или восстановление checkpoint-хода",
@@ -586,7 +565,6 @@ y/N для write/shell; approve/reject плана через /propose_plan
             "- freshness: {freshness}\n- merkle: {merkle}\n- chunks: {chunks} postings: {postings} vectors: {vectors} summaries: {summaries}"
         }
         Msg::PromptModuleSummariesHeader => "# Сводки модулей",
-        Msg::PromptNoModuleSummaries => "(нет сводок модулей)",
         Msg::SessionIndexStatus => "{id}{mode} · idx:{freshness} c:{chunks}",
         Msg::IndexFresh => "актуален",
         Msg::IndexStale => "устарел",
@@ -736,7 +714,6 @@ y/N для write/shell; approve/reject плана через /propose_plan
         Msg::UsageWorkspace => "usage: /workspace [list|create name|delete name]",
         Msg::UsageWorkspaceDelete => "usage: /workspace delete <name>",
         Msg::ErrInvalidWorkspaceName => "недопустимое имя workspace",
-        Msg::CompletionUnsupportedShell => "# неподдерживаемая оболочка: {shell} (bash|zsh|fish)",
 
         Msg::ProvidersNone => "(в конфиге нет providers)",
         Msg::ProvidersLine => "{id}\tkind={kind}\tbase_url={url}{mark}",
@@ -773,8 +750,6 @@ y/N для write/shell; approve/reject плана через /propose_plan
         Msg::SysLabelMemoryKind => "Тип памяти",
         Msg::SysLabelVram => "VRAM",
         Msg::SysLabelDriver => "Драйвер",
-        Msg::SysLabelRustc => "rustc",
-        Msg::SysLabelTarget => "Цель",
         Msg::SysYes => "да",
         Msg::SysNo => "нет",
         Msg::SysUnknown => "неизвестно",
@@ -900,9 +875,6 @@ y/N для write/shell; approve/reject плана через /propose_plan
         Msg::VersionUpToDate => "установлена актуальная версия",
         Msg::VersionUpdateAvailable => "доступно обновление: {latest} (у вас {current})",
         Msg::VersionCheckFailed => "не удалось проверить обновления: {err}",
-        Msg::VersionInstallHint => {
-            "установка последней:\n  curl -fsSL https://raw.githubusercontent.com/magomedcoder/haratsan/main/install.sh | sh"
-        }
         Msg::VersionUpdateHint => "запустите: haratsan update",
         Msg::VersionUpdated => "обновлено до {version} -> {path}",
         Msg::VersionRestartHint => "перезапустите Haratsan, чтобы использовать новый бинарник",
@@ -912,6 +884,11 @@ y/N для write/shell; approve/reject плана через /propose_plan
 
         Msg::SlashTests => "конвейер тестов (scan->...->eval, починить упавшие)",
         Msg::SlashInit => "создать .haratsan skills/knowledge + подсказки по документам",
+        Msg::SlashDoctor => "проверка окружения",
+        Msg::SlashUi => "Playwright scaffold / UI-проверки",
+        Msg::SlashModels => "список LLM models",
+        Msg::SlashProviders => "список LLM providers",
+        Msg::UsageUi => "usage: /ui init|doctor",
         Msg::SlashTools => "список инструментов агента",
         Msg::SlashWorkspace => "список / создать / удалить workspace",
         Msg::SlashStats => "статистика сессии",
@@ -920,7 +897,6 @@ y/N для write/shell; approve/reject плана через /propose_plan
         Msg::SlashPlanMode => "режим плана on/off/approve/reject",
         Msg::SlashPending => "очередь промптов пока агент занят",
         Msg::BadgeTests => "ТЕСТЫ",
-        Msg::BadgeModeCoding => "coding",
         Msg::SessionWelcome => {
             "Добро пожаловать.\nКонвейеры: /tests  /security  /wiki\nДокументы: /show_file report.pdf · /convert notes.docx\nАнализ (карта + символы) подмешивается сам. /init - проект · /manual - справка"
         }
@@ -1028,7 +1004,6 @@ y/N для write/shell; approve/reject плана через /propose_plan
         Msg::SlashBtw => "вопрос по контексту (без записи в историю)",
         Msg::SlashFind => "поиск по загруженным сообщениям",
         Msg::UsageBtw => "usage: /btw <вопрос>",
-        Msg::UsageFind => "usage: /find [текст]",
         Msg::UsageBangShell => "usage: !<команда>",
         Msg::BangShellDryRun => "!shell пропущен (dry-run)",
         Msg::BangShellDenied => "!shell запрещён правами",
@@ -1041,5 +1016,48 @@ y/N для write/shell; approve/reject плана через /propose_plan
         Msg::FindNoMatch => "нет совпадений",
         Msg::FindMatchCount => "{i}/{n}",
         Msg::FindHint => "Enter дальше  Shift+Enter назад  Esc закрыть",
+
+        Msg::SlashMcp => "список или управление MCP-серверами",
+        Msg::SlashBuild => "определить и собрать проект",
+        Msg::SlashShell => "выполнить shell-команду",
+        Msg::SlashFetch => "скачать URL или git fetch remote",
+        Msg::SlashBrowse => "открыть и прочитать страницу",
+        Msg::SlashWebSearch => "поиск в вебе",
+        Msg::SlashStatus => "git status",
+        Msg::SlashLog => "git log",
+        Msg::SlashCommit => "создать git commit",
+        Msg::SlashPush => "git push",
+        Msg::SlashPull => "git pull",
+        Msg::SlashStash => "git stash (push|pop|list)",
+        Msg::SlashMerge => "git merge",
+        Msg::SlashRebase => "git rebase",
+        Msg::SlashSquash => "squash коммитов",
+        Msg::SlashCherryPick => "cherry-pick коммита",
+        Msg::SlashRevert => "revert коммита",
+        Msg::SlashRestore => "восстановить файлы из git",
+        Msg::SlashInitRepo => "git init",
+        Msg::SlashBisect => "git bisect",
+        Msg::SlashAmend => "amend последнего commit",
+        Msg::SlashShow => "git show",
+        Msg::SlashAdd => "git add",
+        Msg::SlashInformation => "инфо о сессии и проекте",
+        Msg::SlashVerbosity => "уровень логов (show|info|debug)",
+        Msg::SlashReview => "review текущего diff",
+        Msg::SlashAutoReview => "авто-review текущего diff",
+        Msg::SlashCreatePatch => "создать patch из текущих изменений",
+        Msg::SlashSkills => "список skills агента",
+        Msg::SlashKnowledge => "список или запрос к базе знаний",
+        Msg::SlashAgents => "встроенные и проектные агенты",
+        Msg::SlashTasks => "список задач в .haratsan/tasks",
+        Msg::SlashFork => "запуск explore-субагента",
+        Msg::SlashDeveloper => "форс режима coding",
+        Msg::SlashCommitter => "подсказка роли committer",
+        Msg::SlashTest => "запуск тестов проекта",
+        Msg::SlashUsage => "сводка аудита и число checkpoint",
+        Msg::SlashSchedule => "справка и список расписания",
+        Msg::SlashWorkflows => "список workflow из ~/.haratsan/workflows",
+        Msg::SlashWorkflow => "список или запуск workflow",
+        Msg::SlashModifyFile => "правка файла",
+        Msg::SlashTab => "новая вкладка сессии (Ctrl+T)",
     }
 }

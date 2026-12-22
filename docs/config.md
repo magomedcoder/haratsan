@@ -1,9 +1,9 @@
 # Config `haratsan.toml`
 
-Single file: **`~/.haratsan/haratsan.toml`** (or `$HARATSAN_HOME/haratsan.toml`).  
+Single file: **`~/.haratsan/haratsan.toml`**.  
 Created on first run if missing. **No** per-project overlay.
 
-Model and active provider are chosen in the TUI (`/model`) or CLI (`--model`, `haratsan models` / `providers`).
+Model is chosen in the TUI (`/model`, `/models`) or CLI (`--model`). `/providers` lists configured providers.
 
 Workflows: **`~/.haratsan/workflows/`** only.
 
@@ -42,15 +42,15 @@ Unknown keys fail loading (`deny_unknown_fields`).
 
 ## What stays configurable
 
-| Key                        | Meaning                                                                                     |
-| -------------------------- | ------------------------------------------------------------------------------------------- |
-| `locale`                   | `en` \| `ru` (first TUI launch asks if unset; also `--locale` / `HARATSAN_LOCALE` / `LANG`) |
-| `[[providers]]`            | OpenAI-compat LLM endpoints (failover order = list after active)                            |
-| `[run].agent_auto_approve` | Auto-approve Write/Shell (TUI `/permissions` can still change session)                      |
-| `[run].allow_docker`       | Docker tools                                                                                |
-| `[run].android_opt_in`     | Android instrumented tests                                                                  |
-| `[mcp]`                    | MCP servers (HTTP `url` or stdio `command`/`args`)                                          |
-| `[permissions]`            | Optional tool allow/deny lists                                                              |
+| Key                        | Meaning                                                                 |
+| -------------------------- | ----------------------------------------------------------------------- |
+| `locale`                   | `en` \| `ru` (first TUI launch asks if unset; also `--locale` / `LANG`) |
+| `[[providers]]`            | OpenAI-compat LLM endpoints (failover order = list after active)        |
+| `[run].agent_auto_approve` | Auto-approve Write/Shell (TUI `/permissions` can still change session)  |
+| `[run].allow_docker`       | Docker tools                                                            |
+| `[run].android_opt_in`     | Android instrumented tests                                              |
+| `[mcp]`                    | MCP servers (HTTP `url` or stdio `command`/`args`)                      |
+| `[permissions]`            | Optional tool allow/deny lists                                          |
 
 ## Built-in (not in toml)
 
@@ -66,6 +66,6 @@ Unknown keys fail loading (`deny_unknown_fields`).
 ## When LLM is required
 
 **Needed:** TUI / `--plain` prompts; `/tests` generate·run·repair; `/wiki` analyze; LLM security patches.  
-**Not needed:** `/scan` / `/plan`, `/security` scan without LLM patch, `ui init`, `models`, `providers`, parts of `doctor`.
+**Not needed:** `/scan` / `/plan`, `/security` scan without LLM patch, `/ui init`, `/models`, `/providers`, parts of `/doctor`.
 
-See [modes.md](modes.md) [getting-started.md](getting-started.md).
+See [agent.md](agent.md) [README](../README.md).

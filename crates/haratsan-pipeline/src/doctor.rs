@@ -4,7 +4,6 @@ use haratsan_core::i18n::{self, Msg};
 use haratsan_core::model::ProjectProfile;
 use haratsan_lang::adapter;
 use haratsan_lang::discover::discover;
-use serde_json::json;
 use std::path::Path;
 use std::process::Command;
 
@@ -39,23 +38,6 @@ impl DoctorReport {
             }
         }
         out
-    }
-
-    pub fn render_json(&self) -> String {
-        let checks: Vec<_> = self
-            .checks
-            .iter()
-            .map(|(n, ok, d)| json!({"name": n, "ok": ok, "detail": d}))
-            .collect();
-        serde_json::to_string_pretty(&json!({
-            "checks": checks,
-            "host": self.host_report,
-        }))
-        .unwrap_or_else(|_| "{}".into())
-    }
-
-    pub fn all_ok(&self) -> bool {
-        self.checks.iter().all(|(_, ok, _)| *ok)
     }
 }
 
@@ -301,4 +283,34 @@ fn which_ok(bin: &str) -> bool {
         .output()
         .map(|o| o.status.success())
         .unwrap_or(false)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn doctor_runs_on_rust_demo() {
+        let dir = tempfile::tempdir().unwrap();
+        let home = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("Cargo.toml"),
+            "[package]\nname=\"d\"\nversion=\"0.1.0\"\nedition=\"2021\"\n[lib]\npath=\"src/lib.rs\"\n",
+        )
+        .unwrap();
+        std::fs::create_dir_all(dir.path().join("src")).unwrap();
+        std::fs::write(
+            dir.path().join("src/lib.rs"),
+            "pub fn add(a:i32,b:i32)->i32{a+b}\n",
+        )
+        .unwrap();
+        haratsan_core::config::override_haratsan_home(Some(home.path()));
+        let report = run_doctor(dir.path()).unwrap();
+        haratsan_core::config::override_haratsan_home(None);
+        let text = report.render_text();
+        assert!(
+            text.contains("toolchain") || text.contains("doctor"),
+            "{text}"
+        );
+    }
 }

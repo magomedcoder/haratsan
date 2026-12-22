@@ -1,5 +1,4 @@
-use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use anyhow::Result;
@@ -383,12 +382,6 @@ fn embeddings_model(llm: &LlmConfig, analysis: &AnalysisConfig) -> Result<String
         return Ok(llm.model.clone());
     }
     anyhow::bail!("embeddings model required");
-}
-
-pub fn ensure_async_flag(workspace: PathBuf, analysis: AnalysisConfig, building: Arc<AtomicBool>) {
-    building.store(true, Ordering::Relaxed);
-    let _ = IndexService::ensure(&workspace, &analysis, None, None);
-    building.store(false, Ordering::Relaxed);
 }
 
 #[cfg(test)]
