@@ -458,14 +458,16 @@ mod tests {
 
     #[test]
     fn llm_analyze_merges_scenarios_from_mock() {
-        let home = tempfile::tempdir().unwrap();
-        let docs = home.path().join("wiki");
-        let project = home.path().join("proj");
-        std::fs::create_dir_all(docs.join("v1.0")).unwrap();
-        std::fs::create_dir_all(&project).unwrap();
-        std::fs::write(
-            docs.join("v1.0/login.md"),
-            r#"# How to login to the product dashboard
+        let haratsan_home = tempfile::tempdir().unwrap();
+        haratsan_core::config::with_haratsan_home(haratsan_home.path(), || {
+            let home = tempfile::tempdir().unwrap();
+            let docs = home.path().join("wiki");
+            let project = home.path().join("proj");
+            std::fs::create_dir_all(docs.join("v1.0")).unwrap();
+            std::fs::create_dir_all(&project).unwrap();
+            std::fs::write(
+                docs.join("v1.0/login.md"),
+                r#"# How to login to the product dashboard
 
 This guide explains the full login flow for operators.
 
@@ -474,20 +476,20 @@ This guide explains the full login flow for operators.
 3. Click Sign in and wait for redirect
 4. Expect the main dashboard with user menu
 "#,
-        )
-        .unwrap();
-        crate::sync(
-            &project,
-            crate::SyncOpts {
-                url: None,
-                path: Some(docs),
-                max_pages: 50,
-            },
-        )
-        .unwrap();
+            )
+            .unwrap();
+            crate::sync(
+                &project,
+                crate::SyncOpts {
+                    url: None,
+                    path: Some(docs),
+                    max_pages: 50,
+                },
+            )
+            .unwrap();
 
-        let mock = MockLlm::with_complete(
-            r#"{
+            let mock = MockLlm::with_complete(
+                r#"{
   "page_classes": [{"page_id": "md:v1.0/login", "class": "howto"}],
   "entities": [{"name": "Login", "kind": "screen", "source_pages": ["md:v1.0/login"]}],
   "scenarios": [{
@@ -506,19 +508,20 @@ This guide explains the full login flow for operators.
     "coverage": "uncovered"
   }]
 }"#,
-        );
-        let (_a, scenarios) = analyze(&project, Some(&mock)).unwrap();
-        assert!(
-            scenarios
-                .scenarios
-                .iter()
-                .any(|s| s.id == "llm-login-happy"),
-            "expected LLM scenario id in {:?}",
-            scenarios
-                .scenarios
-                .iter()
-                .map(|s| &s.id)
-                .collect::<Vec<_>>()
-        );
+            );
+            let (_a, scenarios) = analyze(&project, Some(&mock)).unwrap();
+            assert!(
+                scenarios
+                    .scenarios
+                    .iter()
+                    .any(|s| s.id == "llm-login-happy"),
+                "expected LLM scenario id in {:?}",
+                scenarios
+                    .scenarios
+                    .iter()
+                    .map(|s| &s.id)
+                    .collect::<Vec<_>>()
+            );
+        });
     }
 }

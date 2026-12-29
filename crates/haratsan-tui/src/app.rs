@@ -266,8 +266,10 @@ impl App {
             }
         }
 
+        let mut voice_action = SessionAction::None;
+        let mut voice_editor = None;
         if let Screen::Session(session) = &mut self.screen {
-            session.tick();
+            voice_action = session.tick();
             if let Some(i) = self.tabs.get_mut(self.tab_idx) {
                 i.pending = session.is_busy() || session.pending_count() > 0;
                 i.title = session.tab_title();
@@ -279,6 +281,25 @@ impl App {
             if session.wants_external_editor() {
                 self.external_editor = Some(session.composer_text());
             }
+            if matches!(voice_action, SessionAction::ExternalEditor) {
+                voice_editor = Some(session.composer_text());
+            }
+        }
+        if let Some(text) = voice_editor {
+            self.external_editor = Some(text);
+        }
+        match voice_action {
+            SessionAction::None | SessionAction::ExternalEditor => {}
+            SessionAction::Quit => {
+                self.cancel_active_job();
+                self.should_quit = true;
+            }
+            SessionAction::OpenPicker => {
+                self.park_active_session();
+                self.screen = Screen::Picker(PickerScreen::new(self.project.clone()));
+            }
+            SessionAction::OpenPath(p) => self.set_project(p),
+            SessionAction::NewSessionTab => self.open_new_session_tab(),
         }
 
         for (i, parked) in self.parked.iter_mut().enumerate() {

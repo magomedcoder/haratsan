@@ -11,13 +11,14 @@ use crate::files::{
 };
 use crate::health::HealthProbe;
 use crate::overlays::{
-    BranchOverlay, ChatSessionsOverlay, DiffOverlay, ManualOverlay, ModelOverlay, Overlay,
-    OverlayAction, PlanDecision, PlanOverlay, SecurityOverlay, SessionListOverlay, TestsOverlay,
-    WikiOverlay,
+    BranchOverlay, ChatSessionsOverlay, DevicesOverlay, DiffOverlay, ManualOverlay, ModelOverlay,
+    Overlay, OverlayAction, PlanDecision, PlanOverlay, SecurityOverlay, SessionListOverlay,
+    TestsOverlay, WikiOverlay,
 };
 use crate::popup::{Popup, PopupItem, draw_popup, place_above, popup_height};
 use crate::theme::{Theme, truncate_middle};
 use crate::transcript::TranscriptView;
+use crate::width::{str_width, wrap_display};
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use haratsan_agent::facade::{build_and_save_plan, build_plan};
 use haratsan_agent::session_store::{self, PruneSpec};
@@ -43,6 +44,15 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 const SPINNER: &[char] = &['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'];
+
+fn voice_state_label(state: haratsan_voice::VoiceState) -> &'static str {
+    match state {
+        haratsan_voice::VoiceState::Idle => i18n::t(Msg::VoiceBadgeOn),
+        haratsan_voice::VoiceState::Listen => i18n::t(Msg::VoiceStateListen),
+        haratsan_voice::VoiceState::Think => i18n::t(Msg::VoiceStateThink),
+        haratsan_voice::VoiceState::Speak => i18n::t(Msg::VoiceStateSpeak),
+    }
+}
 
 fn run_self_cli(args: &[&str]) -> Result<String, String> {
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
@@ -77,6 +87,46 @@ pub enum SessionAction {
     ExternalEditor,
     OpenPath(PathBuf),
     NewSessionTab,
+}
+
+enum VoicePrepareMsg {
+    Progress(haratsan_voice::PrepareProgress),
+    Done(haratsan_voice::PrepareReport),
+}
+
+fn voice_prepare_line(progress: &haratsan_voice::PrepareProgress) -> String {
+    match progress {
+        haratsan_voice::PrepareProgress::Stage { item } => {
+            i18n::tr(Msg::VoicePreparing, &[("item", item)])
+        }
+        haratsan_voice::PrepareProgress::Download {
+            item,
+            downloaded,
+            total,
+        } => {
+            let done = haratsan_core::format::format_bytes(*downloaded);
+            if let Some(total) = total.filter(|n| *n > 0) {
+                let pct = ((*downloaded as f64 / total as f64) * 100.0).min(100.0) as u32;
+                i18n::tr(
+                    Msg::VoiceDownloadLine,
+                    &[
+                        ("item", item),
+                        ("done", &done),
+                        ("total", &haratsan_core::format::format_bytes(total)),
+                        ("pct", &pct.to_string()),
+                    ],
+                )
+            } else {
+                i18n::tr(
+                    Msg::VoiceDownloadLineUnknown,
+                    &[("item", item), ("done", &done)],
+                )
+            }
+        }
+        haratsan_voice::PrepareProgress::Extract { item } => {
+            i18n::tr(Msg::VoiceExtractLine, &[("item", item)])
+        }
+    }
 }
 
 pub struct SessionScreen {
@@ -120,6 +170,12 @@ pub struct SessionScreen {
     shell_rx: Option<Receiver<String>>,
     btw_rx: Option<Receiver<Result<String, String>>>,
     find: Option<FindState>,
+    voice: Option<haratsan_voice::VoiceHandle>,
+    voice_partial: String,
+    voice_prepare_rx: Option<Receiver<VoicePrepareMsg>>,
+    voice_prepare_launch: bool,
+    voice_prepare_line: String,
+    voice_action: SessionAction,
 }
 
 #[derive(Debug, Clone)]
@@ -184,6 +240,12 @@ impl SessionScreen {
             shell_rx: None,
             btw_rx: None,
             find: None,
+            voice: None,
+            voice_partial: String::new(),
+            voice_prepare_rx: None,
+            voice_prepare_launch: false,
+            voice_prepare_line: String::new(),
+            voice_action: SessionAction::None,
         };
         match open_context(&path, dry_run, false, true, None, Some(mode)) {
             Ok(ctx) => {
@@ -272,6 +334,7 @@ impl SessionScreen {
             || self.wiki_rx.is_some()
             || self.shell_rx.is_some()
             || self.btw_rx.is_some()
+            || self.voice_prepare_rx.is_some()
     }
 
     pub fn session_id(&self) -> &str {
@@ -376,6 +439,43 @@ impl SessionScreen {
         parts.join(" ")
     }
 
+    fn stt_caption_lines(&self, width: u16) -> Vec<String> {
+        if !self.voice_prepare_line.is_empty() {
+            return wrap_display(&self.voice_prepare_line, width.saturating_sub(1) as usize);
+        }
+        if self.voice.is_none() {
+            return Vec::new();
+        }
+        let partial = self.voice_partial.trim();
+        if partial.is_empty() {
+            return Vec::new();
+        }
+        let text = format!("{}  {partial}", i18n::t(Msg::VoiceHeard));
+        let mut lines = wrap_display(&text, width.saturating_sub(1) as usize);
+        if lines.len() > 2 {
+            lines.split_off(lines.len() - 2)
+        } else {
+            lines
+        }
+    }
+
+    fn voice_bar_label(&self) -> Option<String> {
+        if self.voice_prepare_rx.is_some() && self.voice.is_none() {
+            if self.voice_prepare_line.is_empty() {
+                return Some(i18n::tr(Msg::VoicePreparing, &[("item", "...")]));
+            }
+            return Some(self.voice_prepare_line.clone());
+        }
+        let snap = self.voice.as_ref()?.snapshot();
+        if matches!(snap.state, haratsan_voice::VoiceState::Speak) {
+            return Some(voice_state_label(snap.state).to_string());
+        }
+        if self.job.is_some() {
+            return Some(voice_state_label(haratsan_voice::VoiceState::Think).to_string());
+        }
+        Some(voice_state_label(snap.state).to_string())
+    }
+
     pub fn handle_paste(&mut self, s: &str) {
         if self.overlay.is_some() || self.pending_perm.is_some() {
             return;
@@ -427,7 +527,7 @@ impl SessionScreen {
         }
     }
 
-    pub fn tick(&mut self) {
+    pub fn tick(&mut self) -> SessionAction {
         self.tick_n = self.tick_n.wrapping_add(1);
         self.health.tick();
         let wiki_done = match &self.wiki_rx {
@@ -509,8 +609,11 @@ impl SessionScreen {
             }
         }
 
+        self.poll_voice_prepare();
+        self.poll_voice();
+
         let Some(job) = &self.job else {
-            return;
+            return std::mem::replace(&mut self.voice_action, SessionAction::None);
         };
 
         while let Ok(msg) = job.activity_rx.try_recv() {
@@ -572,11 +675,14 @@ impl SessionScreen {
                 };
                 if let Some(idx) = self.streaming_idx.take() {
                     if let Some(e) = self.transcript.entries.get_mut(idx) {
-                        e.text = text;
+                        e.text = text.clone();
                         self.transcript.invalidate();
                     }
                 } else {
-                    self.transcript.push("assistant", text);
+                    self.transcript.push("assistant", text.clone());
+                }
+                if !outcome.cancelled {
+                    self.speak_voice_reply(&text);
                 }
                 let tok = outcome.usage.total();
                 self.last_usage = outcome.usage;
@@ -644,6 +750,7 @@ impl SessionScreen {
                 self.status_error = true;
             }
         }
+        std::mem::replace(&mut self.voice_action, SessionAction::None)
     }
 
     fn finish_askpass(&mut self, req: AskpassRequest, answer: Option<String>) {
@@ -1134,6 +1241,43 @@ impl SessionScreen {
                 self.handle_wiki_slash("help");
                 SessionAction::None
             }
+            OverlayAction::SelectVoiceDevice { input, name } => {
+                let persist = if input {
+                    haratsan_voice::persist_input_device(&name)
+                } else {
+                    haratsan_voice::persist_output_device(&name)
+                };
+                match persist {
+                    Ok(_) => {
+                        if let Some(Overlay::Devices(overlay)) = &mut self.overlay {
+                            overlay.refresh_current();
+                        }
+                        let kind = if input {
+                            i18n::t(Msg::VoiceDeviceIn)
+                        } else {
+                            i18n::t(Msg::VoiceDeviceOut)
+                        };
+                        let shown = if name.trim().is_empty() {
+                            i18n::t(Msg::VoiceDeviceDefault).to_string()
+                        } else {
+                            name
+                        };
+                        self.push_system(i18n::tr(
+                            Msg::VoiceDeviceSelected,
+                            &[("kind", kind), ("name", &shown)],
+                        ));
+                        if self.voice.is_some() {
+                            self.halt_voice();
+                            self.launch_voice();
+                        }
+                    }
+                    Err(err) => {
+                        self.push_system(format!("{err:#}"));
+                        self.status_error = true;
+                    }
+                }
+                SessionAction::None
+            }
             OverlayAction::SelectModel(id) => {
                 self.overlay = None;
                 if self.job.is_some() {
@@ -1295,7 +1439,7 @@ impl SessionScreen {
             return self.handle_slash(&cmd);
         }
 
-        self.transcript.push("you", text);
+        self.transcript.push("you", text.clone());
         if self.job.is_some() {
             self.enqueue_pending(prompt);
         } else {
@@ -1314,7 +1458,7 @@ impl SessionScreen {
         if text.starts_with('!') {
             return self.run_bang_shell(text.trim_start_matches('!').trim());
         }
-        self.transcript.push("you", text);
+        self.transcript.push("you", text.clone());
         if let Some(job) = &self.job {
             if let Ok(mut q) = job.steer.lock() {
                 q.push_back(prompt);
@@ -1336,7 +1480,7 @@ impl SessionScreen {
         if text.starts_with('!') {
             return self.run_bang_shell(text.trim_start_matches('!').trim());
         }
-        self.transcript.push("you", text);
+        self.transcript.push("you", text.clone());
         self.enqueue_pending(prompt);
         SessionAction::None
     }
@@ -1355,6 +1499,9 @@ impl SessionScreen {
         match name {
             "help" | "h" | "?" => {
                 self.push_system(Self::help_text());
+            }
+            "voice" => {
+                self.handle_voice(parts.next());
             }
             "btw" => {
                 let question = cmd.strip_prefix("btw").unwrap_or("").trim();
@@ -2042,7 +2189,14 @@ impl SessionScreen {
                         match haratsan_commands::handle(&mut ctx, cmd) {
                             Ok(Some(out)) => {
                                 self.plan_mode = ctx.plan.enabled();
-                                self.push_system(out);
+                                if other == "doctor"
+                                    || (other == "ui"
+                                        && cmd.split_whitespace().nth(1) == Some("doctor"))
+                                {
+                                    self.push_system_expanded(out);
+                                } else {
+                                    self.push_system(out);
+                                }
                             }
                             Ok(None) => self.push_system(format!(
                                 "/{other}: {}",
@@ -2320,6 +2474,294 @@ impl SessionScreen {
 
     fn push_system(&mut self, text: String) {
         self.transcript.push("system", text);
+    }
+
+    fn push_system_expanded(&mut self, text: String) {
+        self.transcript.push_expanded("system", text);
+    }
+
+    fn handle_voice(&mut self, arg: Option<&str>) {
+        match arg {
+            None | Some("status") => {
+                if !haratsan_voice::runtime_ready() {
+                    self.ensure_voice_runtime(false);
+                }
+                self.push_voice_status();
+            }
+            Some("on") => {
+                if self.voice.is_some() {
+                    self.push_system(i18n::t(Msg::VoiceOn).into());
+                } else {
+                    self.start_voice();
+                }
+            }
+            Some("off") => {
+                if self.voice.is_some() {
+                    self.stop_voice();
+                } else if self.voice_prepare_launch {
+                    self.cancel_voice_prepare();
+                } else {
+                    self.push_system(i18n::t(Msg::VoiceOff).into());
+                }
+            }
+            Some("devices") => {
+                self.overlay = Some(Overlay::Devices(DevicesOverlay::open()));
+            }
+            Some(_) => self.push_system(i18n::t(Msg::SlashVoice).into()),
+        }
+    }
+
+    fn push_voice_status(&mut self) {
+        let snap = self.voice.as_ref().map(|voice| voice.snapshot());
+        self.push_system(haratsan_voice::status_report(haratsan_voice::StatusView {
+            enabled: self.voice.is_some(),
+            preparing: self.voice_prepare_rx.is_some(),
+            snapshot: snap.as_ref(),
+        }));
+    }
+
+    fn start_voice(&mut self) {
+        if haratsan_voice::runtime_ready() {
+            self.launch_voice();
+            if self.voice.is_some() {
+                self.push_system(i18n::t(Msg::VoiceOn).into());
+            }
+            return;
+        }
+        self.ensure_voice_runtime(true);
+    }
+
+    fn ensure_voice_runtime(&mut self, launch: bool) {
+        if self.voice_prepare_rx.is_some() {
+            if launch {
+                self.voice_prepare_launch = true;
+            }
+            self.status = i18n::tr(Msg::VoicePreparing, &[("item", "...")]);
+            self.status_error = false;
+            return;
+        }
+        let (tx, rx) = mpsc::channel();
+        self.voice_prepare_rx = Some(rx);
+        self.voice_prepare_launch = launch;
+        self.voice_prepare_line = i18n::t(Msg::VoicePrepareStart).to_string();
+        self.status = self.voice_prepare_line.clone();
+        self.status_error = false;
+        self.push_system(self.voice_prepare_line.clone());
+        thread::spawn(move || {
+            let report = haratsan_voice::prepare_runtime(|progress| {
+                let _ = tx.send(VoicePrepareMsg::Progress(progress));
+            });
+            let _ = tx.send(VoicePrepareMsg::Done(report));
+        });
+    }
+
+    fn cancel_voice_prepare(&mut self) {
+        self.voice_prepare_launch = false;
+        self.voice_prepare_line.clear();
+        self.push_system(i18n::t(Msg::VoiceOff).into());
+        if self.job.is_none() {
+            self.status = i18n::t(Msg::StatusIdle).into();
+            self.status_error = false;
+        }
+    }
+
+    fn poll_voice_prepare(&mut self) {
+        let mut finished: Option<haratsan_voice::PrepareReport> = None;
+        let mut disconnected = false;
+        let mut progress_items = Vec::new();
+        if let Some(rx) = &self.voice_prepare_rx {
+            loop {
+                match rx.try_recv() {
+                    Ok(VoicePrepareMsg::Progress(progress)) => progress_items.push(progress),
+                    Ok(VoicePrepareMsg::Done(report)) => {
+                        finished = Some(report);
+                        break;
+                    }
+                    Err(TryRecvError::Empty) => break,
+                    Err(TryRecvError::Disconnected) => {
+                        disconnected = true;
+                        break;
+                    }
+                }
+            }
+        } else {
+            return;
+        }
+        for progress in progress_items {
+            let line = voice_prepare_line(&progress);
+            if matches!(progress, haratsan_voice::PrepareProgress::Stage { .. }) {
+                self.push_system(line.clone());
+            }
+            self.voice_prepare_line = line.clone();
+            self.status = line;
+            self.status_error = false;
+        }
+        if disconnected {
+            self.voice_prepare_rx = None;
+            self.voice_prepare_line.clear();
+            if self.voice_prepare_launch {
+                self.voice_prepare_launch = false;
+                self.push_system(i18n::tr(
+                    Msg::VoicePrepareFailed,
+                    &[("err", i18n::t(Msg::SessionThreadExit))],
+                ));
+                self.status_error = true;
+            }
+            return;
+        }
+        let Some(report) = finished else {
+            return;
+        };
+        self.voice_prepare_rx = None;
+        let launch = self.voice_prepare_launch;
+        self.voice_prepare_launch = false;
+        self.voice_prepare_line.clear();
+        for note in report.notes {
+            self.push_system(note);
+        }
+        if !launch {
+            self.push_voice_status();
+            if self.job.is_none() && self.voice.is_none() {
+                self.status = i18n::t(Msg::StatusIdle).into();
+                self.status_error = false;
+            }
+            return;
+        }
+        self.push_system(i18n::t(Msg::VoicePrepareDone).into());
+        self.launch_voice();
+        if self.voice.is_some() {
+            self.push_system(i18n::t(Msg::VoiceOn).into());
+        }
+    }
+
+    fn launch_voice(&mut self) {
+        if !haratsan_voice::runtime_ready() {
+            self.push_system(i18n::tr(
+                Msg::VoicePrepareFailed,
+                &[("err", i18n::t(Msg::VoiceRuntimeMissing))],
+            ));
+            self.status_error = true;
+            return;
+        }
+        self.voice = Some(haratsan_voice::VoiceHandle::start());
+        if self.job.is_none() {
+            self.status = i18n::t(Msg::StatusIdle).into();
+            self.status_error = false;
+        }
+    }
+
+    fn halt_voice(&mut self) {
+        self.voice_prepare_launch = false;
+        if let Some(mut voice) = self.voice.take() {
+            voice.stop();
+        }
+        self.voice_partial.clear();
+    }
+
+    fn stop_voice(&mut self) {
+        self.halt_voice();
+        self.push_system(i18n::t(Msg::VoiceOff).into());
+        if self.job.is_none() {
+            self.status = i18n::t(Msg::StatusIdle).into();
+            self.status_error = false;
+        }
+    }
+
+    fn poll_voice(&mut self) {
+        let events = match &self.voice {
+            Some(voice) => voice.poll(),
+            None => return,
+        };
+        for event in events {
+            match event {
+                haratsan_voice::VoiceEvent::Partial(text) => {
+                    self.voice_partial = text;
+                }
+                haratsan_voice::VoiceEvent::Heard(text) => {
+                    self.voice_partial.clear();
+                    let action = self.dispatch_spoken(text);
+                    if !matches!(action, SessionAction::None) {
+                        self.voice_action = action;
+                    }
+                }
+                haratsan_voice::VoiceEvent::Status { state, detail: _ } => {
+                    if !matches!(state, haratsan_voice::VoiceState::Listen) {
+                        self.voice_partial.clear();
+                    }
+                }
+                haratsan_voice::VoiceEvent::Error(err) => {
+                    self.status = err.clone();
+                    self.status_error = true;
+                    self.push_system(err);
+                    let listening = self
+                        .voice
+                        .as_ref()
+                        .is_some_and(|voice| voice.snapshot().listening);
+                    if !listening {
+                        self.halt_voice();
+                        self.push_system(i18n::t(Msg::VoiceOff).into());
+                    }
+                }
+            }
+        }
+    }
+
+    fn dispatch_spoken(&mut self, text: String) -> SessionAction {
+        let text = text.trim().to_string();
+        if text.is_empty()
+            || self.pending_perm.is_some()
+            || self.pending_askpass.is_some()
+            || self.overlay.is_some()
+        {
+            return SessionAction::None;
+        }
+        if let Some(cmd) = text.strip_prefix('/') {
+            return self.handle_slash(cmd);
+        }
+        if text.starts_with('!') {
+            return self.run_bang_shell(text.trim_start_matches('!').trim());
+        }
+        if let Some(cmd) = haratsan_commands::resolve_nl(&text) {
+            return self.handle_slash(&cmd);
+        }
+        let prompt = self.expand_attachments(&text);
+        self.transcript.push("you", text);
+        if let Some(job) = &self.job {
+            if let Ok(mut q) = job.steer.lock() {
+                q.push_back(prompt);
+            }
+            self.push_system(i18n::t(Msg::PendingSteered).into());
+        } else {
+            self.start_agent(prompt);
+        }
+        SessionAction::None
+    }
+
+    fn expand_attachments(&self, text: &str) -> String {
+        let specs = extract_at_specs(text);
+        let mut prompt = text.to_string();
+        if specs.is_empty() {
+            return prompt;
+        }
+        prompt.push_str("\n\n# Attached files\n");
+        let symbols = self
+            .at_index
+            .as_ref()
+            .map(|(_, idx)| idx.symbols.as_slice())
+            .unwrap_or(&[]);
+        for spec in &specs {
+            if let Some((path, body)) = read_attach_snippet_with_symbols(&self.path, spec, symbols)
+            {
+                prompt.push_str(&format!("\n## {path}\n```\n{body}\n```\n"));
+            }
+        }
+        prompt
+    }
+
+    fn speak_voice_reply(&self, text: &str) {
+        if let Some(voice) = &self.voice {
+            voice.speak(text);
+        }
     }
 
     fn spawn_update_check(&mut self) {
@@ -2667,10 +3109,15 @@ impl SessionScreen {
             (prompt_lines + 2).clamp(4, 10)
         };
         let status_h: u16 = 2;
+        let caption_h = self.stt_caption_lines(area.width).len() as u16;
 
         let room_above = area
             .height
-            .saturating_sub(composer_h.saturating_add(status_h))
+            .saturating_sub(
+                composer_h
+                    .saturating_add(status_h)
+                    .saturating_add(caption_h),
+            )
             .max(2);
         let palette_h = if self.slash_arg_active() {
             let n = self.slash_args_filtered_list().len().max(1);
@@ -2710,6 +3157,7 @@ impl SessionScreen {
             .direction(Direction::Vertical)
             .constraints([
                 Constraint::Min(3),
+                Constraint::Length(caption_h),
                 Constraint::Length(composer_h),
                 Constraint::Length(status_h),
             ])
@@ -2718,12 +3166,39 @@ impl SessionScreen {
         self.transcript
             .draw(frame, chunks[0], theme, self.streaming_idx);
 
+        if caption_h > 0 {
+            let caption = self.stt_caption_lines(area.width);
+            let preparing = !self.voice_prepare_line.is_empty();
+            let lines: Vec<Line> = caption
+                .into_iter()
+                .enumerate()
+                .map(|(i, line)| {
+                    if preparing {
+                        Line::from(Span::styled(format!(" {line}"), theme.accent_style()))
+                    } else if i == 0 {
+                        let label = i18n::t(Msg::VoiceHeard);
+                        if let Some(rest) = line.strip_prefix(label) {
+                            Line::from(vec![
+                                Span::styled(format!(" {label}"), theme.accent_style()),
+                                Span::styled(rest.to_string(), theme.muted()),
+                            ])
+                        } else {
+                            Line::from(Span::styled(format!(" {line}"), theme.muted()))
+                        }
+                    } else {
+                        Line::from(Span::styled(format!(" {line}"), theme.muted()))
+                    }
+                })
+                .collect();
+            frame.render_widget(Paragraph::new(lines).style(theme.base()), chunks[1]);
+        }
+
         let composer_block = Block::default()
             .borders(Borders::TOP)
             .border_style(theme.faint())
             .style(theme.base());
-        let composer_inner = composer_block.inner(chunks[1]);
-        frame.render_widget(composer_block, chunks[1]);
+        let composer_inner = composer_block.inner(chunks[2]);
+        frame.render_widget(composer_block, chunks[2]);
         let mut composer = if let Some(find) = &self.find {
             let count = if find.query.trim().is_empty() {
                 String::new()
@@ -2761,10 +3236,10 @@ impl SessionScreen {
         }
         frame.render_widget(composer, composer_inner);
 
-        self.draw_status_bar(frame, chunks[2], theme, area.width);
+        self.draw_status_bar(frame, chunks[3], theme, area.width);
 
         if palette_h > 0 {
-            let popup_area = place_above(chunks[0], chunks[1].y, palette_h);
+            let popup_area = place_above(chunks[0], chunks[2].y, palette_h);
             if self.at_needle_open() {
                 let items: Vec<PopupItem> = if self.at_files.is_empty() {
                     vec![PopupItem::new(i18n::t(Msg::PopupNoMatches), "")]
@@ -2872,6 +3347,20 @@ impl SessionScreen {
                 i18n::t(Msg::AskpassHint).trim().to_string(),
                 theme.warning_style(),
             ));
+        }
+        if let Some(voice) = self.voice_bar_label() {
+            let left: usize = top
+                .iter()
+                .map(|span| str_width(span.content.as_ref()))
+                .sum();
+            let right = str_width(&voice);
+            let gap = (width as usize).saturating_sub(left.saturating_add(right).saturating_add(1));
+            if gap > 0 {
+                top.push(Span::styled(" ".repeat(gap), theme.faint()));
+            } else {
+                top.push(Span::styled("   ", theme.faint()));
+            }
+            top.push(Span::styled(voice, theme.accent_style()));
         }
 
         let detail = if self.find.is_some() {

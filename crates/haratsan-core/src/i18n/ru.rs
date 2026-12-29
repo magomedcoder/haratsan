@@ -226,7 +226,7 @@ Tools: find_symbol, graph_callers/callees, semantic_search (embeddings opt-in).
 
 ## Документы (PDF / office / OCR)
 /show_file path.pdf|docx|png - текст (pdftotext / soffice / tesseract)
-/convert path - в txt|md|pdf -> .haratsan/docs/converted/
+/convert path - в txt|md|pdf -> ~/.haratsan/projects/.../docs/converted/
 Agent tools: show_file, convert_document. /init, затем «суммируй PDF».
 
 ## Wiki
@@ -378,7 +378,9 @@ y/N для write/shell; approve/reject плана через /propose_plan
         Msg::ErrToolArgRequired => "нужен аргумент '{key}' (string)",
         Msg::ErrPlanSymbolNotFound => "символ '{symbol}' не найден в плане",
         Msg::ErrNoPlanItemForSymbol => "нет plan item для {symbol}",
-        Msg::ErrNoLastRepairJson => "нет .haratsan/last_repair.json - сначала run_tests с падением",
+        Msg::ErrNoLastRepairJson => {
+            "нет last_repair.json в ~/.haratsan/projects - сначала run_tests с падением"
+        }
         Msg::ErrEmptyAdapterArgv => "пустой argv адаптера",
         Msg::ErrDockerDisabled => "docker отключён: run.allow_docker=false",
         Msg::ErrDockerUnavailable => "docker недоступен: {detail}",
@@ -458,7 +460,7 @@ y/N для write/shell; approve/reject плана через /propose_plan
         Msg::WarnWikiLlmPartial => "wiki LLM analyze частично: {err}",
         Msg::ErrWikiCacheEmpty => "кэш wiki пуст - сначала /wiki sync",
         Msg::ErrWikiNeedUrlOrPath => {
-            "укажите url или локальный путь wiki (в .haratsan/wiki/source.json ещё ничего нет)"
+            "укажите url или локальный путь wiki (в ~/.haratsan/projects/.../wiki/source.json ещё ничего нет)"
         }
         Msg::ErrWikiHtmlNoHost => "у url нет host",
         Msg::ErrWikiHtmlZeroPages => "HTML crawl скачал 0 страниц с {url}",
@@ -474,17 +476,17 @@ y/N для write/shell; approve/reject плана через /propose_plan
         Msg::WikiCoverageLabel => "Покрытие: {coverage}",
         Msg::WikiSourcesLabel => "Источники: {sources}",
         Msg::ToolWikiSync => {
-            "Скачать wiki в .haratsan/wiki (MediaWiki/HTML по url или локальный markdown)"
+            "Скачать wiki в ~/.haratsan/projects (MediaWiki/HTML по url или локальный markdown)"
         }
         Msg::ToolWikiSearch => "Поиск по кэшу wiki (title/body)",
         Msg::ToolWikiScenarioList => {
-            "Список UI-сценариев из .haratsan/wiki/scenarios.json (после wiki_sync + analyze)"
+            "Список UI-сценариев из ~/.haratsan/projects/.../wiki/scenarios.json (после wiki_sync + analyze)"
         }
         Msg::ToolShowFile => {
-            "Показать файл: outline для кода или извлечённый/OCR текст для PDF/office/изображений (кэш .haratsan/docs)"
+            "Показать файл: outline для кода или извлечённый/OCR текст для PDF/office/изображений (кэш ~/.haratsan/projects)"
         }
         Msg::ToolConvertDocument => {
-            "Конвертировать документ в txt, md или pdf (LibreOffice/pandoc); по умолчанию в .haratsan/docs/converted"
+            "Конвертировать документ в txt, md или pdf (LibreOffice/pandoc); по умолчанию в ~/.haratsan/projects/.../docs/converted"
         }
         Msg::ToolProjectMap => {
             "Сжатая карта репозитория: языки, пакеты, entrypoints, test roots, дерево"
@@ -514,7 +516,7 @@ y/N для write/shell; approve/reject плана через /propose_plan
         }
         Msg::ToolChangedSymbols => "Символы, затронутые git diff (vs base, по умолчанию HEAD)",
         Msg::ToolScanProject => "Профиль проекта: язык, команды тестов, capabilities",
-        Msg::ToolBuildPlan => "Построить план покрытия; сохраняет .haratsan/plan.json",
+        Msg::ToolBuildPlan => "Построить план покрытия; сохраняет plan.json в ~/.haratsan/projects",
         Msg::ToolWriteTest => {
             "Сгенерировать тест для символа из текущего/сохранённого плана и записать (или dry-run)"
         }
@@ -618,8 +620,10 @@ y/N для write/shell; approve/reject плана через /propose_plan
         Msg::ToolSshExec => {
             "Удалённая команда через ssh (host из конфига/args); SSH_ASKPASS если задан"
         }
-        Msg::ToolSshConnect => "Проверить SSH и записать host в .haratsan/ssh/sessions.json",
-        Msg::ToolSshDisconnect => "Удалить host из .haratsan/ssh/sessions.json",
+        Msg::ToolSshConnect => {
+            "Проверить SSH и записать host в ~/.haratsan/projects/.../ssh/sessions.json"
+        }
+        Msg::ToolSshDisconnect => "Удалить host из ~/.haratsan/projects/.../ssh/sessions.json",
         Msg::ToolScp => {
             "Копировать файлы через scp (upload=local->remote или download=remote->local)"
         }
@@ -705,7 +709,7 @@ y/N для write/shell; approve/reject плана через /propose_plan
         }
         Msg::VerbosityNote => "verbosity={level} (RUST_LOG / --debug для tracing)",
         Msg::InitHaratsanDone => {
-            "инициализированы .haratsan/{{skills,knowledge,agents,tasks}} и AGENTS.md в {root}\nДокументы: /show_file (PDF/office/OCR), /convert -> .haratsan/docs/converted/\nКонвейеры: /tests  /security  /wiki"
+            "инициализированы .haratsan/{{skills,knowledge,agents,tasks}} и AGENTS.md в {root}\nДокументы: /show_file (PDF/office/OCR), /convert -> ~/.haratsan/projects/.../docs/converted/\nКонвейеры: /tests  /security  /wiki"
         }
         Msg::NoWorkspaces => "(нет workspace)",
         Msg::WorkspaceCreatedPath => "создан workspace {path}",
@@ -1059,5 +1063,42 @@ y/N для write/shell; approve/reject плана через /propose_plan
         Msg::SlashWorkflow => "список или запуск workflow",
         Msg::SlashModifyFile => "правка файла",
         Msg::SlashTab => "новая вкладка сессии (Ctrl+T)",
+        Msg::SlashVoice => "состояние слуха; on/off включают и выключают микрофон",
+        Msg::VoiceOn => "слух включён",
+        Msg::VoiceOff => "слух выключен",
+        Msg::VoiceDevices => "устройства голоса",
+        Msg::VoiceDevicesTitle => " устройства голоса  Enter выбрать  Esc ",
+        Msg::VoiceDeviceIn => "вход",
+        Msg::VoiceDeviceOut => "выход",
+        Msg::VoiceDeviceDefault => "по умолчанию",
+        Msg::VoiceDeviceCurrent => "текущее",
+        Msg::VoiceDeviceSelected => "голос {kind}: {name}",
+        Msg::VoiceNeedTui => "слух работает в TUI",
+        Msg::VoicePreparing => "голос: скачивается {item}",
+        Msg::VoicePrepareStart => "голос: первый запуск, скачиваю libvosk и модели",
+        Msg::VoiceDownloadLine => "{item}: {done} / {total} ({pct}%)",
+        Msg::VoiceDownloadLineUnknown => "{item}: {done}",
+        Msg::VoiceExtractLine => "{item}: распаковка",
+        Msg::VoicePrepareFailed => "не удалось подготовить голос: {err}",
+        Msg::VoicePrepareDone => "голос готов к запуску",
+        Msg::VoiceRuntimeMissing => "не хватает STT или TTS",
+        Msg::VoiceBadgeOn => "голос ВКЛ",
+        Msg::VoiceBadgeOff => "голос ВЫКЛ",
+        Msg::VoiceStatusTitle => "состояние голоса",
+        Msg::VoiceStatusMode => "режим",
+        Msg::VoiceStatusState => "фаза",
+        Msg::VoiceStatusListen => "слышит",
+        Msg::VoiceStatusMic => "микрофон",
+        Msg::VoiceStatusOut => "динамики",
+        Msg::VoiceStatusLib => "libvosk",
+        Msg::VoiceStatusStt => "модель STT",
+        Msg::VoiceStatusTts => "модель TTS",
+        Msg::VoiceStatusError => "ошибка",
+        Msg::VoiceStateListen => "голос: слушает",
+        Msg::VoiceStateThink => "голос: думает",
+        Msg::VoiceStateSpeak => "голос: говорит",
+        Msg::VoiceHeard => "слышит",
+        Msg::ArgDevices => "выбрать устройства ввода и вывода",
+        Msg::ArgVoiceStatus => "показать, включён ли голос, слышит ли, устройства и модели",
     }
 }

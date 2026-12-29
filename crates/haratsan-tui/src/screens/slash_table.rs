@@ -96,6 +96,7 @@ pub const SLASH_CMDS: &[&str] = &[
     "update",
     "btw",
     "find",
+    "voice",
 ];
 
 pub fn slash_desc(cmd: &str) -> &'static str {
@@ -153,6 +154,7 @@ pub fn slash_desc(cmd: &str) -> &'static str {
         "update" => i18n::t(Msg::SlashUpdate),
         "btw" => i18n::t(Msg::SlashBtw),
         "find" => i18n::t(Msg::SlashFind),
+        "voice" => i18n::t(Msg::SlashVoice),
         "mcp" => i18n::t(Msg::SlashMcp),
         "build" => i18n::t(Msg::SlashBuild),
         "shell" => i18n::t(Msg::SlashShell),
@@ -255,6 +257,12 @@ pub fn slash_args(cmd: &str) -> Option<Vec<(&'static str, &'static str)>> {
         "ui" => vec![
             ("init", "Playwright scaffold"),
             ("doctor", i18n::t(Msg::SlashDoctor)),
+        ],
+        "voice" => vec![
+            ("on", i18n::t(Msg::ArgEnable)),
+            ("off", i18n::t(Msg::ArgDisable)),
+            ("status", i18n::t(Msg::ArgVoiceStatus)),
+            ("devices", i18n::t(Msg::ArgDevices)),
         ],
         _ => return None,
     })

@@ -93,7 +93,7 @@ impl TestsRunState {
 }
 
 fn state_path(root: &Path) -> PathBuf {
-    root.join(".haratsan").join("tests_run.json")
+    haratsan_core::store::project_path(root, "tests_run.json")
 }
 
 pub fn load_tests_run(root: &Path) -> Result<TestsRunState> {

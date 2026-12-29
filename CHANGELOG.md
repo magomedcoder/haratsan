@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.3.0 - dev
+
+- Local voice in the TUI: speech-to-text and text-to-speech in the same `haratsan` process.
+- `/voice on` and `/voice status` download `libvosk` into `~/.haratsan/lib` and speech models into `~/.cache/vosk` when they are missing. On first launch the TUI shows download progress.
+- `/voice` listens and speaks for the same `coding` / `tests` agent: speech and typing share one loop (slash, `!shell`, tools, session history).
+- The chat keeps the full agent reply; speech is a short plain version. Numbers are spoken as words.
+- While a reply is playing, listening waits; while the agent is busy, a spoken phrase steers the current turn, like `Enter`.
+- Writes and shell still use the TUI `y` / `n` prompt.
+- `/voice on` starts listening, `/voice off` stops it; `/voice` and `/voice status` show hearing, devices, and models.
+- `/voice devices` picks the microphone and speakers.
+- `/doctor` checks the microphone, speakers, libraries, and STT/TTS models.
+- Project cache and run state live in `~/.haratsan/projects/<hash>/`: index, session pointer, checkpoints, audit, tests, docs, wiki, and SSH sessions.
+
 ## v0.2.2 - 23 December 2026
 
 - `@file` / `@Symbol` palette caches the project index between keystrokes and shows a one-line preview.

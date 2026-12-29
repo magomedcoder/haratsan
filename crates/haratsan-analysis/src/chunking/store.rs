@@ -134,22 +134,24 @@ mod tests {
 
     #[test]
     fn store_roundtrip_keeps_ast_chunks() {
-        let dir = tempfile::tempdir().unwrap();
-        let ws = dir.path();
-        let src = "pub fn one() {}\npub fn two() {}\n";
-        let chunker = AstChunker::new().unwrap();
-        let chunks =
-            chunker.chunk_file(Path::new("lib.rs"), "lib.rs", src, &ChunkOptions::default());
-        assert!(chunks.len() >= 2);
+        crate::with_temp_home(|| {
+            let dir = tempfile::tempdir().unwrap();
+            let ws = dir.path();
+            let src = "pub fn one() {}\npub fn two() {}\n";
+            let chunker = AstChunker::new().unwrap();
+            let chunks =
+                chunker.chunk_file(Path::new("lib.rs"), "lib.rs", src, &ChunkOptions::default());
+            assert!(chunks.len() >= 2);
 
-        let mut store = ChunkStore::default();
-        store.replace_file("lib.rs", "hash1", chunks.clone());
-        store.save(ws).unwrap();
+            let mut store = ChunkStore::default();
+            store.replace_file("lib.rs", "hash1", chunks.clone());
+            store.save(ws).unwrap();
 
-        let loaded = ChunkStore::load(ws);
-        assert_eq!(loaded.len(), chunks.len());
-        assert_eq!(loaded.file_hash("lib.rs"), Some("hash1"));
-        assert_eq!(loaded.all()[0].chunk_id, chunks[0].chunk_id);
-        assert_eq!(loaded.all()[0].text_hash, chunks[0].text_hash);
+            let loaded = ChunkStore::load(ws);
+            assert_eq!(loaded.len(), chunks.len());
+            assert_eq!(loaded.file_hash("lib.rs"), Some("hash1"));
+            assert_eq!(loaded.all()[0].chunk_id, chunks[0].chunk_id);
+            assert_eq!(loaded.all()[0].text_hash, chunks[0].text_hash);
+        });
     }
 }

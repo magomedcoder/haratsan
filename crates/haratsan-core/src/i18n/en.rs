@@ -226,7 +226,7 @@ Tools: find_symbol, graph_callers/callees, semantic_search (embeddings opt-in).
 
 ## Documents (PDF / office / OCR)
 /show_file path.pdf|docx|png - extract text (pdftotext / soffice / tesseract)
-/convert path - to txt|md|pdf under .haratsan/docs/converted/
+/convert path - to txt|md|pdf under ~/.haratsan/projects/.../docs/converted/
 Agent tools: show_file, convert_document. Run /init then ask to summarize a PDF.
 
 ## Wiki
@@ -377,7 +377,7 @@ Commands:
         Msg::ErrPlanSymbolNotFound => "symbol '{symbol}' not found in plan",
         Msg::ErrNoPlanItemForSymbol => "no plan item for {symbol}",
         Msg::ErrNoLastRepairJson => {
-            "no .haratsan/last_repair.json - run run_tests with a failure first"
+            "no last_repair.json under ~/.haratsan/projects - run run_tests with a failure first"
         }
         Msg::ErrEmptyAdapterArgv => "empty adapter argv",
         Msg::ErrDockerDisabled => "docker disabled: run.allow_docker=false",
@@ -456,7 +456,7 @@ Commands:
         Msg::WarnWikiLlmPartial => "wiki LLM analyze partial: {err}",
         Msg::ErrWikiCacheEmpty => "wiki cache empty - run /wiki sync first",
         Msg::ErrWikiNeedUrlOrPath => {
-            "provide a wiki url or local path (nothing stored in .haratsan/wiki/source.json yet)"
+            "provide a wiki url or local path (nothing stored in ~/.haratsan/projects/.../wiki/source.json yet)"
         }
         Msg::ErrWikiHtmlNoHost => "url has no host",
         Msg::ErrWikiHtmlZeroPages => "HTML crawl downloaded 0 pages from {url}",
@@ -472,17 +472,17 @@ Commands:
         Msg::WikiCoverageLabel => "Coverage: {coverage}",
         Msg::WikiSourcesLabel => "Sources: {sources}",
         Msg::ToolWikiSync => {
-            "Download wiki into .haratsan/wiki (MediaWiki/HTML via url, or local markdown path)"
+            "Download wiki into ~/.haratsan/projects (MediaWiki/HTML via url, or local markdown path)"
         }
         Msg::ToolWikiSearch => "Search cached wiki pages by substring (title/body)",
         Msg::ToolWikiScenarioList => {
-            "List UI scenarios from .haratsan/wiki/scenarios.json (after wiki_sync + analyze)"
+            "List UI scenarios from ~/.haratsan/projects/.../wiki/scenarios.json (after wiki_sync + analyze)"
         }
         Msg::ToolShowFile => {
-            "Show a file: source outline for code, or extracted/OCR text for PDF/office/images (cached under .haratsan/docs)"
+            "Show a file: source outline for code, or extracted/OCR text for PDF/office/images (cached under ~/.haratsan/projects)"
         }
         Msg::ToolConvertDocument => {
-            "Convert a document to txt, md, or pdf (LibreOffice/pandoc); writes under .haratsan/docs/converted by default"
+            "Convert a document to txt, md, or pdf (LibreOffice/pandoc); writes under ~/.haratsan/projects/.../docs/converted by default"
         }
         Msg::ToolProjectMap => {
             "Compact repository map: languages, packages, entrypoints, test roots, tree"
@@ -512,7 +512,7 @@ Commands:
         }
         Msg::ToolChangedSymbols => "Symbols touched by git diff (vs base, default HEAD)",
         Msg::ToolScanProject => "Project profile: language, test commands, capabilities",
-        Msg::ToolBuildPlan => "Build a coverage plan; saves .haratsan/plan.json",
+        Msg::ToolBuildPlan => "Build a coverage plan; saves plan.json under ~/.haratsan/projects",
         Msg::ToolWriteTest => {
             "Generate a test for a symbol from the current/saved plan and write it (or dry-run)"
         }
@@ -621,9 +621,9 @@ Commands:
             "Run a remote command via ssh (host from config or args); uses SSH_ASKPASS if set"
         }
         Msg::ToolSshConnect => {
-            "Verify SSH connectivity and record host in .haratsan/ssh/sessions.json"
+            "Verify SSH connectivity and record host in ~/.haratsan/projects/.../ssh/sessions.json"
         }
-        Msg::ToolSshDisconnect => "Remove a host from .haratsan/ssh/sessions.json",
+        Msg::ToolSshDisconnect => "Remove a host from ~/.haratsan/projects/.../ssh/sessions.json",
         Msg::ToolScp => {
             "Copy files via scp (direction: upload=local->remote or download=remote->local)"
         }
@@ -715,7 +715,7 @@ Commands:
         }
         Msg::VerbosityNote => "verbosity={level} (set RUST_LOG / --debug for tracing)",
         Msg::InitHaratsanDone => {
-            "initialized .haratsan/{{skills,knowledge,agents,tasks}} and AGENTS.md under {root}\nDocuments: /show_file (PDF/office/OCR), /convert -> .haratsan/docs/converted/\nPipelines: /tests  /security  /wiki"
+            "initialized .haratsan/{{skills,knowledge,agents,tasks}} and AGENTS.md under {root}\nDocuments: /show_file (PDF/office/OCR), /convert -> ~/.haratsan/projects/.../docs/converted/\nPipelines: /tests  /security  /wiki"
         }
         Msg::NoWorkspaces => "(no workspaces)",
         Msg::WorkspaceCreatedPath => "created workspace {path}",
@@ -1065,5 +1065,42 @@ Commands:
         Msg::SlashWorkflow => "list or run a workflow",
         Msg::SlashModifyFile => "edit a file",
         Msg::SlashTab => "new session tab (Ctrl+T)",
+        Msg::SlashVoice => "listening status; on/off start and stop the microphone",
+        Msg::VoiceOn => "listening on",
+        Msg::VoiceOff => "listening off",
+        Msg::VoiceDevices => "voice devices",
+        Msg::VoiceDevicesTitle => " voice devices  Enter select  Esc ",
+        Msg::VoiceDeviceIn => "in",
+        Msg::VoiceDeviceOut => "out",
+        Msg::VoiceDeviceDefault => "default",
+        Msg::VoiceDeviceCurrent => "current",
+        Msg::VoiceDeviceSelected => "voice {kind}: {name}",
+        Msg::VoiceNeedTui => "listening runs in the TUI",
+        Msg::VoicePreparing => "voice: downloading {item}",
+        Msg::VoicePrepareStart => "voice: first launch, downloading libvosk and models",
+        Msg::VoiceDownloadLine => "{item}: {done} / {total} ({pct}%)",
+        Msg::VoiceDownloadLineUnknown => "{item}: {done}",
+        Msg::VoiceExtractLine => "{item}: extracting",
+        Msg::VoicePrepareFailed => "voice setup failed: {err}",
+        Msg::VoicePrepareDone => "voice runtime ready",
+        Msg::VoiceRuntimeMissing => "STT and TTS runtime is incomplete",
+        Msg::VoiceBadgeOn => "voice ON",
+        Msg::VoiceBadgeOff => "voice OFF",
+        Msg::VoiceStatusTitle => "voice status",
+        Msg::VoiceStatusMode => "mode",
+        Msg::VoiceStatusState => "state",
+        Msg::VoiceStatusListen => "hearing",
+        Msg::VoiceStatusMic => "microphone",
+        Msg::VoiceStatusOut => "speakers",
+        Msg::VoiceStatusLib => "libvosk",
+        Msg::VoiceStatusStt => "STT model",
+        Msg::VoiceStatusTts => "TTS model",
+        Msg::VoiceStatusError => "error",
+        Msg::VoiceStateListen => "voice: listening",
+        Msg::VoiceStateThink => "voice: thinking",
+        Msg::VoiceStateSpeak => "voice: speaking",
+        Msg::VoiceHeard => "hearing",
+        Msg::ArgDevices => "choose input and output devices",
+        Msg::ArgVoiceStatus => "show whether voice is on, hearing, devices, and models",
     }
 }

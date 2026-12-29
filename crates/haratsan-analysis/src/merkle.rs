@@ -216,18 +216,20 @@ mod tests {
 
     #[test]
     fn roundtrip_save_load() {
-        let dir = tempfile::tempdir().unwrap();
-        let ws = dir.path();
-        std::fs::create_dir_all(ws.join("src")).unwrap();
-        std::fs::write(ws.join("src/lib.rs"), "fn x() {}\n").unwrap();
-        let store = MerkleStore::rebuild(ws).unwrap();
-        assert!(!store.root.is_empty());
-        let loaded = MerkleStore::load(ws);
-        assert_eq!(loaded.root, store.root);
-        assert_eq!(loaded.leaves, store.leaves);
-        assert_eq!(
-            loaded.freshness_against(&workspace_scan::scan_workspace(ws)),
-            Freshness::Fresh
-        );
+        crate::with_temp_home(|| {
+            let dir = tempfile::tempdir().unwrap();
+            let ws = dir.path();
+            std::fs::create_dir_all(ws.join("src")).unwrap();
+            std::fs::write(ws.join("src/lib.rs"), "fn x() {}\n").unwrap();
+            let store = MerkleStore::rebuild(ws).unwrap();
+            assert!(!store.root.is_empty());
+            let loaded = MerkleStore::load(ws);
+            assert_eq!(loaded.root, store.root);
+            assert_eq!(loaded.leaves, store.leaves);
+            assert_eq!(
+                loaded.freshness_against(&workspace_scan::scan_workspace(ws)),
+                Freshness::Fresh
+            );
+        });
     }
 }

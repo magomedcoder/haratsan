@@ -4,7 +4,7 @@ use haratsan_core::model::TestPlan;
 use std::path::{Path, PathBuf};
 
 fn plan_path(root: &Path) -> PathBuf {
-    root.join(".haratsan").join("plan.json")
+    haratsan_core::store::project_path(root, "plan.json")
 }
 
 pub fn save_plan(root: &Path, plan: &TestPlan) -> Result<()> {
@@ -29,14 +29,17 @@ mod tests {
 
     #[test]
     fn save_and_load_roundtrip() {
-        let dir = tempfile::tempdir().unwrap();
-        let plan = TestPlan {
-            items: vec![],
-            warnings: vec!["none".into()],
-        };
-        save_plan(dir.path(), &plan).unwrap();
-        let loaded = load_plan(dir.path()).unwrap();
-        assert_eq!(loaded.items.len(), plan.items.len());
-        assert_eq!(loaded.warnings, plan.warnings);
+        let home = tempfile::tempdir().unwrap();
+        haratsan_core::config::with_haratsan_home(home.path(), || {
+            let dir = tempfile::tempdir().unwrap();
+            let plan = TestPlan {
+                items: vec![],
+                warnings: vec!["none".into()],
+            };
+            save_plan(dir.path(), &plan).unwrap();
+            let loaded = load_plan(dir.path()).unwrap();
+            assert_eq!(loaded.items.len(), plan.items.len());
+            assert_eq!(loaded.warnings, plan.warnings);
+        });
     }
 }

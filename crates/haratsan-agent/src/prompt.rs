@@ -222,7 +222,7 @@ fn system_prompt_ru(
 1. Уточнение: если неясно что тестировать, kind, путь или критерий успеха - напиши в чат конкретные вопросы (не пустую строку!) и заверши ход БЕЗ tool calls. Жди ответ пользователя.
 2. Explore: scan_project / build_plan / find_symbol / grep / outline_file (карта и символы уже в контексте).
 3. Пиши тесты сразу в файлы через write_test / write_file / apply_patch. Не вставляй полные тестовые файлы в чат.
-4. Проверка: run_tests (при падении - repair_test / правки и повтор) до зелёного результата. Используй общий tests run state (.haratsan/tests_run.json / last_repair.json).
+4. Проверка: run_tests (при падении - repair_test / правки и повтор) до зелёного результата. Используй общий tests run state (~/.haratsan/projects: tests_run.json / last_repair.json).
 5. Итог: какие тесты добавлены/изменены и результат прогона, без tool calls и без простыни кода."#
         }
     };
@@ -315,7 +315,7 @@ fn system_prompt_en(
 1. Clarify what to test, kind, path, or success criteria if unclear - ask concrete questions, no tools.
 2. Explore: scan_project / build_plan / find_symbol / grep / outline_file (map + symbols already in context).
 3. Write tests via write_test / write_file / apply_patch - not full files in chat.
-4. Verify with run_tests; on failure use repair_test and re-run until green. Use shared tests run state (.haratsan/tests_run.json / last_repair.json).
+4. Verify with run_tests; on failure use repair_test and re-run until green. Use shared tests run state (~/.haratsan/projects: tests_run.json / last_repair.json).
 5. Summarize added/changed tests and run result - no tool calls, no code walls."#
         }
     };

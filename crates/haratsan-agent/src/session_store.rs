@@ -65,7 +65,7 @@ fn body_path(id: &str) -> PathBuf {
 }
 
 fn workspace_pointer(workspace: &Path) -> PathBuf {
-    workspace.join(".haratsan").join("session_id")
+    haratsan_core::store::project_path(workspace, "session_id")
 }
 
 fn git_branch(workspace: &Path) -> Option<String> {
@@ -338,30 +338,29 @@ mod tests {
         let ws = dir.path().join("proj");
         fs::create_dir_all(&ws).unwrap();
 
-        haratsan_core::config::override_haratsan_home(Some(&home));
+        haratsan_core::config::with_haratsan_home(&home, || {
+            let (meta, mut session) = create(&ws).unwrap();
+            assert_eq!(active_id(&ws).as_deref(), Some(meta.id.as_str()));
+            session
+                .messages
+                .push(haratsan_providers::ChatMessage::user("hello world"));
+            save(&meta.id, &session).unwrap();
 
-        let (meta, mut session) = create(&ws).unwrap();
-        assert_eq!(active_id(&ws).as_deref(), Some(meta.id.as_str()));
-        session
-            .messages
-            .push(haratsan_providers::ChatMessage::user("hello world"));
-        save(&meta.id, &session).unwrap();
+            let listed = list_for_workspace(&ws).unwrap();
+            assert_eq!(listed.len(), 1);
+            assert_eq!(listed[0].id, meta.id);
 
-        let listed = list_for_workspace(&ws).unwrap();
-        assert_eq!(listed.len(), 1);
-        assert_eq!(listed[0].id, meta.id);
+            let (meta2, session2) = open_for_workspace(&ws).unwrap();
+            assert_eq!(meta2.id, meta.id);
+            assert_eq!(session2.messages.len(), 1);
+            assert!(meta2.title.contains("hello"));
 
-        let (meta2, session2) = open_for_workspace(&ws).unwrap();
-        assert_eq!(meta2.id, meta.id);
-        assert_eq!(session2.messages.len(), 1);
-        assert!(meta2.title.contains("hello"));
+            let (meta3, _) = create(&ws).unwrap();
+            assert_ne!(meta3.id, meta.id);
+            assert_eq!(list_for_workspace(&ws).unwrap().len(), 2);
 
-        let (meta3, _) = create(&ws).unwrap();
-        assert_ne!(meta3.id, meta.id);
-        assert_eq!(list_for_workspace(&ws).unwrap().len(), 2);
-
-        assert_eq!(prune(PruneSpec::Workspace(ws.clone())).unwrap(), 2);
-        assert!(list_for_workspace(&ws).unwrap().is_empty());
-        haratsan_core::config::override_haratsan_home(None);
+            assert_eq!(prune(PruneSpec::Workspace(ws.clone())).unwrap(), 2);
+            assert!(list_for_workspace(&ws).unwrap().is_empty());
+        });
     }
 }

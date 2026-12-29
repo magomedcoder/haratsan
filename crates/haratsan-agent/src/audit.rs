@@ -40,7 +40,7 @@ impl AuditLog {
     }
 
     pub fn persist(&self, root: &Path) -> anyhow::Result<PathBuf> {
-        let path = root.join(".haratsan").join("audit.jsonl");
+        let path = haratsan_core::store::project_path(root, "audit.jsonl");
         if let Some(parent) = path.parent() {
             std::fs::create_dir_all(parent)?;
         }

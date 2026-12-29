@@ -1,9 +1,10 @@
 [workspace]
 resolver = "2"
 members = ["crates/*"]
+default-members = ["crates/haratsan"]
 
 [workspace.package]
-version = "0.2.2"
+version = "0.3.0"
 edition = "2024"
 license = "MIT"
 description = "Console coding agent with tests, security, and wiki workflows"
@@ -33,6 +34,9 @@ haratsan-build = { path = "crates/haratsan-build" }
 haratsan-review = { path = "crates/haratsan-review" }
 haratsan-workflows = { path = "crates/haratsan-workflows" }
 haratsan-commands = { path = "crates/haratsan-commands" }
+haratsan-stt = { path = "crates/haratsan-stt" }
+haratsan-tts = { path = "crates/haratsan-tts" }
+haratsan-voice = { path = "crates/haratsan-voice" }
 
 anyhow = "1"
 url = "2"

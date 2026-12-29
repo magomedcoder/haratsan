@@ -1,5 +1,4 @@
 use haratsan_core::i18n::{self, Msg};
-use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use tracing::level_filters::LevelFilter;
@@ -27,33 +26,25 @@ pub(crate) fn install_ctrlc() {
 }
 
 pub(crate) fn init_tracing(debug: bool, for_tui: bool) {
-    let default = if debug { "debug" } else { "info" };
-    let filter = EnvFilter::builder()
-        .with_default_directive(LevelFilter::INFO.into())
-        .parse_lossy(std::env::var("RUST_LOG").unwrap_or_else(|_| default.into()));
     if for_tui {
-        let path = tui_log_path();
-        if let Ok(file) = std::fs::OpenOptions::new()
-            .create(true)
-            .append(true)
-            .open(&path)
-        {
+        let filter = EnvFilter::builder()
+            .with_default_directive(LevelFilter::ERROR.into())
+            .parse_lossy("error");
+        if let Ok(log) = haratsan_core::tty::ErrorLog::open() {
             let _ = tracing_subscriber::fmt()
                 .with_env_filter(filter)
-                .with_writer(std::sync::Mutex::new(file))
+                .with_writer(std::sync::Mutex::new(log))
                 .with_ansi(false)
                 .try_init();
             return;
         }
     }
+    let default = if debug { "debug" } else { "info" };
+    let filter = EnvFilter::builder()
+        .with_default_directive(LevelFilter::INFO.into())
+        .parse_lossy(std::env::var("RUST_LOG").unwrap_or_else(|_| default.into()));
     let _ = tracing_subscriber::fmt()
         .with_env_filter(filter)
         .with_writer(std::io::stderr)
         .try_init();
-}
-
-pub(crate) fn tui_log_path() -> PathBuf {
-    let dir = haratsan_core::config::haratsan_home().join("logs");
-    let _ = std::fs::create_dir_all(&dir);
-    dir.join("tui.log")
 }

@@ -60,29 +60,31 @@ mod tests {
 
     #[test]
     fn finds_symbol_via_sparse_index() {
-        let dir = tempfile::tempdir().unwrap();
-        let ws = dir.path();
-        let src = "pub fn authenticate_user() {}\npub fn other() {}\n";
-        let chunker = AstChunker::new().unwrap();
-        let chunks = chunker.chunk_file(
-            std::path::Path::new("lib.rs"),
-            "lib.rs",
-            src,
-            &ChunkOptions::default(),
-        );
-        let mut store = ChunkStore::default();
-        store.replace_file("lib.rs", "h1", chunks);
-        store.save(ws).unwrap();
-        let idx = rebuild_all(ws, &store).unwrap();
-        let hits = idx.search("authenticate", 5);
-        assert!(!hits.is_empty(), "{hits:?}");
-        assert!(
-            hits[0]
-                .symbol
-                .as_deref()
-                .unwrap_or("")
-                .contains("authenticate")
-                || hits[0].chunk_id.contains("authenticate")
-        );
+        crate::with_temp_home(|| {
+            let dir = tempfile::tempdir().unwrap();
+            let ws = dir.path();
+            let src = "pub fn authenticate_user() {}\npub fn other() {}\n";
+            let chunker = AstChunker::new().unwrap();
+            let chunks = chunker.chunk_file(
+                std::path::Path::new("lib.rs"),
+                "lib.rs",
+                src,
+                &ChunkOptions::default(),
+            );
+            let mut store = ChunkStore::default();
+            store.replace_file("lib.rs", "h1", chunks);
+            store.save(ws).unwrap();
+            let idx = rebuild_all(ws, &store).unwrap();
+            let hits = idx.search("authenticate", 5);
+            assert!(!hits.is_empty(), "{hits:?}");
+            assert!(
+                hits[0]
+                    .symbol
+                    .as_deref()
+                    .unwrap_or("")
+                    .contains("authenticate")
+                    || hits[0].chunk_id.contains("authenticate")
+            );
+        });
     }
 }

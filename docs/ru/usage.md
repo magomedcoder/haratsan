@@ -113,6 +113,7 @@ Composer доступен, пока идёт job. Очередь: `/pending list
 | ---------------------------- | -------------------------------------------------------------------------- |
 | `/help`                      | Команды и клавиши                                                          |
 | `/mode`                      | Режим агента (`coding` \| `tests`)                                         |
+| `/voice`                     | Состояние слуха или `on` \| `off` \| `status` \| `devices`                 |
 | `/plan_mode`                 | Plan mode (`on` \| `off` \| `toggle` \| `approve` \| `reject`)             |
 | `/permissions`               | Approvals записи (`auto` \| `prompt` \| `readonly` \| `dry-run` \| `show`) |
 | `/pending`                   | Очередь промптов (`list` \| `clear` \| `delete`)                           |
@@ -179,7 +180,7 @@ Composer доступен, пока идёт job. Очередь: `/pending list
 | `/move_directory`   | Переместить каталог                            |
 | `/delete_directory` | Удалить пустой каталог                         |
 
-Бинарники в `PATH`. Результат конвертации - `.haratsan/docs/converted/`.
+Бинарники в `PATH`. Результат конвертации - `~/.haratsan/projects/<hash>/docs/converted/`.
 
 ### Git
 

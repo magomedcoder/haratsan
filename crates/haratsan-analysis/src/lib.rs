@@ -26,6 +26,12 @@ pub mod summaries;
 mod workspace_cache;
 pub mod workspace_scan;
 
+#[cfg(test)]
+pub(crate) fn with_temp_home<T>(f: impl FnOnce() -> T) -> T {
+    let home = tempfile::tempdir().unwrap();
+    haratsan_core::config::with_haratsan_home(home.path(), f)
+}
+
 use haratsan_core::model::Symbol;
 use serde::Serialize;
 use std::collections::HashMap;

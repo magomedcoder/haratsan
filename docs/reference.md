@@ -29,29 +29,39 @@ Order: `--locale` -> `LC_*`/`LANG` -> default `en` -> else `locale` in toml if n
 
 ### Home (`~/.haratsan/`)
 
-| Path                 | Role           |
-| -------------------- | -------------- |
-| `haratsan.toml`      | Config         |
-| `model` / `provider` | Active ids     |
-| `sessions/<id>/`     | Named chats    |
-| `workflows/`         | Workflow files |
-| `logs/tui.log`       | TUI log        |
+| Path                 | Role                            |
+| -------------------- | ------------------------------- |
+| `haratsan.toml`      | Config                          |
+| `model` / `provider` | Active ids                      |
+| `sessions/<id>/`     | Named chats                     |
+| `workflows/`         | Workflow files                  |
+| `logs/tui.log`       | TUI errors                      |
+| `lib/`               | `libvosk` for STT               |
+| `projects/<hash>/`   | Per-project cache and run state |
+
+STT/TTS models live in `~/.cache/vosk/`.
+
+### Project cache (`~/.haratsan/projects/<hash>/`)
+
+| Path                  | Role                                                                       |
+| --------------------- | -------------------------------------------------------------------------- |
+| `session_id`          | Pointer to active session (UI focus; parallel tabs keep their own ids)     |
+| `plan.json`           | Test plan                                                                  |
+| `audit.jsonl`         | Tool / security audit                                                      |
+| `checkpoints/`        | Rewind                                                                     |
+| `wiki/`, `docs/`      | Wiki / document caches                                                     |
+| `traces/`, `*repair*` | Pipeline artifacts                                                         |
+| `workspace/`          | Analysis caches: `merkle/`, `chunks/`, `lexical/`, `graph/`, `embeddings/` |
+| `workspace/chunks/`   | AST chunk store (`chunks.jsonl` + `meta.json`)                             |
+| `workspace/merkle/`   | Merkle leaf map + root for incremental sync                                |
+| `workspace/lexical/`  | Sparse n-gram posting index                                                |
+| `summaries.json`      | Template module architecture cards                                         |
 
 ### Workspace (`.haratsan/`)
 
-| Path                        | Role                                                                       |
-| --------------------------- | -------------------------------------------------------------------------- |
-| `session_id`                | Pointer to active session (UI focus; parallel tabs keep their own ids)     |
-| `plan.json`                 | Test plan                                                                  |
-| `audit.jsonl`               | Tool / security audit                                                      |
-| `checkpoints/`              | Rewind                                                                     |
-| `wiki/`, `docs/`            | Wiki / document caches                                                     |
-| `traces/`, `*repair*`       | Pipeline artifacts                                                         |
-| `workspace/<hash>/`         | Analysis caches: `merkle/`, `chunks/`, `lexical/`, `graph/`, `embeddings/` |
-| `workspace/<hash>/chunks/`  | AST chunk store (`chunks.jsonl` + `meta.json`)                             |
-| `workspace/<hash>/merkle/`  | Merkle leaf map + root for incremental sync                                |
-| `workspace/<hash>/lexical/` | Sparse n-gram posting index                                                |
-| `.haratsan/summaries.json`  | Template module architecture cards                                         |
+| Path                                                                | Role                                        |
+| ------------------------------------------------------------------- | ------------------------------------------- |
+| `MEMORY.md`, `skills/`, `knowledge/`, `agents/`, `tasks/`, `hooks/` | Project files from `/init` and local skills |
 
 ## Analysis: index stack
 

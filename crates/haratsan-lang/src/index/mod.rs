@@ -48,7 +48,7 @@ pub fn index_status(profile: &ProjectProfile) -> Result<IndexStatus> {
         Vec::new()
     };
     let symbols = if symbols.is_empty() && cache_st.symbol_count > 0 {
-        let path = profile.root.join(".haratsan").join("index-cache.json");
+        let path = haratsan_core::store::project_path(&profile.root, "index-cache.json");
         if path.exists() {
             #[derive(serde::Deserialize)]
             struct Raw {
@@ -109,7 +109,7 @@ mod tests {
     fn write_rust(dir: &Path) {
         std::fs::write(
             dir.join("Cargo.toml"),
-            "[package]\nname=\"d\"\nversion=\"0.1.0\"\nedition=\"2021\"\n[lib]\npath=\"src/lib.rs\"\n",
+            "[package]\nname=\"d\"\nversion=\"0.1.0\"\nedition=\"2024\"\n[lib]\npath=\"src/lib.rs\"\n",
         )
         .unwrap();
         std::fs::create_dir_all(dir.join("src")).unwrap();
@@ -134,17 +134,20 @@ mod tests {
 
     #[test]
     fn indexes_rust_public_fns() {
-        let dir = tempfile::tempdir().unwrap();
-        write_rust(dir.path());
-        let profile = discover(dir.path()).unwrap();
-        let symbols = index_symbols(&profile).unwrap();
-        let prod: Vec<_> = symbols.iter().filter(|s| s.kind != "test").collect();
-        let names: Vec<_> = prod.iter().map(|s| s.name.as_str()).collect();
-        assert!(names.contains(&"multiply"));
-        assert!(names.contains(&"add"));
-        assert!(names.contains(&"read_config"));
-        assert!(names.contains(&"Foo"));
-        let tests: Vec<_> = symbols.iter().filter(|s| s.kind == "test").collect();
-        assert!(tests.iter().any(|s| s.name == "add_works"));
+        let home = tempfile::tempdir().unwrap();
+        haratsan_core::config::with_haratsan_home(home.path(), || {
+            let dir = tempfile::tempdir().unwrap();
+            write_rust(dir.path());
+            let profile = discover(dir.path()).unwrap();
+            let symbols = index_symbols(&profile).unwrap();
+            let prod: Vec<_> = symbols.iter().filter(|s| s.kind != "test").collect();
+            let names: Vec<_> = prod.iter().map(|s| s.name.as_str()).collect();
+            assert!(names.contains(&"multiply"));
+            assert!(names.contains(&"add"));
+            assert!(names.contains(&"read_config"));
+            assert!(names.contains(&"Foo"));
+            let tests: Vec<_> = symbols.iter().filter(|s| s.kind == "test").collect();
+            assert!(tests.iter().any(|s| s.name == "add_works"));
+        });
     }
 }

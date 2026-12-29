@@ -15,6 +15,7 @@ pub mod i18n;
 pub mod model;
 pub mod security;
 pub mod stacktrace;
+pub mod store;
 pub mod system;
 pub mod tty;
 pub mod ui_target;

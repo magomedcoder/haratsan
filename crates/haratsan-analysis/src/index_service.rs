@@ -391,72 +391,80 @@ mod tests {
 
     #[test]
     fn ensure_builds_merkle_chunks_lexical() {
-        let dir = tempfile::tempdir().unwrap();
-        let ws = dir.path();
-        std::fs::create_dir_all(ws.join("src")).unwrap();
-        std::fs::write(ws.join("src/lib.rs"), "pub fn hello_world() {}\n").unwrap();
-        let cfg = AnalysisConfig {
-            embeddings: false,
-            graph: false,
-            ..AnalysisConfig::default()
-        };
-        let st = IndexService::ensure(ws, &cfg, None, None).unwrap();
-        assert!(st.chunk_count >= 1, "{st:?}");
-        assert!(st.posting_count >= 1, "{st:?}");
-        assert!(!st.merkle_root.is_empty());
-        let hits = IndexService::search(ws, "hello", SearchMode::Lexical, &cfg, None, 5).unwrap();
-        assert!(!hits.is_empty(), "{hits:?}");
+        crate::with_temp_home(|| {
+            let dir = tempfile::tempdir().unwrap();
+            let ws = dir.path();
+            std::fs::create_dir_all(ws.join("src")).unwrap();
+            std::fs::write(ws.join("src/lib.rs"), "pub fn hello_world() {}\n").unwrap();
+            let cfg = AnalysisConfig {
+                embeddings: false,
+                graph: false,
+                ..AnalysisConfig::default()
+            };
+            let st = IndexService::ensure(ws, &cfg, None, None).unwrap();
+            assert!(st.chunk_count >= 1, "{st:?}");
+            assert!(st.posting_count >= 1, "{st:?}");
+            assert!(!st.merkle_root.is_empty());
+            let hits =
+                IndexService::search(ws, "hello", SearchMode::Lexical, &cfg, None, 5).unwrap();
+            assert!(!hits.is_empty(), "{hits:?}");
+        });
     }
 
     #[test]
     fn benchmark_ensure_and_search_smoke() {
-        let dir = tempfile::tempdir().unwrap();
-        let ws = dir.path();
-        std::fs::create_dir_all(ws.join("src")).unwrap();
-        for i in 0..20 {
-            std::fs::write(
-                ws.join(format!("src/m{i}.rs")),
-                format!("pub fn item_{i}() {{}}\npub fn other_{i}() {{}}\n"),
-            )
-            .unwrap();
-        }
-        let cfg = AnalysisConfig {
-            embeddings: false,
-            graph: false,
-            ..AnalysisConfig::default()
-        };
-        let t0 = std::time::Instant::now();
-        let st = IndexService::ensure(ws, &cfg, None, None).unwrap();
-        let ensure_ms = t0.elapsed().as_millis();
-        let t1 = std::time::Instant::now();
-        let hits = IndexService::search(ws, "item_3", SearchMode::Lexical, &cfg, None, 5).unwrap();
-        let search_ms = t1.elapsed().as_millis();
-        assert!(st.chunk_count >= 20, "{st:?}");
-        assert!(!hits.is_empty());
-        assert!(ensure_ms < 30_000, "ensure too slow: {ensure_ms}ms");
-        assert!(search_ms < 5_000, "search too slow: {search_ms}ms");
+        crate::with_temp_home(|| {
+            let dir = tempfile::tempdir().unwrap();
+            let ws = dir.path();
+            std::fs::create_dir_all(ws.join("src")).unwrap();
+            for i in 0..20 {
+                std::fs::write(
+                    ws.join(format!("src/m{i}.rs")),
+                    format!("pub fn item_{i}() {{}}\npub fn other_{i}() {{}}\n"),
+                )
+                .unwrap();
+            }
+            let cfg = AnalysisConfig {
+                embeddings: false,
+                graph: false,
+                ..AnalysisConfig::default()
+            };
+            let t0 = std::time::Instant::now();
+            let st = IndexService::ensure(ws, &cfg, None, None).unwrap();
+            let ensure_ms = t0.elapsed().as_millis();
+            let t1 = std::time::Instant::now();
+            let hits =
+                IndexService::search(ws, "item_3", SearchMode::Lexical, &cfg, None, 5).unwrap();
+            let search_ms = t1.elapsed().as_millis();
+            assert!(st.chunk_count >= 20, "{st:?}");
+            assert!(!hits.is_empty());
+            assert!(ensure_ms < 30_000, "ensure too slow: {ensure_ms}ms");
+            assert!(search_ms < 5_000, "search too slow: {search_ms}ms");
+        });
     }
 
     #[test]
     fn touch_updates_stale_file() {
-        let dir = tempfile::tempdir().unwrap();
-        let ws = dir.path();
-        std::fs::create_dir_all(ws.join("src")).unwrap();
-        std::fs::write(ws.join("src/lib.rs"), "pub fn one() {}\n").unwrap();
-        let cfg = AnalysisConfig {
-            embeddings: false,
-            graph: false,
-            ..AnalysisConfig::default()
-        };
-        IndexService::ensure(ws, &cfg, None, None).unwrap();
-        std::fs::write(
-            ws.join("src/lib.rs"),
-            "pub fn one() {}\npub fn two_added() {}\n",
-        )
-        .unwrap();
-        IndexService::touch(ws, &["src/lib.rs".into()], &cfg).unwrap();
-        let hits =
-            IndexService::search(ws, "two_added", SearchMode::Lexical, &cfg, None, 5).unwrap();
-        assert!(!hits.is_empty(), "{hits:?}");
+        crate::with_temp_home(|| {
+            let dir = tempfile::tempdir().unwrap();
+            let ws = dir.path();
+            std::fs::create_dir_all(ws.join("src")).unwrap();
+            std::fs::write(ws.join("src/lib.rs"), "pub fn one() {}\n").unwrap();
+            let cfg = AnalysisConfig {
+                embeddings: false,
+                graph: false,
+                ..AnalysisConfig::default()
+            };
+            IndexService::ensure(ws, &cfg, None, None).unwrap();
+            std::fs::write(
+                ws.join("src/lib.rs"),
+                "pub fn one() {}\npub fn two_added() {}\n",
+            )
+            .unwrap();
+            IndexService::touch(ws, &["src/lib.rs".into()], &cfg).unwrap();
+            let hits =
+                IndexService::search(ws, "two_added", SearchMode::Lexical, &cfg, None, 5).unwrap();
+            assert!(!hits.is_empty(), "{hits:?}");
+        });
     }
 }

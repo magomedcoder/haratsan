@@ -201,7 +201,7 @@ fn unified_diff(path: &str, old: &str, new: &str) -> String {
 }
 
 fn append_audit(root: &Path, finding: &Finding, draft: &PatchDraft) -> Result<()> {
-    let dir = root.join(".haratsan");
+    let dir = haratsan_core::store::project_dir(root);
     std::fs::create_dir_all(&dir)?;
     let path = dir.join("audit.jsonl");
     let line = serde_json::json!({

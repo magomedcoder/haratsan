@@ -113,6 +113,7 @@ There is **no** `/theme` - one fixed palette.
 | ---------------------------- | ------------------------------------------------------------------------- |
 | `/help`                      | Commands and keybinds                                                     |
 | `/mode`                      | Agent mode (`coding` \| `tests`)                                          |
+| `/voice`                     | Listening status, or `on` \| `off` \| `status` \| `devices`               |
 | `/plan_mode`                 | Plan mode (`on` \| `off` \| `toggle` \| `approve` \| `reject`)            |
 | `/permissions`               | Write approvals (`auto` \| `prompt` \| `readonly` \| `dry-run` \| `show`) |
 | `/pending`                   | Queued prompts while busy (`list` \| `clear` \| `delete`)                 |
@@ -179,7 +180,7 @@ There is **no** `/theme` - one fixed palette.
 | `/move_directory`   | Move a directory                             |
 | `/delete_directory` | Delete an empty directory                    |
 
-Bins on `PATH`. Converted output under `.haratsan/docs/converted/`.
+Bins on `PATH`. Converted output under `~/.haratsan/projects/<hash>/docs/converted/`.
 
 ### Git
 

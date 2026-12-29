@@ -29,29 +29,39 @@
 
 ### Home (`~/.haratsan/`)
 
-| Путь                 | Роль           |
-| -------------------- | -------------- |
-| `haratsan.toml`      | Конфиг         |
-| `model` / `provider` | Активные id    |
-| `sessions/<id>/`     | Named-чаты     |
-| `workflows/`         | Workflow-файлы |
-| `logs/tui.log`       | Лог TUI        |
+| Путь                 | Роль                                |
+| -------------------- | ----------------------------------- |
+| `haratsan.toml`      | Конфиг                              |
+| `model` / `provider` | Активные id                         |
+| `sessions/<id>/`     | Named-чаты                          |
+| `workflows/`         | Workflow-файлы                      |
+| `logs/tui.log`       | Ошибки TUI                          |
+| `lib/`               | `libvosk` для STT                   |
+| `projects/<hash>/`   | Кэш и состояние конкретного проекта |
+
+Модели STT/TTS лежат в `~/.cache/vosk/`.
+
+### Кэш проекта (`~/.haratsan/projects/<hash>/`)
+
+| Путь                  | Роль                                                                      |
+| --------------------- | ------------------------------------------------------------------------- |
+| `session_id`          | Указатель на активную сессию (фокус UI; параллельные вкладки хранят свои) |
+| `plan.json`           | План тестов                                                               |
+| `audit.jsonl`         | Audit tools / security                                                    |
+| `checkpoints/`        | Rewind                                                                    |
+| `wiki/`, `docs/`      | Кэши wiki / документов                                                    |
+| `traces/`, `*repair*` | Артефакты pipeline                                                        |
+| `workspace/`          | Analysis-кэши: `merkle/`, `chunks/`, `lexical/`, `graph/`, `embeddings/`  |
+| `workspace/chunks/`   | AST chunk store (`chunks.jsonl` + `meta.json`)                            |
+| `workspace/merkle/`   | Merkle leaf map + root для инкрементального sync                          |
+| `workspace/lexical/`  | Sparse n-gram posting index                                               |
+| `summaries.json`      | Template module architecture cards                                        |
 
 ### Workspace (`.haratsan/`)
 
-| Путь                        | Роль                                                                      |
-| --------------------------- | ------------------------------------------------------------------------- |
-| `session_id`                | Указатель на активную сессию (фокус UI; параллельные вкладки хранят свои) |
-| `plan.json`                 | План тестов                                                               |
-| `audit.jsonl`               | Audit tools / security                                                    |
-| `checkpoints/`              | Rewind                                                                    |
-| `wiki/`, `docs/`            | Кэши wiki / документов                                                    |
-| `traces/`, `*repair*`       | Артефакты pipeline                                                        |
-| `workspace/<hash>/`         | Analysis-кэши: `merkle/`, `chunks/`, `lexical/`, `graph/`, `embeddings/`  |
-| `workspace/<hash>/chunks/`  | AST chunk store (`chunks.jsonl` + `meta.json`)                            |
-| `workspace/<hash>/merkle/`  | Merkle leaf map + root для инкрементального sync                          |
-| `workspace/<hash>/lexical/` | Sparse n-gram posting index                                               |
-| `.haratsan/summaries.json`  | Template module architecture cards                                        |
+| Путь                                                                | Роль                                           |
+| ------------------------------------------------------------------- | ---------------------------------------------- |
+| `MEMORY.md`, `skills/`, `knowledge/`, `agents/`, `tasks/`, `hooks/` | Файлы проекта после `/init` и локальные skills |
 
 ## Analysis: index stack
 

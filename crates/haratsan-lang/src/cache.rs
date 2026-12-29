@@ -36,7 +36,7 @@ struct FileMeta {
 }
 
 fn cache_path(root: &Path) -> PathBuf {
-    root.join(".haratsan").join("index-cache.json")
+    haratsan_core::store::project_path(root, "index-cache.json")
 }
 
 fn should_skip_component(name: &str) -> bool {
@@ -187,7 +187,7 @@ pub fn invalidate(root: &Path) -> Result<()> {
     if path.exists() {
         std::fs::remove_file(path)?;
     }
-    let map = root.join(".haratsan").join("map.json");
+    let map = haratsan_core::store::project_path(root, "map.json");
     if map.exists() {
         let _ = std::fs::remove_file(map);
     }

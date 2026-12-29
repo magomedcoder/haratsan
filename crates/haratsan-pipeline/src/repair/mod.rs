@@ -13,7 +13,7 @@ pub struct LastRepairState {
 }
 
 pub fn state_path(root: &std::path::Path) -> PathBuf {
-    root.join(".haratsan").join("last_repair.json")
+    haratsan_core::store::project_path(root, "last_repair.json")
 }
 
 pub fn save_state(root: &std::path::Path, state: &LastRepairState) -> Result<()> {
@@ -34,7 +34,7 @@ struct RepairHistoryEntry {
 }
 
 fn history_path(root: &Path) -> PathBuf {
-    root.join(".haratsan").join("repair-history.jsonl")
+    haratsan_core::store::project_path(root, "repair-history.jsonl")
 }
 
 pub fn append_history(root: &Path, symbol: &str, status: ItemStatus, error: &str) -> Result<()> {

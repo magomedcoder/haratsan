@@ -34,12 +34,30 @@ fn home_override_slot() -> &'static Mutex<Option<PathBuf>> {
     SLOT.get_or_init(|| Mutex::new(None))
 }
 
-/// Test isolation for the home root. Not a runtime setting.
 #[doc(hidden)]
 pub fn override_haratsan_home(path: Option<&Path>) {
     *home_override_slot()
         .lock()
         .unwrap_or_else(|e| e.into_inner()) = path.map(Path::to_path_buf);
+}
+
+fn home_test_lock() -> &'static Mutex<()> {
+    static LOCK: OnceLock<Mutex<()>> = OnceLock::new();
+    LOCK.get_or_init(|| Mutex::new(()))
+}
+
+#[doc(hidden)]
+pub fn with_haratsan_home<T>(home: &Path, f: impl FnOnce() -> T) -> T {
+    let _guard = home_test_lock().lock().unwrap_or_else(|e| e.into_inner());
+    override_haratsan_home(Some(home));
+    struct Reset;
+    impl Drop for Reset {
+        fn drop(&mut self) {
+            override_haratsan_home(None);
+        }
+    }
+    let _reset = Reset;
+    f()
 }
 
 pub fn haratsan_home() -> PathBuf {
@@ -242,22 +260,9 @@ impl Config {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::Mutex;
-
-    static ENV_LOCK: Mutex<()> = Mutex::new(());
-
-    struct HomeGuard;
-    impl Drop for HomeGuard {
-        fn drop(&mut self) {
-            override_haratsan_home(None);
-        }
-    }
 
     fn with_haratsan_home<T>(home: &Path, f: impl FnOnce() -> T) -> T {
-        let _lock = ENV_LOCK.lock().unwrap();
-        override_haratsan_home(Some(home));
-        let _home = HomeGuard;
-        f()
+        super::with_haratsan_home(home, f)
     }
 
     #[test]

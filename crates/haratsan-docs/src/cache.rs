@@ -17,7 +17,7 @@ pub struct CacheMeta {
 }
 
 pub fn docs_dir(project_root: &Path) -> PathBuf {
-    project_root.join(".haratsan").join("docs")
+    haratsan_core::store::project_path(project_root, "docs")
 }
 
 pub fn ensure_docs_dir(project_root: &Path) -> Result<PathBuf> {
@@ -89,19 +89,22 @@ mod tests {
 
     #[test]
     fn roundtrip_cache() {
-        let home = tempfile::tempdir().unwrap();
-        let key = "abc123";
-        let meta = CacheMeta {
-            path: "x.pdf".into(),
-            kind: "pdf".into(),
-            source: "extract".into(),
-            engine: "pdftotext".into(),
-            mtime_secs: 1,
-            size: 2,
-        };
-        write_cached(home.path(), key, &meta, "hello").unwrap();
-        let (m, t) = read_cached(home.path(), key).unwrap().unwrap();
-        assert_eq!(t, "hello");
-        assert_eq!(m.engine, "pdftotext");
+        let haratsan_home = tempfile::tempdir().unwrap();
+        haratsan_core::config::with_haratsan_home(haratsan_home.path(), || {
+            let home = tempfile::tempdir().unwrap();
+            let key = "abc123";
+            let meta = CacheMeta {
+                path: "x.pdf".into(),
+                kind: "pdf".into(),
+                source: "extract".into(),
+                engine: "pdftotext".into(),
+                mtime_secs: 1,
+                size: 2,
+            };
+            write_cached(home.path(), key, &meta, "hello").unwrap();
+            let (m, t) = read_cached(home.path(), key).unwrap().unwrap();
+            assert_eq!(t, "hello");
+            assert_eq!(m.engine, "pdftotext");
+        });
     }
 }

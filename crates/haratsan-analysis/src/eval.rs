@@ -89,19 +89,21 @@ mod tests {
 
     #[test]
     fn eval_on_fixture() {
-        let dir = tempfile::tempdir().unwrap();
-        std::fs::write(
+        crate::with_temp_home(|| {
+            let dir = tempfile::tempdir().unwrap();
+            std::fs::write(
             dir.path().join("Cargo.toml"),
-            "[package]\nname=\"e\"\nversion=\"0.1.0\"\nedition=\"2021\"\n[lib]\npath=\"src/lib.rs\"\n",
+            "[package]\nname=\"e\"\nversion=\"0.1.0\"\nedition=\"2024\"\n[lib]\npath=\"src/lib.rs\"\n",
         )
         .unwrap();
-        std::fs::create_dir_all(dir.path().join("src")).unwrap();
-        std::fs::write(
-            dir.path().join("src/lib.rs"),
-            "pub fn add(a:i32,b:i32)->i32{a+b}\npub fn multiply(a:i32,b:i32)->i32{a*b}\n",
-        )
-        .unwrap();
-        let report = eval_analysis(dir.path(), &default_cases()).unwrap();
-        assert!(report.recall_at_5 >= 0.5, "{report:?}");
+            std::fs::create_dir_all(dir.path().join("src")).unwrap();
+            std::fs::write(
+                dir.path().join("src/lib.rs"),
+                "pub fn add(a:i32,b:i32)->i32{a+b}\npub fn multiply(a:i32,b:i32)->i32{a*b}\n",
+            )
+            .unwrap();
+            let report = eval_analysis(dir.path(), &default_cases()).unwrap();
+            assert!(report.recall_at_5 >= 0.5, "{report:?}");
+        });
     }
 }

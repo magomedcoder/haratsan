@@ -22,6 +22,9 @@ haratsan-providers = { workspace = true }
 haratsan-security = { workspace = true }
 haratsan-shell = { workspace = true }
 haratsan-wiki = { workspace = true }
+haratsan-voice = { workspace = true }
+haratsan-stt = { workspace = true }
+haratsan-tts = { workspace = true }
 unicode-width = { workspace = true }
 walkdir = { workspace = true }
 [dev-dependencies]

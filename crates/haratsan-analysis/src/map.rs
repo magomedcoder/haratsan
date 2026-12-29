@@ -77,7 +77,7 @@ fn light_fingerprint(root: &Path) -> BTreeMap<String, u64> {
 }
 
 fn cache_path(root: &Path) -> PathBuf {
-    root.join(".haratsan").join("map.json")
+    haratsan_core::store::project_path(root, "map.json")
 }
 
 fn load_cached_map(root: &Path) -> Result<Option<ProjectMap>> {
@@ -493,7 +493,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("Cargo.toml"),
-            "[package]\nname=\"demo\"\nversion=\"0.1.0\"\nedition=\"2021\"\n",
+            "[package]\nname=\"demo\"\nversion=\"0.1.0\"\nedition=\"2024\"\n",
         )
         .unwrap();
         std::fs::create_dir_all(dir.path().join("src")).unwrap();

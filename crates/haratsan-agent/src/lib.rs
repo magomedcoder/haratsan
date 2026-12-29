@@ -124,7 +124,7 @@ pub fn open_context(
     let yes = config.run.agent_auto_approve;
     let permissions = PermissionPolicy::from_config(&config, yes, dry_run, tui_safe);
     let mode = mode_override.unwrap_or(config.agent.mode);
-    let cp_dir = profile.root.join(".haratsan").join("checkpoints");
+    let cp_dir = haratsan_core::store::project_path(&profile.root, "checkpoints");
     let checkpoints = Checkpoints::new(&profile.root, Some(cp_dir));
     Ok(AgentContext {
         profile,

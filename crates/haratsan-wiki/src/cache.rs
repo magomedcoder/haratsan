@@ -4,7 +4,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 pub(crate) fn wiki_dir(project_root: &Path) -> PathBuf {
-    project_root.join(".haratsan").join("wiki")
+    haratsan_core::store::project_path(project_root, "wiki")
 }
 
 pub(crate) fn ensure_wiki_dir(project_root: &Path) -> Result<PathBuf> {

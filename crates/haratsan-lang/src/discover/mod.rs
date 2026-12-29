@@ -18,7 +18,7 @@ mod tests {
     fn write_rust(dir: &Path) {
         std::fs::write(
             dir.join("Cargo.toml"),
-            "[package]\nname=\"d\"\nversion=\"0.1.0\"\nedition=\"2021\"\n[lib]\npath=\"src/lib.rs\"\n",
+            "[package]\nname=\"d\"\nversion=\"0.1.0\"\nedition=\"2024\"\n[lib]\npath=\"src/lib.rs\"\n",
         )
         .unwrap();
         std::fs::create_dir_all(dir.join("src")).unwrap();

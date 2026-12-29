@@ -295,7 +295,7 @@ mod tests {
         let home = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("Cargo.toml"),
-            "[package]\nname=\"d\"\nversion=\"0.1.0\"\nedition=\"2021\"\n[lib]\npath=\"src/lib.rs\"\n",
+            "[package]\nname=\"d\"\nversion=\"0.1.0\"\nedition=\"2024\"\n[lib]\npath=\"src/lib.rs\"\n",
         )
         .unwrap();
         std::fs::create_dir_all(dir.path().join("src")).unwrap();
@@ -304,9 +304,9 @@ mod tests {
             "pub fn add(a:i32,b:i32)->i32{a+b}\n",
         )
         .unwrap();
-        haratsan_core::config::override_haratsan_home(Some(home.path()));
-        let report = run_doctor(dir.path()).unwrap();
-        haratsan_core::config::override_haratsan_home(None);
+        let report = haratsan_core::config::with_haratsan_home(home.path(), || {
+            run_doctor(dir.path()).unwrap()
+        });
         let text = report.render_text();
         assert!(
             text.contains("toolchain") || text.contains("doctor"),

@@ -130,7 +130,7 @@ fn validate_ui(
 
 fn archive_trace(root: &Path) -> Option<PathBuf> {
     let src = find_trace(root)?;
-    let dest_dir = root.join(".haratsan").join("traces");
+    let dest_dir = haratsan_core::store::project_path(root, "traces");
     let _ = std::fs::create_dir_all(&dest_dir);
     let name = src
         .file_name()

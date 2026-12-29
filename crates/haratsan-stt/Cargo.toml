@@ -1,0 +1,23 @@
+[package]
+name = "haratsan-stt"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Офлайн-распознавание речи (speech-to-text)"
+readme = "README.md"
+keywords = ["speech", "speech-to-text", "stt"]
+categories = ["multimedia::audio"]
+
+[lib]
+name = "haratsan_stt"
+path = "src/lib.rs"
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = "1.0"
+cpal = "0.15"
+libloading = "0.8"
+ureq = { version = "2.12", default-features = false, features = ["tls"] }
+zip = { version = "2.2", default-features = false, features = ["deflate"] }
+

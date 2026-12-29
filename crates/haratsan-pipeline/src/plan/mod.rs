@@ -178,7 +178,7 @@ pub fn build_plan_with(
         match haratsan_wiki::plan_items_from_wiki(&profile.root, None, max) {
             Ok(items) if !items.is_empty() => {
                 warnings.push(format!(
-                    "wiki: {} UI scenario(s) from .haratsan/wiki",
+                    "wiki: {} UI scenario(s) from ~/.haratsan/projects",
                     items.len()
                 ));
                 Some(items)
@@ -648,7 +648,7 @@ mod tests {
     fn write_rust(dir: &Path) {
         std::fs::write(
             dir.join("Cargo.toml"),
-            "[package]\nname=\"d\"\nversion=\"0.1.0\"\nedition=\"2021\"\n[lib]\npath=\"src/lib.rs\"\n",
+            "[package]\nname=\"d\"\nversion=\"0.1.0\"\nedition=\"2024\"\n[lib]\npath=\"src/lib.rs\"\n",
         )
         .unwrap();
         std::fs::create_dir_all(dir.join("src")).unwrap();
@@ -673,10 +673,7 @@ mod tests {
 
     fn with_empty_home<T>(f: impl FnOnce() -> T) -> T {
         let home = tempfile::tempdir().unwrap();
-        haratsan_core::config::override_haratsan_home(Some(home.path()));
-        let out = f();
-        haratsan_core::config::override_haratsan_home(None);
-        out
+        haratsan_core::config::with_haratsan_home(home.path(), f)
     }
 
     #[test]

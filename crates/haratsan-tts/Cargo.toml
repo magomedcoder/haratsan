@@ -1,0 +1,27 @@
+[package]
+name = "haratsan-tts"
+version.workspace = true
+edition.workspace = true
+license = "Apache-2.0"
+description = "Офлайн-синтез речи (text-to-speech)"
+readme = "README.md"
+keywords = ["speech", "text-to-speech", "tts"]
+categories = ["multimedia::audio"]
+
+[lib]
+name = "haratsan_tts"
+path = "src/lib.rs"
+
+[dependencies]
+thiserror = "1.0"
+serde = { workspace = true }
+serde_json = { workspace = true }
+ndarray = "0.16"
+ort = { version = "=2.0.0-rc.15", default-features = true }
+tokenizers = { version = "0.21", default-features = false, features = ["onig"] }
+ureq = { version = "2.12", default-features = false, features = ["tls"] }
+zip = { version = "2.2", default-features = false, features = ["deflate"] }
+dirs = "5.0"
+regex = { workspace = true }
+cpal = "0.15"
+

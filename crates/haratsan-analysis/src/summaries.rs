@@ -30,7 +30,7 @@ pub struct SummaryStore {
 
 impl SummaryStore {
     pub fn path(workspace: &Path) -> PathBuf {
-        workspace.join(".haratsan").join("summaries.json")
+        haratsan_core::store::project_path(workspace, "summaries.json")
     }
 
     pub fn load(workspace: &Path) -> Self {

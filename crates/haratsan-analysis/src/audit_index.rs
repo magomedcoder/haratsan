@@ -29,7 +29,7 @@ pub fn snapshot() -> AnalysisAuditSnapshot {
 
 pub fn persist(workspace: &Path) -> anyhow::Result<()> {
     let snap = snapshot();
-    let path = workspace.join(".haratsan").join("analysis_audit.json");
+    let path = haratsan_core::store::project_path(workspace, "analysis_audit.json");
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent)?;
     }

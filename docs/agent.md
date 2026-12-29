@@ -24,6 +24,10 @@ Full launch flags: [usage.md](usage.md).
 
 In TUI: `/mode` shows current; `/mode coding|tests` switches. For the tests pipeline use `/tests`.
 
+## Voice
+
+`/voice on` starts listening and speaking in the TUI. `/voice off` stops it. `/voice` and `/voice status` show the current state. Speech and typed lines go to the same `coding` / `tests` agent: slash commands, `!shell`, tools, permissions, and session history. `/voice on` and `/voice status` download `libvosk` into `~/.haratsan/lib` and the STT/TTS models into `~/.cache/vosk` when they are missing. On first launch the TUI shows download and extract progress. STT downloads the accurate model: `vosk-model-ru-0.42` for Russian and `vosk-model-en-us-0.22` for English. The chat keeps the full agent reply. Speech plays a plain version of that final text. While a reply is playing, STT waits for that turn to finish. While an agent job is running, a spoken phrase steers the current turn, like Enter. Writes and shell still use the TUI `y` / `n` prompt. The right side of the status bar shows the voice phase. Live STT text appears above the composer. `/voice status` reports hearing, microphone, speakers, `libvosk`, and STT/TTS models. Subcommands: `on` / `off` / `status` / `devices`. `/voice devices` opens the TUI picker for the microphone and speakers. While the TUI is open, `~/.haratsan/logs/tui.log` keeps error lines only.
+
 ## Agent loop (write-first)
 
 In both `coding` and `tests` the agent is instructed to:
@@ -52,17 +56,17 @@ Full keys: [usage.md](usage.md).
 
 ## What the agent can do
 
-| Area      | Examples                                                                                                                                                                      |
-| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Files     | read, grep, write, patch, move, delete (under project root)                                                                                                                   |
-| Git       | status, diff, commit, push/pull, branch, ... (standard git only)                                                                                                              |
-| Shell     | whitelisted argv tools; Docker only if `run.allow_docker`                                                                                                                     |
-| Analysis  | `/map`, `/symbol`, `/refs`, `/search` (hybrid), `/index`; tools `lexical_search`, `prepare_edit_context`, `explore_project`; IndexService under `.haratsan/workspace/<hash>/` |
-| Docs      | `/show_file`, `/convert` (PDF/office/OCR)                                                                                                                                     |
-| Security  | `/security` - explain -> review patch -> apply                                                                                                                                |
-| Tests     | `/tests`, `/mode tests`                                                                                                                                                       |
-| Wiki      | `/wiki`                                                                                                                                                                       |
-| MCP / SSH | when enabled in config                                                                                                                                                        |
+| Area      | Examples                                                                                                                                                                                 |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Files     | read, grep, write, patch, move, delete (under project root)                                                                                                                              |
+| Git       | status, diff, commit, push/pull, branch, ... (standard git only)                                                                                                                         |
+| Shell     | whitelisted argv tools; Docker only if `run.allow_docker`                                                                                                                                |
+| Analysis  | `/map`, `/symbol`, `/refs`, `/search` (hybrid), `/index`; tools `lexical_search`, `prepare_edit_context`, `explore_project`; IndexService under `~/.haratsan/projects/<hash>/workspace/` |
+| Docs      | `/show_file`, `/convert` (PDF/office/OCR)                                                                                                                                                |
+| Security  | `/security` - explain -> review patch -> apply                                                                                                                                           |
+| Tests     | `/tests`, `/mode tests`                                                                                                                                                                  |
+| Wiki      | `/wiki`                                                                                                                                                                                  |
+| MCP / SSH | when enabled in config                                                                                                                                                                   |
 
 Full slash list: [usage.md](usage.md).
 
@@ -94,7 +98,7 @@ In the TUI:
 | --------------- | ---------------------------------------------------------------------- |
 | `/tests` [kind] | Overlay: scan -> plan; `g` generate, `t` run, `f` fix failed, `a` full |
 | `/scan`         | Project profile                                                        |
-| `/plan` [kind]  | Build/save coverage plan (`.haratsan/plan.json`)                       |
+| `/plan` [kind]  | Build/save coverage plan (`~/.haratsan/projects/<hash>/plan.json`)     |
 | `/test`         | Run project test command                                               |
 | prompt / `/run` | Agent with `write_test` / `run_tests` / `repair_test`                  |
 
@@ -120,20 +124,20 @@ UI target comes from `playwright.config` `use.baseURL` (required). If the app is
 ### Wiki -> UI scenarios
 
 In TUI: `/wiki` overlay (`status` / `sync` / `analyze` / `run`).  
-Cache under `.haratsan/wiki/`. See [usage.md](usage.md).
+Cache under `~/.haratsan/projects/<hash>/wiki/`. See [usage.md](usage.md).
 
 ### Doctor
 
-In TUI: `/doctor`. Checks LLM, toolchain, UI, optional android/docker, security rules, documents, then host inventory.
+In TUI: `/doctor`. Checks LLM, toolchain, UI, optional android/docker, security rules, documents, STT/TTS, then host inventory. The TUI prints the full report.
 
 ### Artifacts
 
-| Path                             | Meaning             |
-| -------------------------------- | ------------------- |
-| `.haratsan/plan.json`            | Saved coverage plan |
-| `.haratsan/last_repair.json`     | Last repair state   |
-| `.haratsan/traces/`              | Validation traces   |
-| `.haratsan/repair-history.jsonl` | Repair history      |
+| Path                                               | Meaning             |
+| -------------------------------------------------- | ------------------- |
+| `~/.haratsan/projects/<hash>/plan.json`            | Saved coverage plan |
+| `~/.haratsan/projects/<hash>/last_repair.json`     | Last repair state   |
+| `~/.haratsan/projects/<hash>/traces/`              | Validation traces   |
+| `~/.haratsan/projects/<hash>/repair-history.jsonl` | Repair history      |
 
 ## Plan mode
 
@@ -148,7 +152,7 @@ Temporary “explore then propose” mode for the agent:
 /plan_mode          # toggle
 ```
 
-This is separate from the `/plan` / `/tests` coverage plan (`.haratsan/plan.json`).
+This is separate from the `/plan` / `/tests` coverage plan (`~/.haratsan/projects/<hash>/plan.json`).
 
 ## Permissions
 

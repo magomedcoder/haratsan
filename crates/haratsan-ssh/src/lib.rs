@@ -41,10 +41,7 @@ pub fn ssh_allowed(
 }
 
 fn sessions_path(workspace_root: &Path) -> PathBuf {
-    workspace_root
-        .join(".haratsan")
-        .join("ssh")
-        .join("sessions.json")
+    haratsan_core::store::project_path(workspace_root, "ssh/sessions.json")
 }
 
 fn record_session(workspace_root: &Path, target: &str) -> Result<()> {

@@ -24,6 +24,10 @@ haratsan -w /путь/к/проекту --session <id>
 
 В TUI: `/mode` показывает текущий; `/mode coding|tests` переключает. Для конвейера тестов - `/tests`.
 
+## Голос
+
+`/voice on` включает слух и озвучку в TUI. `/voice off` выключает их. `/voice` и `/voice status` показывают текущее состояние. Речь и набор идут в того же агента `coding` / `tests`: slash, `!shell`, tools, permissions и история сессии. `/voice on` и `/voice status` скачивают `libvosk` в `~/.haratsan/lib` и модели STT/TTS в `~/.cache/vosk`, если их ещё нет. При первом запуске TUI показывает ход скачивания и распаковки. STT скачивает точную модель: `vosk-model-ru-0.42` для русского и `vosk-model-en-us-0.22` для английского. В чате остаётся полный ответ агента. Вслух звучит простая версия финального текста. Пока звучит ответ, STT ждёт окончания реплики. Пока идёт agent job, сказанная фраза направляет текущий ход, как Enter. Запись и shell подтверждаются обычным TUI `y` / `n`. Справа в статус-баре видна фаза голоса. Живой текст STT показывается над composer. `/voice status` показывает, слышит ли режим, микрофон, динамики, `libvosk` и модели STT/TTS. Подкоманды: `on` / `off` / `status` / `devices`. `/voice devices` открывает TUI-выбор микрофона и динамиков. Пока открыт TUI, в `~/.haratsan/logs/tui.log` пишутся только ошибки.
+
 ## Цикл агента (write-first)
 
 В `coding` и `tests` агент инструктирован:
@@ -52,17 +56,17 @@ haratsan -w /путь/к/проекту --session <id>
 
 ## Возможности
 
-| Область   | Примеры                                                                                                                                                                   |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Файлы     | read, grep, write, patch, move, delete (внутри корня проекта)                                                                                                             |
-| Git       | status, diff, commit, push/pull, branch, ... (только стандартный git)                                                                                                     |
-| Shell     | whitelist argv tools; Docker только если `run.allow_docker`                                                                                                               |
-| Анализ    | `/map`, `/symbol`, `/refs`, `/search` (hybrid), `/index`; tools `lexical_search`, `prepare_edit_context`, `explore_project`; IndexService в `.haratsan/workspace/<hash>/` |
-| Документы | `/show_file`, `/convert` (PDF/office/OCR)                                                                                                                                 |
-| Security  | `/security` - explain -> review patch -> apply                                                                                                                            |
-| Тесты     | `/tests`, `/mode tests`                                                                                                                                                   |
-| Wiki      | `/wiki`                                                                                                                                                                   |
-| MCP / SSH | при включении в конфиге                                                                                                                                                   |
+| Область   | Примеры                                                                                                                                                                              |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Файлы     | read, grep, write, patch, move, delete (внутри корня проекта)                                                                                                                        |
+| Git       | status, diff, commit, push/pull, branch, ... (только стандартный git)                                                                                                                |
+| Shell     | whitelist argv tools; Docker только если `run.allow_docker`                                                                                                                          |
+| Анализ    | `/map`, `/symbol`, `/refs`, `/search` (hybrid), `/index`; tools `lexical_search`, `prepare_edit_context`, `explore_project`; IndexService в `~/.haratsan/projects/<hash>/workspace/` |
+| Документы | `/show_file`, `/convert` (PDF/office/OCR)                                                                                                                                            |
+| Security  | `/security` - explain -> review patch -> apply                                                                                                                                       |
+| Тесты     | `/tests`, `/mode tests`                                                                                                                                                              |
+| Wiki      | `/wiki`                                                                                                                                                                              |
+| MCP / SSH | при включении в конфиге                                                                                                                                                              |
 
 Полный список slash: [usage.md](usage.md).
 
@@ -90,13 +94,13 @@ haratsan -w /проект --mode tests
 
 В TUI:
 
-| Slash / клавиша | Роль                                                                   |
-| --------------- | ---------------------------------------------------------------------- |
-| `/tests` [kind] | Overlay: scan -> plan; `g` generate, `t` run, `f` fix failed, `a` full |
-| `/scan`         | Профиль проекта                                                        |
-| `/plan` [kind]  | Построить/сохранить coverage-план (`.haratsan/plan.json`)              |
-| `/test`         | Запустить test-команду проекта                                         |
-| промпт / `/run` | Агент с `write_test` / `run_tests` / `repair_test`                     |
+| Slash / клавиша | Роль                                                                        |
+| --------------- | --------------------------------------------------------------------------- |
+| `/tests` [kind] | Overlay: scan -> plan; `g` generate, `t` run, `f` fix failed, `a` full      |
+| `/scan`         | Профиль проекта                                                             |
+| `/plan` [kind]  | Построить/сохранить coverage-план (`~/.haratsan/projects/<hash>/plan.json`) |
+| `/test`         | Запустить test-команду проекта                                              |
+| промпт / `/run` | Агент с `write_test` / `run_tests` / `repair_test`                          |
 
 Цепочка внутри:
 
@@ -120,20 +124,20 @@ UI target берётся из `playwright.config` `use.baseURL` (обязате�
 ### Wiki -> UI-сценарии
 
 В TUI: overlay `/wiki` (`status` / `sync` / `analyze` / `run`).  
-Кэш в `.haratsan/wiki/`. См. [usage.md](usage.md).
+Кэш в `~/.haratsan/projects/<hash>/wiki/`. См. [usage.md](usage.md).
 
 ### Doctor
 
-В TUI: `/doctor`. Проверяет LLM, toolchain, UI, опционально android/docker, security rules, documents, затем host inventory.
+В TUI: `/doctor`. Проверяет LLM, toolchain, UI, опционально android/docker, security rules, documents, STT/TTS, затем host inventory. TUI показывает полный отчёт.
 
 ### Артефакты
 
-| Путь                             | Смысл                 |
-| -------------------------------- | --------------------- |
-| `.haratsan/plan.json`            | Сохранённый план      |
-| `.haratsan/last_repair.json`     | Состояние last repair |
-| `.haratsan/traces/`              | Validation traces     |
-| `.haratsan/repair-history.jsonl` | История repair        |
+| Путь                                               | Смысл                 |
+| -------------------------------------------------- | --------------------- |
+| `~/.haratsan/projects/<hash>/plan.json`            | Сохранённый план      |
+| `~/.haratsan/projects/<hash>/last_repair.json`     | Состояние last repair |
+| `~/.haratsan/projects/<hash>/traces/`              | Validation traces     |
+| `~/.haratsan/projects/<hash>/repair-history.jsonl` | История repair        |
 
 ## Plan mode
 
@@ -148,7 +152,7 @@ UI target берётся из `playwright.config` `use.baseURL` (обязате�
 /plan_mode          # toggle
 ```
 
-Это отдельно от `/plan` / `/tests` coverage-плана (`.haratsan/plan.json`).
+Это отдельно от `/plan` / `/tests` coverage-плана (`~/.haratsan/projects/<hash>/plan.json`).
 
 ## Permissions
 

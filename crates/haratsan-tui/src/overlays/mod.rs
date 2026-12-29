@@ -1,5 +1,6 @@
 mod branch;
 mod chat_sessions;
+mod devices;
 mod diff;
 mod manual;
 mod model;
@@ -11,6 +12,7 @@ mod wiki;
 
 pub use branch::BranchOverlay;
 pub use chat_sessions::ChatSessionsOverlay;
+pub use devices::DevicesOverlay;
 pub use diff::DiffOverlay;
 pub use manual::ManualOverlay;
 pub use model::ModelOverlay;
@@ -38,6 +40,7 @@ pub enum Overlay {
     Model(ModelOverlay),
     Tests(TestsOverlay),
     Wiki(WikiOverlay),
+    Devices(DevicesOverlay),
 }
 
 #[derive(Debug, Clone)]
@@ -55,6 +58,7 @@ pub enum OverlayAction {
     WikiAnalyze,
     WikiPlan,
     WikiHelp,
+    SelectVoiceDevice { input: bool, name: String },
 }
 
 impl Overlay {
@@ -70,6 +74,7 @@ impl Overlay {
             Overlay::Model(o) => o.draw(frame, area, theme),
             Overlay::Tests(o) => o.draw(frame, area, theme),
             Overlay::Wiki(o) => o.draw(frame, area, theme),
+            Overlay::Devices(o) => o.draw(frame, area, theme),
         }
     }
 
@@ -85,6 +90,7 @@ impl Overlay {
             Overlay::Model(o) => o.handle_key(key),
             Overlay::Tests(o) => o.handle_key(key),
             Overlay::Wiki(o) => o.handle_key(key),
+            Overlay::Devices(o) => o.handle_key(key),
         }
     }
 

@@ -33,7 +33,9 @@ impl SessionListOverlay {
             .iter()
             .map(|p| {
                 let label = p.display().to_string();
-                let desc = if p.join(".haratsan").is_dir() {
+                let desc = if haratsan_core::store::project_dir(p).is_dir()
+                    || p.join(".haratsan").is_dir()
+                {
                     i18n::t(Msg::RecentHasHaratsan)
                 } else {
                     i18n::t(Msg::RecentProject)

@@ -100,6 +100,18 @@ impl TranscriptView {
         self.invalidate();
     }
 
+    pub fn push_expanded(&mut self, role: &'static str, text: impl Into<String>) {
+        let id = self.next_id;
+        self.next_id = self.next_id.wrapping_add(1);
+        let mut entry = TranscriptEntry::new(role, text).with_id(id);
+        if matches!(entry.kind, LineKind::Collapsible) {
+            entry.kind = LineKind::Plain;
+        }
+        entry.collapsed = false;
+        self.entries.push(entry);
+        self.invalidate();
+    }
+
     pub fn clear(&mut self) {
         self.entries.clear();
         self.offset = 0;
@@ -437,6 +449,28 @@ mod tests {
         assert_eq!(u.kind, LineKind::UserInput);
         let t = TranscriptEntry::new("assistant", "-> grep(x)");
         assert_eq!(t.kind, LineKind::ToolCall);
+    }
+
+    #[test]
+    fn doctor_report_stays_expanded() {
+        let mut v = TranscriptView::new();
+        let body = (0..50)
+            .map(|i| format!("line {i}"))
+            .collect::<Vec<_>>()
+            .join("\n");
+        v.push_expanded("system", format!("# doctor\n\n{body}"));
+        let entry = v.entries.last().unwrap();
+        assert!(!entry.collapsed);
+        assert_eq!(entry.kind, LineKind::Plain);
+        let theme = Theme::default();
+        let lines = v.build_lines(&theme, 80, None);
+        let flat: String = lines
+            .iter()
+            .flat_map(|l| l.spans.iter().map(|s| s.content.as_ref()))
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert!(flat.contains("line 49"), "{flat}");
+        assert!(!flat.contains("... ("), "{flat}");
     }
 
     #[test]
