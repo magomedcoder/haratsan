@@ -73,6 +73,7 @@ jobs:
           # Fully static so the binary runs on glibc hosts without ld-musl.
           echo "RUSTFLAGS=-C target-feature=+crt-static -C link-self-contained=yes" >> "$GITHUB_ENV"
       - name: build
+        shell: bash
         env:
           TARGET: ${{ matrix.target }}
         run: cargo build --release -p haratsan --target "$TARGET"

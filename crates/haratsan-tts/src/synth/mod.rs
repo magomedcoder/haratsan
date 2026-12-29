@@ -1,19 +1,30 @@
+mod options;
+pub use options::SynthOptions;
+
+#[cfg(not(all(target_os = "linux", target_env = "musl")))]
 mod audio;
+#[cfg(not(all(target_os = "linux", target_env = "musl")))]
 mod g2p_paths;
+#[cfg(not(all(target_os = "linux", target_env = "musl")))]
 mod run;
 
+#[cfg(not(all(target_os = "linux", target_env = "musl")))]
 pub(crate) use audio::SAMPLE_RATE;
-pub use run::SynthOptions;
 
+#[cfg(not(all(target_os = "linux", target_env = "musl")))]
 use crate::error::Result;
+#[cfg(not(all(target_os = "linux", target_env = "musl")))]
 use crate::model::Model;
 
+#[cfg(not(all(target_os = "linux", target_env = "musl")))]
 use run::synth_audio;
 
+#[cfg(not(all(target_os = "linux", target_env = "musl")))]
 pub(crate) struct Synth<'a> {
     model: &'a mut Model,
 }
 
+#[cfg(not(all(target_os = "linux", target_env = "musl")))]
 impl<'a> Synth<'a> {
     pub(crate) fn new(model: &'a mut Model) -> Self {
         Self { model }
@@ -24,7 +35,7 @@ impl<'a> Synth<'a> {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, not(all(target_os = "linux", target_env = "musl"))))]
 mod tests {
     use crate::download::find_local_model;
     use crate::model::Model;

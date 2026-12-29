@@ -6,17 +6,9 @@ use crate::error::{Error, Result};
 use crate::model::Model;
 use crate::normalize::verbalize;
 
+use super::SynthOptions;
 use super::audio::audio_float_to_int16;
 use super::g2p_paths::{g2p, g2p_multistream, g2p_multistream_scales, g2p_noblank, g2p_noembed};
-
-#[derive(Debug, Clone, Default)]
-pub struct SynthOptions {
-    pub speaker_id: i64,
-    pub noise_level: Option<f32>,
-    pub speech_rate: Option<f32>,
-    pub duration_noise_level: Option<f32>,
-    pub scale: Option<f32>,
-}
 
 enum PreparedInput {
     Flat {

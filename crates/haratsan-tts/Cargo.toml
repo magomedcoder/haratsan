@@ -15,13 +15,12 @@ path = "src/lib.rs"
 thiserror = "1.0"
 serde = { workspace = true }
 serde_json = { workspace = true }
-ndarray = "0.16"
-ort = { version = "=2.0.0-rc.15", default-features = true }
-tokenizers = { version = "0.21", default-features = false, features = ["onig"] }
 ureq = { version = "2.12", default-features = false, features = ["tls"] }
 zip = { version = "2.2", default-features = false, features = ["deflate"] }
-regex = { workspace = true }
 
 [target.'cfg(not(all(target_os = "linux", target_env = "musl")))'.dependencies]
 cpal = "0.15"
-
+ndarray = "0.16"
+ort = { version = "=2.0.0-rc.15", default-features = true }
+regex = { workspace = true }
+tokenizers = { version = "0.21", default-features = false, features = ["onig"] }

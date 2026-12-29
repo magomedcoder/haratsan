@@ -1,3 +1,4 @@
+#[cfg(not(all(target_os = "linux", target_env = "musl")))]
 use std::path::PathBuf;
 
 use thiserror::Error;
@@ -10,9 +11,11 @@ pub enum Error {
     #[error("ошибка JSON: {0}")]
     Json(#[from] serde_json::Error),
 
+    #[cfg(not(all(target_os = "linux", target_env = "musl")))]
     #[error("ошибка ONNX Runtime: {0}")]
     Ort(#[from] ort::Error),
 
+    #[cfg(not(all(target_os = "linux", target_env = "musl")))]
     #[error("ошибка токенизатора: {0}")]
     Tokenizer(String),
 
@@ -25,15 +28,19 @@ pub enum Error {
     #[error("модель не найдена: {0}")]
     ModelNotFound(String),
 
+    #[cfg(not(all(target_os = "linux", target_env = "musl")))]
     #[error("отсутствует файл модели: {0}")]
     MissingFile(PathBuf),
 
+    #[cfg(not(all(target_os = "linux", target_env = "musl")))]
     #[error("неизвестная фонема `{phoneme}` в phoneme_id_map")]
     UnknownPhoneme { phoneme: String },
 
+    #[cfg(not(all(target_os = "linux", target_env = "musl")))]
     #[error("нужны BERT-эмбеддинги, но токенизатор или модель отсутствуют")]
     BertRequired,
 
+    #[cfg(not(all(target_os = "linux", target_env = "musl")))]
     #[error("некорректная конфигурация модели: {0}")]
     InvalidConfig(String),
 
