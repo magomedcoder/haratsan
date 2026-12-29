@@ -84,7 +84,7 @@
 ./scripts/check.sh
 ```
 
-Те же шаги, что `.github/workflows/ci.yml` (`fmt`, `clippy -D warnings`, `test`). Подробнее: [Contributing](../../CONTRIBUTING.md).
+Те же шаги, что `.github/workflows/ci.yml` (`fmt`, `clippy -D warnings`, `test`). На Linux для сборки нужны `pkg-config` и `libasound2-dev`. Подробнее: [Contributing](../../CONTRIBUTING.md).
 
 ## Связанные гайды
 

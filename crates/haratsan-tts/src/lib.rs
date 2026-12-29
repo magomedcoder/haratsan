@@ -6,6 +6,10 @@ mod error;
 mod g2p;
 mod model;
 mod normalize;
+#[cfg(not(all(target_os = "linux", target_env = "musl")))]
+mod playback;
+#[cfg(all(target_os = "linux", target_env = "musl"))]
+#[path = "playback_musl.rs"]
 mod playback;
 mod synth;
 

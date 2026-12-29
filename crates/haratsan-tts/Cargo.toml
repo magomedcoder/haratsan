@@ -21,5 +21,7 @@ tokenizers = { version = "0.21", default-features = false, features = ["onig"] }
 ureq = { version = "2.12", default-features = false, features = ["tls"] }
 zip = { version = "2.2", default-features = false, features = ["deflate"] }
 regex = { workspace = true }
+
+[target.'cfg(not(all(target_os = "linux", target_env = "musl")))'.dependencies]
 cpal = "0.15"
 

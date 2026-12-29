@@ -84,7 +84,7 @@ From a source checkout, before push/PR:
 ./scripts/check.sh
 ```
 
-Same steps as `.github/workflows/ci.yml` (`fmt`, `clippy -D warnings`, `test`). Details: [Contributing](../CONTRIBUTING.md).
+Same steps as `.github/workflows/ci.yml` (`fmt`, `clippy -D warnings`, `test`). On Linux the build needs `pkg-config` and `libasound2-dev`. Details: [Contributing](../CONTRIBUTING.md).
 
 ## Related guides
 

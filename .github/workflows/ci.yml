@@ -17,6 +17,10 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
+      - name: ALSA
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libasound2-dev
       - name: fmt
         run: cargo fmt --all -- --check
       - name: clippy

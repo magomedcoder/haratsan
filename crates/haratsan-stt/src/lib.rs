@@ -1,3 +1,7 @@
+#[cfg(not(all(target_os = "linux", target_env = "musl")))]
+mod capture;
+#[cfg(all(target_os = "linux", target_env = "musl"))]
+#[path = "capture_musl.rs"]
 mod capture;
 mod download;
 mod error;
