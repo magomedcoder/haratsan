@@ -13,7 +13,7 @@ pub fn resolve_nl(input: &str) -> Option<String> {
                 "git status",
                 "статус репозитория",
             ],
-            "status",
+            "git status",
         ),
         (
             &["undo last", "отмени последнее", "откати последний ход"],
@@ -44,10 +44,10 @@ pub fn resolve_nl(input: &str) -> Option<String> {
 
     match lower.as_str() {
         "сделай коммит" | "make commit" | "git commit" => None,
-        "коммит" | "commit" => Some("commit".into()),
-        "пуш" | "push" => Some("push".into()),
-        "пулл" | "pull" => Some("pull".into()),
-        "лог" | "log" => Some("log".into()),
+        "коммит" | "commit" => Some("git commit".into()),
+        "пуш" | "push" => Some("git push".into()),
+        "пулл" | "pull" => Some("git pull".into()),
+        "лог" | "log" => Some("git log".into()),
         "помощь" | "help" => Some("help".into()),
         _ => {
             if lower.starts_with("найди ") || lower.starts_with("search ") {

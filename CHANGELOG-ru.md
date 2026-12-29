@@ -2,12 +2,14 @@
 
 ## v0.3.0 - 30 декабря 2026
 
+- Slash-команды тестов: `/test_scan`, `/test_plan`, `/test_propose_plan`, `/test_dashboard`, `/test_run` и `/test_ui`.
+- Git slash-команды: `/git status`, `/git diff`, `/git commit` и остальные формы `/git ...`.
 - Однострочный вызов tool в чате остаётся одной строкой. Длинные tool-блоки сворачиваются после восьми строк; `Ctrl+G` разворачивает или сворачивает последний свёрнутый блок.
-- `/tests` - dashboard упавших тестов: stack, reproduce, repair и повтор. Contract и UI kinds идут тем же generate/run/repair, что unit. Смешанный pass/fail помечает тест как flaky; `Q` ставит карантин, следующие прогоны его пропускают. Generate предпочитает символы с непокрытыми строками, если есть coverage.
+- `/test_dashboard` - dashboard упавших тестов: stack, reproduce, repair и повтор. Contract и UI kinds идут тем же generate/run/repair, что unit. Смешанный pass/fail помечает тест как flaky; `Q` ставит карантин, следующие прогоны его пропускают. Generate предпочитает символы с непокрытыми строками, если есть coverage.
 - После записи совпавшие security findings показываются рядом с diff в ленте. `/security` идёт explain -> патч -> review. `/security sarif` пишет SARIF; `/security github` печатает аннотации GitHub.
 - `/wiki drift` перечисляет wiki-токены, которых нет в коде. `/wiki update` переписывает кэш страниц wiki, которые упоминают текущий diff.
 - Checkpoint закрывается после пачки правок, `/undo` откатывает эту пачку. `/rewind` открывает браузер checkpoint с preview дельт. Auto-compact пишет «сделано / осталось» в footer. `/review` и `/auto_review` печатают в transcript без записи в историю сессии.
-- Каждая запись или патч показывает diff в ленте чата. `/diff` открывает overlay: scope turn / working / branch / committed, дерево файлов, unified или split, отклонение строк и частичное применение.
+- Каждая запись или патч показывает diff в ленте чата. `/git diff` открывает overlay: scope turn / working / branch / committed, дерево файлов, unified или split, отклонение строк и частичное применение.
 - Confirm для записи и shell показывает argv, cwd и короткий diff. `s`/`p` запоминают разрешение на сессию или проект; `d`/`D` - запрет. Неразобранный shell всегда спрашивает.
 - `/undo` возвращает prompt в composer; `/redo` применяет последние отменённые правки.
 - `Ctrl+P` открывает палитру slash-команд и клавиш. История - `Ctrl+N`. Клавиши можно задать в `[keybinds]`.

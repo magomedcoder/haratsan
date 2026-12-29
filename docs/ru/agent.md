@@ -22,7 +22,7 @@ haratsan -w /путь/к/проекту --session <id>
 | **coding** (по умолчанию) | `--mode coding`, `/mode coding` | Агент может править production-исходники (с path escape / denylist)         |
 | **tests**                 | `--mode tests`, `/mode tests`   | Запись через тестовые пути адаптера языка (`path_allowed` / `suggest_path`) |
 
-В TUI: `/mode` показывает текущий; `/mode coding|tests` переключает. Для конвейера тестов - `/tests`.
+В TUI: `/mode` показывает текущий; `/mode coding|tests` переключает. Для конвейера тестов - `/test_dashboard`.
 
 ## Голос
 
@@ -51,7 +51,7 @@ haratsan -w /путь/к/проекту --session <id>
 5. Пока идёт job, можно печатать: `Enter` - steer текущего хода; `Alt+Enter` - в очередь **pending** после прогона (`/pending list|delete N|clear`).
 6. Approve Write/Shell, если permissions требуют (`y` / `n`).
 7. Агент пишет на диск через tools, гоняет проверки, даёт краткий итог (не простыню кода).
-8. Смотрите `/diff`, `/branch`, коммит через агент или git slash.
+8. Смотрите `/git diff`, `/git branch`, коммит через агент или `/git commit`.
 
 Параллельно: `Ctrl+T` / `/tab` - ещё одна вкладка сессии на том же проекте; `Ctrl+Tab` - переключение. У каждой вкладки свой agent job.
 
@@ -67,7 +67,7 @@ haratsan -w /путь/к/проекту --session <id>
 | Анализ    | `/map`, `/symbol`, `/refs`, `/search` (hybrid), `/index`; tools `lexical_search`, `prepare_edit_context`, `explore_project`; IndexService в `~/.haratsan/projects/<hash>/workspace/` |
 | Документы | `/show_file`, `/convert` (PDF/office/OCR)                                                                                                                                            |
 | Security  | `/security` - explain -> патч -> review; SARIF и аннотации GitHub                                                                                                                    |
-| Тесты     | `/tests`, `/mode tests`                                                                                                                                                              |
+| Тесты     | `/test_dashboard`, `/mode tests`                                                                                                                                                     |
 | Wiki      | `/wiki`                                                                                                                                                                              |
 | MCP / SSH | при включении в конфиге                                                                                                                                                              |
 
@@ -75,7 +75,7 @@ haratsan -w /путь/к/проекту --session <id>
 
 ## Тестирование
 
-Haratsan может **генерировать, прогонять и чинить** тесты (unit, integration, UI, contract) из TUI в `--mode tests` (slash `/tests`, `/plan`, agent tools).
+Haratsan может **генерировать, прогонять и чинить** тесты (unit, integration, UI, contract) из TUI в `--mode tests` (slash `/test_dashboard`, `/test_plan`, agent tools).
 
 Поддерживаемые языки (адаптеры): Go, C++, Rust, JS/TS, Dart/Flutter, Kotlin, Python, PHP.
 
@@ -97,13 +97,13 @@ haratsan -w /проект --mode tests
 
 В TUI:
 
-| Slash / клавиша | Роль                                                                                |
-| --------------- | ----------------------------------------------------------------------------------- |
-| `/tests` [kind] | Dashboard: stack, `r` reproduce, `t` повтор, `f` repair, `Q` карантин, `e` coverage |
-| `/scan`         | Профиль проекта                                                                     |
-| `/plan` [kind]  | Построить/сохранить coverage-план (`~/.haratsan/projects/<hash>/plan.json`)         |
-| `/test`         | Запустить test-команду проекта                                                      |
-| промпт / `/run` | Агент с `write_test` / `run_tests` / `repair_test`                                  |
+| Slash / клавиша          | Роль                                                                                |
+| ------------------------ | ----------------------------------------------------------------------------------- |
+| `/test_dashboard` [kind] | Dashboard: stack, `r` reproduce, `t` повтор, `f` repair, `Q` карантин, `e` coverage |
+| `/test_scan`             | Профиль проекта                                                                     |
+| `/test_plan` [kind]      | Построить/сохранить coverage-план (`~/.haratsan/projects/<hash>/plan.json`)         |
+| `/test_run`              | Запустить test-команду проекта                                                      |
+| промпт / `/run`          | Агент с `write_test` / `run_tests` / `repair_test`                                  |
 
 Цепочка внутри:
 
@@ -117,9 +117,9 @@ Write policy адаптера предпочитает тестовые пути
 
 ```bash
 haratsan -w /web-app --mode tests
-# /ui init
-# /ui doctor
-# дальше /tests ui  или попросите агента про Playwright coverage
+# /test_ui init
+# /test_ui doctor
+# дальше /test_dashboard ui  или попросите агента про Playwright coverage
 ```
 
 UI target берётся из `playwright.config` `use.baseURL` (обязателен). Если приложение не отвечает, Haratsan может запустить `dev` / `start` из `package.json`.
@@ -147,15 +147,15 @@ UI target берётся из `playwright.config` `use.baseURL` (обязате�
 Временный режим «explore, затем предложи план»:
 
 1. `/plan_mode on` - запись заблокирована; доступны read/analysis/git/web/wiki/docs/MCP/`propose_plan`
-2. Агент вызывает `propose_plan` (или вы - `/propose_plan`)
-3. Одобрить: `/plan_mode approve` (или overlay **a**) / отклонить: `/plan_mode reject`
+2. Агент вызывает `propose_plan`
+3. Одобрить: `/plan_mode approve` / отклонить: `/plan_mode reject`
 
 ```text
 /plan_mode on|off|approve|reject
 /plan_mode          # toggle
 ```
 
-Это отдельно от `/plan` / `/tests` coverage-плана (`~/.haratsan/projects/<hash>/plan.json`).
+Это отдельно от `/test_plan` / `/test_dashboard` coverage-плана (`~/.haratsan/projects/<hash>/plan.json`).
 
 ## Permissions
 

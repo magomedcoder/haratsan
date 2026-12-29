@@ -3,7 +3,7 @@
 Один файл: **`~/.haratsan/haratsan.toml`**.  
 Создаётся при первом запуске, если отсутствует. **Нет** per-project overlay.
 
-Model выбирается в TUI (`/model`, `/models`) или CLI (`--model`). `/providers` показывает список providers.
+Model выбирается в TUI (`/model`) или CLI (`--model`). `/providers` показывает список providers.
 
 Workflows: только **`~/.haratsan/workflows/`**.
 
@@ -70,7 +70,7 @@ enabled = false
 
 ## Когда нужен LLM
 
-**Нужен:** TUI / `--plain` промпты; `/tests` generate·run·repair; `/wiki` analyze; LLM security-патчи; `/voice` голосовые ответы.  
-**Не нужен:** `/scan` / `/plan`, `/security` scan без LLM-патча, `/ui init`, `/models`, `/providers`, части `/doctor`.
+**Нужен:** TUI / `--plain` промпты; `/test_dashboard` generate·run·repair; `/wiki` analyze; LLM security-патчи; `/voice` голосовые ответы.  
+**Не нужен:** `/test_scan` / `/test_plan`, `/security` scan без LLM-патча, `/test_ui init`, `/model`, `/providers`, части `/doctor`.
 
 См. [agent.md](agent.md) [README](../../README-ru.md).

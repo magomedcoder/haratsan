@@ -97,11 +97,11 @@ fn handle_slash(
     let mut parts = cmd.split_whitespace();
     let name = parts.next().unwrap_or("");
     match name {
-        "help" | "h" | "?" => {
+        "help" => {
             eprintln!("{}", i18n::t(Msg::ReplSlashHelp));
             Ok(SlashAction::Continue)
         }
-        "exit" | "quit" | "q" => Ok(SlashAction::Quit),
+        "exit" => Ok(SlashAction::Quit),
         "mode" => {
             let arg = parts.next();
             match arg {
@@ -230,7 +230,7 @@ fn handle_slash(
             eprintln!("{}", ctx.audit.summary());
             Ok(SlashAction::Continue)
         }
-        "scan" => {
+        "test_scan" => {
             let profile = haratsan_lang::discover::discover(&ctx.profile.root)?;
             println!(
                 "{}",
@@ -245,7 +245,7 @@ fn handle_slash(
             );
             Ok(SlashAction::Continue)
         }
-        "plan" => {
+        "test_plan" => {
             let kind: TestKind = parts
                 .next()
                 .unwrap_or("unit")

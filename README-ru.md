@@ -32,7 +32,7 @@ base_url = "http://127.0.0.1:8080/v1"
 
 ```bash
 haratsan --model <id>
-# или в TUI: /models, /providers, /model
+# или в TUI: /model, /providers
 ```
 
 Id активного провайдера: `~/.haratsan/provider` (или единственная запись в `[[providers]]`).
@@ -50,7 +50,7 @@ haratsan
 # Или сразу путь
 haratsan -w /путь/к/проекту
 
-# Режим tests (write policy + конвейер /tests)
+# Режим tests (write policy + конвейер /test_dashboard)
 haratsan -w /путь/к/проекту --mode tests
 
 # Health (в сессии)
@@ -60,7 +60,7 @@ haratsan -w /путь/к/проекту --mode tests
 При первом запуске (нет `locale` в `~/.haratsan/haratsan.toml` и нет `--locale`) Haratsan спрашивает язык интерфейса (English / Русский) и сохраняет выбор.
 
 Без пути затем открывается picker проектов: сверху недавние (`*`), ниже папки - выбрать и открыть новый (`Enter` / `Ctrl+Enter`).  
-В сессии: промпт или `/tests`, `/security`, `/wiki`, `/model`, `/help`.
+В сессии: промпт или `/test_dashboard`, `/security`, `/wiki`, `/model`, `/help`.
 
 Вкладки: `Ctrl+T` - новая сессия, `Ctrl+Tab` - переключение; во время работы `Enter` - steer, `Alt+Enter` - очередь.  
 Slash и клавиши: [docs/ru/usage.md](docs/ru/usage.md).

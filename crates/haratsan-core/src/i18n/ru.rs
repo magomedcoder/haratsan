@@ -159,7 +159,7 @@ Haratsan - справка
         Msg::GitCheckoutOk => "переключено на {branch}",
         Msg::GitCheckoutFailed => "checkout не удался: {err}",
         Msg::GitCheckoutError => "ошибка checkout: {err}",
-        Msg::ProposePlanApproved => "/propose_plan (одобрено)",
+        Msg::ProposePlanApproved => "/test_propose_plan (одобрено)",
         Msg::ProposePlanTitle => "план ({kind})",
         Msg::ProposePlanPrompt => "Выполни этот план тестов:\n{body}\nОтвечай с прогрессом.",
         Msg::UsageGrep => "usage: /grep <pattern>",
@@ -213,14 +213,14 @@ Haratsan - справка
 - Ctrl+X Ctrl+E - внешний редактор
 
 ## Конвейеры
-/tests - scan -> plan -> generate -> run -> repair -> eval (f = починить упавшие)
+/test_dashboard - scan -> plan -> generate -> run -> repair -> eval (f = починить упавшие)
 /security - findings -> Enter explain -> p черновик патча -> a применить
 /wiki - статус sync/analyze/plan/run
 
 ## Slash
-/scan /plan /tests /run /grep /symbol /refs /search /index /map /list_files
+/test_scan /test_plan /test_dashboard /run /grep /symbol /refs /search /index /map /list_files
 /show_file /convert /wiki /security /model /init
-/manual /diff /branch /recent /session /prune /propose_plan /audit /clear /exit
+/manual /git diff /git branch /recent /session /prune /test_propose_plan /audit /clear /exit
 /undo /redo
 
 ## Анализ (авто-контекст + tools)
@@ -236,7 +236,7 @@ Agent tools: show_file, convert_document. /init, затем «суммируй P
 /wiki status|sync|analyze|run - UI-сценарии из docs/wiki
 
 ## Approvals
-y/N для write/shell; approve/reject плана через /propose_plan
+y/N для write/shell; overlay /test_propose_plan a/r; /plan_mode approve|reject
 "
         }
         Msg::ManualTocTitle => " оглавление ",
@@ -244,7 +244,7 @@ y/N для write/shell; approve/reject плана через /propose_plan
         Msg::ManualTitleIdle => " /manual  Alt+S поискEsc закрыть ",
         Msg::ManualSearchNoMatches => "(нет совпадений)",
         Msg::PlanOverlayFooter => " a одобритьr отклонитьe правитьEsc отмена ",
-        Msg::PlanOverlayTitle => " propose_plan ",
+        Msg::PlanOverlayTitle => " test_propose_plan ",
         Msg::DiffUnavailable => "(git diff недоступен)",
         Msg::DiffClean => "(чистое дерево)",
         Msg::DiffTitle => "diff",
@@ -276,11 +276,10 @@ y/N для write/shell; approve/reject плана через /propose_plan
   /redo
   /rewind [turn-id]
   /doctor
-  /ui init|doctor
-  /models
+  /test_ui init|doctor
   /providers
-  /scan
-  /plan [kind]
+  /test_scan
+  /test_plan [kind]
   /run <prompt>
   /clear
   /audit
@@ -339,7 +338,7 @@ y/N для write/shell; approve/reject плана через /propose_plan
         }
         Msg::WarnUiSkipped => "пропуск UI-цели '{symbol}': UI-раннер не готов",
         Msg::WarnPlaywrightMissing => {
-            "Playwright не установлен; перед UI-тестами выполните `/ui init`"
+            "Playwright не установлен; перед UI-тестами выполните `/test_ui init`"
         }
         Msg::NoteDockerAllowed => {
             "allow_docker=true: tool docker_info доступен агенту; внешние сервисы по-прежнему не поднимаются автоматически"
@@ -353,9 +352,7 @@ y/N для write/shell; approve/reject плана через /propose_plan
         Msg::NoteBlankWorkspace => {
             "blank workspace: нет манифеста языка - только wiki/docs -> Playwright UI"
         }
-        Msg::NoteBlankNeedUiInit => {
-            "Playwright ещё не scaffold - выполните `/ui init` или `wiki run --write`"
-        }
+        Msg::NoteBlankNeedUiInit => "Playwright ещё не scaffold - выполните `/test_ui init`",
         Msg::NoteAndroidOptIn => {
             "Android-проект: instrumented-тесты требуют run.android_opt_in = true в ~/.haratsan/haratsan.toml"
         }
@@ -412,7 +409,7 @@ y/N для write/shell; approve/reject плана через /propose_plan
         Msg::ErrModelNeedsSelection => {
             "model не задан: доступно {count} - выберите /model или --model"
         }
-        Msg::SlashModel => "выбрать LLM model (из /models)",
+        Msg::SlashModel => "выбрать LLM model",
         Msg::SlashMode => "сменить режим агента (coding|tests)",
         Msg::SlashPermissions => {
             "показать/задать approvals записи (auto|prompt|readonly|dry-run|show)"
@@ -674,14 +671,17 @@ y/N для write/shell; approve/reject плана через /propose_plan
         Msg::UsageFetch => "usage: /fetch <url|remote>",
         Msg::UsageWebSearch => "usage: /web_search <query>",
         Msg::UsageBrowse => "usage: /browse <url>",
-        Msg::UsageCommit => "usage: /commit <message>",
-        Msg::UsageMerge => "usage: /merge <branch>",
-        Msg::UsageCherryPick => "usage: /cherry_pick <commit>",
-        Msg::UsageRevert => "usage: /revert <commit>",
-        Msg::UsageRestore => "usage: /restore <path>",
-        Msg::UsageBisect => "usage: /bisect start|good|bad|reset|run [rev|cmd]",
-        Msg::UsageAdd => "usage: /add <paths>",
-        Msg::UsageCheckoutBranch => "usage: /branch [-b] <name>",
+        Msg::UsageGit => {
+            "usage: /git status|log|diff|branch|add|commit|amend|push|pull|stash|merge|rebase|squash|cherry_pick|revert|restore|show|init|bisect"
+        }
+        Msg::UsageCommit => "usage: /git commit <message>",
+        Msg::UsageMerge => "usage: /git merge <branch>",
+        Msg::UsageCherryPick => "usage: /git cherry_pick <commit>",
+        Msg::UsageRevert => "usage: /git revert <commit>",
+        Msg::UsageRestore => "usage: /git restore <path>",
+        Msg::UsageBisect => "usage: /git bisect start|good|bad|reset|run [rev|cmd]",
+        Msg::UsageAdd => "usage: /git add <paths>",
+        Msg::UsageCheckoutBranch => "usage: /git branch [-b] <name>",
         Msg::GitDiffUnavailable => "(инструмент git_diff недоступен)",
         Msg::CheckpointLine => "  #{id}  {prompt}  ({n} files)\n",
         Msg::UsageRewindTurn => "usage: /rewind <turn-id> [force]",
@@ -694,9 +694,6 @@ y/N для write/shell; approve/reject плана через /propose_plan
         Msg::NoTasks => "(нет задач)",
         Msg::UsageFork => "usage: /fork <prompt>",
         Msg::UsageGraph => "usage: /graph <symbol>",
-        Msg::InfillHint => "используйте infill с prefix/suffix (или спросите агента)",
-        Msg::ModeDeveloper => "режим=coding (developer)",
-        Msg::CommitterRole => "роль committer: git_status/diff/commit; без force-push main",
         Msg::StatsReport => {
             "# statistics\nmode={mode}\nplan_mode={plan}\npending={pending}\ncheckpoint_turns={turns}\n{audit}"
         }
@@ -713,9 +710,8 @@ y/N для write/shell; approve/reject плана через /propose_plan
         Msg::AgentInfo => {
             "haratsan coding agent\nroot={root}\nlanguage={lang}\nmode={mode}\ncheckpoints={n}"
         }
-        Msg::VerbosityNote => "verbosity={level} (RUST_LOG / --debug для tracing)",
         Msg::InitHaratsanDone => {
-            "инициализированы .haratsan/{{skills,knowledge,agents,tasks}} и AGENTS.md в {root}\nДокументы: /show_file (PDF/office/OCR), /convert -> ~/.haratsan/projects/.../docs/converted/\nКонвейеры: /tests  /security  /wiki"
+            "инициализированы .haratsan/{{skills,knowledge,agents,tasks}} и AGENTS.md в {root}\nДокументы: /show_file (PDF/office/OCR), /convert -> ~/.haratsan/projects/.../docs/converted/\nКонвейеры: /test_dashboard  /security  /wiki"
         }
         Msg::NoWorkspaces => "(нет workspace)",
         Msg::WorkspaceCreatedPath => "создан workspace {path}",
@@ -874,7 +870,7 @@ y/N для write/shell; approve/reject плана через /propose_plan
 
         Msg::ErrUnknownTestKind => "неизвестный вид теста: {kind}",
         Msg::ProposePlanRecorded => {
-            "План записан ({n} символов). Ожидание одобрения: оверлей /propose_plan или /plan_mode approve.\n\n{plan}"
+            "План записан ({n} символов). Ожидание одобрения: /plan_mode approve.\n\n{plan}"
         }
         Msg::ErrProposePlanPlanMode => "propose_plan доступен только в режиме плана (/plan_mode)",
         Msg::AskpassTitle => " учётные данные ",
@@ -896,9 +892,8 @@ y/N для write/shell; approve/reject плана через /propose_plan
         Msg::SlashInit => "создать .haratsan skills/knowledge + подсказки по документам",
         Msg::SlashDoctor => "проверка окружения",
         Msg::SlashUi => "Playwright scaffold / UI-проверки",
-        Msg::SlashModels => "список LLM models",
         Msg::SlashProviders => "список LLM providers",
-        Msg::UsageUi => "usage: /ui init|doctor",
+        Msg::UsageUi => "usage: /test_ui init|doctor",
         Msg::SlashTools => "список инструментов агента",
         Msg::SlashWorkspace => "список / создать / удалить workspace",
         Msg::SlashStats => "статистика сессии",
@@ -908,7 +903,7 @@ y/N для write/shell; approve/reject плана через /propose_plan
         Msg::SlashPending => "очередь промптов пока агент занят",
         Msg::BadgeTests => "ТЕСТЫ",
         Msg::SessionWelcome => {
-            "Добро пожаловать.\nКонвейеры: /tests  /security  /wiki\nДокументы: /show_file report.pdf · /convert notes.docx\nАнализ (карта + символы) подмешивается сам. /init - проект · /manual - справка"
+            "Добро пожаловать.\nКонвейеры: /test_dashboard  /security  /wiki\nДокументы: /show_file report.pdf · /convert notes.docx\nАнализ (карта + символы) подмешивается сам. /init - проект · /manual - справка"
         }
         Msg::TestsOverlayTitle => " конвейер тестов ",
         Msg::TestsOverlayFooter => {
@@ -925,7 +920,7 @@ y/N для write/shell; approve/reject плана через /propose_plan
         Msg::TestsStatusOk => "✓",
         Msg::TestsStatusFail => "✗",
         Msg::TestsStatusSkip => "-",
-        Msg::TestsNoPlan => "(плана ещё нет - scan/plan при открытии)",
+        Msg::TestsNoPlan => "(плана ещё нет - test_scan/test_plan при открытии)",
         Msg::TestsPlanSummary => "план: {n} пункт(ов), kind={kind}",
         Msg::TestsFixFailedPrompt => {
             "Режим tests. Почини падающие тесты: run_tests, разбери ошибки, repair_test / write_test, повтори до зелёного. Кратко: что падало и что исправлено."
@@ -1035,6 +1030,7 @@ y/N для write/shell; approve/reject плана через /propose_plan
         Msg::SlashFetch => "скачать URL или git fetch remote",
         Msg::SlashBrowse => "открыть и прочитать страницу",
         Msg::SlashWebSearch => "поиск в вебе",
+        Msg::SlashGit => "git status, diff, commit, push и другие git-команды",
         Msg::SlashStatus => "git status",
         Msg::SlashLog => "git log",
         Msg::SlashCommit => "создать git commit",
@@ -1053,7 +1049,6 @@ y/N для write/shell; approve/reject плана через /propose_plan
         Msg::SlashShow => "git show",
         Msg::SlashAdd => "git add",
         Msg::SlashInformation => "инфо о сессии и проекте",
-        Msg::SlashVerbosity => "уровень логов (show|info|debug)",
         Msg::SlashReview => "review текущего diff",
         Msg::SlashAutoReview => "авто-review текущего diff",
         Msg::SlashCreatePatch => "создать patch из текущих изменений",
@@ -1062,12 +1057,9 @@ y/N для write/shell; approve/reject плана через /propose_plan
         Msg::SlashAgents => "встроенные и проектные агенты",
         Msg::SlashTasks => "список задач в .haratsan/tasks",
         Msg::SlashFork => "запуск explore-субагента",
-        Msg::SlashDeveloper => "форс режима coding",
-        Msg::SlashCommitter => "подсказка роли committer",
         Msg::SlashTest => "запуск тестов проекта",
         Msg::SlashUsage => "сводка аудита и число checkpoint",
         Msg::SlashSchedule => "справка и список расписания",
-        Msg::SlashWorkflows => "список workflow из ~/.haratsan/workflows",
         Msg::SlashWorkflow => "список или запуск workflow",
         Msg::SlashModifyFile => "правка файла",
         Msg::SlashTab => "новая вкладка сессии (Ctrl+T)",

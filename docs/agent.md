@@ -22,7 +22,7 @@ Full launch flags: [usage.md](usage.md).
 | **coding** (default) | `--mode coding`, `/mode coding` | Agent may edit production sources (still blocked by path escape / denylist)     |
 | **tests**            | `--mode tests`, `/mode tests`   | Writes go through language-adapter test paths (`path_allowed` / `suggest_path`) |
 
-In TUI: `/mode` shows current; `/mode coding|tests` switches. For the tests pipeline use `/tests`.
+In TUI: `/mode` shows current; `/mode coding|tests` switches. For the tests pipeline use `/test_dashboard`.
 
 ## Voice
 
@@ -51,7 +51,7 @@ Reply to clarifying questions with the next chat message. The agent loop has **n
 5. While a job is running you can still type: `Enter` steers the current turn; `Alt+Enter` queues a **pending** prompt for after the run (`/pending list|delete N|clear`).
 6. Approve Write/Shell if permissions require it (`y` / `n`).
 7. Agent writes to disk via tools, runs checks, then gives a short summary (not a code dump).
-8. Inspect `/diff`, `/branch`, commit via agent or git slash.
+8. Inspect `/git diff`, `/git branch`, commit via agent or `/git commit`.
 
 Parallel work: `Ctrl+T` / `/tab` opens another session tab on the same project; `Ctrl+Tab` switches. Each tab has its own agent job.
 
@@ -67,7 +67,7 @@ Full keys: [usage.md](usage.md).
 | Analysis  | `/map`, `/symbol`, `/refs`, `/search` (hybrid), `/index`; tools `lexical_search`, `prepare_edit_context`, `explore_project`; IndexService under `~/.haratsan/projects/<hash>/workspace/` |
 | Docs      | `/show_file`, `/convert` (PDF/office/OCR)                                                                                                                                                |
 | Security  | `/security` - explain -> patch -> review; SARIF and GitHub annotations                                                                                                                   |
-| Tests     | `/tests`, `/mode tests`                                                                                                                                                                  |
+| Tests     | `/test_dashboard`, `/mode tests`                                                                                                                                                         |
 | Wiki      | `/wiki`                                                                                                                                                                                  |
 | MCP / SSH | when enabled in config                                                                                                                                                                   |
 
@@ -75,7 +75,7 @@ Full slash list: [usage.md](usage.md).
 
 ## Testing
 
-Haratsan can **generate, run, and repair** tests (unit, integration, UI, contract) from the TUI in `--mode tests` (slash `/tests`, `/plan`, agent tools).
+Haratsan can **generate, run, and repair** tests (unit, integration, UI, contract) from the TUI in `--mode tests` (slash `/test_dashboard`, `/test_plan`, agent tools).
 
 Supported languages (adapters): Go, C++, Rust, JS/TS, Dart/Flutter, Kotlin, Python, PHP.
 
@@ -97,13 +97,13 @@ haratsan -w /project --mode tests
 
 In the TUI:
 
-| Slash / key     | Role                                                                                  |
-| --------------- | ------------------------------------------------------------------------------------- |
-| `/tests` [kind] | Dashboard: stack, `r` reproduce, `t` re-run, `f` repair, `Q` quarantine, `e` coverage |
-| `/scan`         | Project profile                                                                       |
-| `/plan` [kind]  | Build/save coverage plan (`~/.haratsan/projects/<hash>/plan.json`)                    |
-| `/test`         | Run project test command                                                              |
-| prompt / `/run` | Agent with `write_test` / `run_tests` / `repair_test`                                 |
+| Slash / key              | Role                                                                                  |
+| ------------------------ | ------------------------------------------------------------------------------------- |
+| `/test_dashboard` [kind] | Dashboard: stack, `r` reproduce, `t` re-run, `f` repair, `Q` quarantine, `e` coverage |
+| `/test_scan`             | Project profile                                                                       |
+| `/test_plan` [kind]      | Build/save coverage plan (`~/.haratsan/projects/<hash>/plan.json`)                    |
+| `/test_run`              | Run project test command                                                              |
+| prompt / `/run`          | Agent with `write_test` / `run_tests` / `repair_test`                                 |
 
 Chain under the hood:
 
@@ -117,9 +117,9 @@ Adapter write policy prefers test paths over `src/lib.rs`-style production files
 
 ```bash
 haratsan -w /web-app --mode tests
-# /ui init
-# /ui doctor
-# then /tests ui  or ask the agent for Playwright coverage
+# /test_ui init
+# /test_ui doctor
+# then /test_dashboard ui  or ask the agent for Playwright coverage
 ```
 
 UI target comes from `playwright.config` `use.baseURL` (required). If the app is down, Haratsan may start `dev` / `start` from `package.json`.
@@ -147,15 +147,15 @@ In TUI: `/doctor`. Checks LLM, toolchain, UI, optional android/docker, security 
 Temporary “explore then propose” mode for the agent:
 
 1. `/plan_mode on` - writes blocked; read/analysis/git/web/wiki/docs/MCP/`propose_plan` only
-2. Agent calls `propose_plan` (or you use `/propose_plan`)
-3. Approve: `/plan_mode approve` (or overlay **a**) / reject: `/plan_mode reject`
+2. Agent calls `propose_plan`
+3. Approve: `/plan_mode approve` / reject: `/plan_mode reject`
 
 ```text
 /plan_mode on|off|approve|reject
 /plan_mode          # toggle
 ```
 
-This is separate from the `/plan` / `/tests` coverage plan (`~/.haratsan/projects/<hash>/plan.json`).
+This is separate from the `/test_plan` / `/test_dashboard` coverage plan (`~/.haratsan/projects/<hash>/plan.json`).
 
 ## Permissions
 

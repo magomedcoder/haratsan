@@ -159,7 +159,7 @@ Commands"
         Msg::GitCheckoutOk => "checked out {branch}",
         Msg::GitCheckoutFailed => "checkout failed: {err}",
         Msg::GitCheckoutError => "checkout error: {err}",
-        Msg::ProposePlanApproved => "/propose_plan (approved)",
+        Msg::ProposePlanApproved => "/test_propose_plan (approved)",
         Msg::ProposePlanTitle => "plan ({kind})",
         Msg::ProposePlanPrompt => "Execute this test plan:\n{body}\nReply with progress.",
         Msg::UsageGrep => "usage: /grep <pattern>",
@@ -213,14 +213,14 @@ Commands"
 - Ctrl+X Ctrl+E - external editor
 
 ## First-class pipelines
-/tests - scan -> plan -> generate -> run -> repair -> eval (fix failed with f)
+/test_dashboard - scan -> plan -> generate -> run -> repair -> eval (fix failed with f)
 /security - findings -> Enter explain -> p draft patch -> a apply
 /wiki - sync/analyze/plan/run status overlay
 
 ## Slash
-/scan /plan /tests /run /grep /symbol /refs /search /index /map /list_files
+/test_scan /test_plan /test_dashboard /run /grep /symbol /refs /search /index /map /list_files
 /show_file /convert /wiki /security /model /init
-/manual /diff /branch /recent /session /prune /propose_plan /audit /clear /exit
+/manual /git diff /git branch /recent /session /prune /test_propose_plan /audit /clear /exit
 /undo /redo
 
 ## Analysis (auto-context + tools)
@@ -236,7 +236,7 @@ Agent tools: show_file, convert_document. Run /init then ask to summarize a PDF.
 /wiki status|sync|analyze|run - UI scenarios from docs/wiki
 
 ## Approvals
-y/N for write/shell; plan approve/reject via /propose_plan
+y/N for write/shell; /test_propose_plan overlay a/r; /plan_mode approve|reject
 "
         }
         Msg::ManualTocTitle => " TOC ",
@@ -244,7 +244,7 @@ y/N for write/shell; plan approve/reject via /propose_plan
         Msg::ManualTitleIdle => " /manual  Alt+S searchEsc close ",
         Msg::ManualSearchNoMatches => "(no matches)",
         Msg::PlanOverlayFooter => " a approver rejecte editEsc cancel ",
-        Msg::PlanOverlayTitle => " propose_plan ",
+        Msg::PlanOverlayTitle => " test_propose_plan ",
         Msg::DiffUnavailable => "(git diff unavailable)",
         Msg::DiffClean => "(clean working tree)",
         Msg::DiffTitle => "diff",
@@ -276,11 +276,10 @@ Commands:
   /redo
   /rewind [turn-id]
   /doctor
-  /ui init|doctor
-  /models
+  /test_ui init|doctor
   /providers
-  /scan
-  /plan [kind]
+  /test_scan
+  /test_plan [kind]
   /run <prompt>
   /clear
   /audit
@@ -340,7 +339,9 @@ Commands:
             "integration_test package is missing; Flutter integration goals are skipped"
         }
         Msg::WarnUiSkipped => "skipping UI goal '{symbol}': UI runner is not ready",
-        Msg::WarnPlaywrightMissing => "Playwright is not installed; run `/ui init` before UI tests",
+        Msg::WarnPlaywrightMissing => {
+            "Playwright is not installed; run `/test_ui init` before UI tests"
+        }
         Msg::NoteDockerAllowed => {
             "allow_docker=true: the docker_info tool is available to the agent; external services are still not started automatically"
         }
@@ -351,9 +352,7 @@ Commands:
         Msg::NoteBlankWorkspace => {
             "blank workspace: no language manifest - wiki/docs -> Playwright UI only"
         }
-        Msg::NoteBlankNeedUiInit => {
-            "Playwright not scaffolded yet - run `/ui init` or `wiki run --write`"
-        }
+        Msg::NoteBlankNeedUiInit => "Playwright not scaffolded yet - run `/test_ui init`",
         Msg::NoteAndroidOptIn => {
             "Android project: instrumented tests require run.android_opt_in = true in ~/.haratsan/haratsan.toml"
         }
@@ -410,7 +409,7 @@ Commands:
         Msg::ErrModelNeedsSelection => {
             "model not set: {count} models available - pick with /model or --model"
         }
-        Msg::SlashModel => "select LLM model (from /models)",
+        Msg::SlashModel => "select LLM model",
         Msg::SlashMode => "switch agent mode (coding|tests)",
         Msg::SlashPermissions => "show or set write approvals (auto|prompt|readonly|dry-run|show)",
         Msg::SlashCompact => "compress chat history now",
@@ -676,14 +675,17 @@ Commands:
         Msg::UsageFetch => "usage: /fetch <url|remote>",
         Msg::UsageWebSearch => "usage: /web_search <query>",
         Msg::UsageBrowse => "usage: /browse <url>",
-        Msg::UsageCommit => "usage: /commit <message>",
-        Msg::UsageMerge => "usage: /merge <branch>",
-        Msg::UsageCherryPick => "usage: /cherry_pick <commit>",
-        Msg::UsageRevert => "usage: /revert <commit>",
-        Msg::UsageRestore => "usage: /restore <path>",
-        Msg::UsageBisect => "usage: /bisect start|good|bad|reset|run [rev|cmd]",
-        Msg::UsageAdd => "usage: /add <paths>",
-        Msg::UsageCheckoutBranch => "usage: /branch [-b] <name>",
+        Msg::UsageGit => {
+            "usage: /git status|log|diff|branch|add|commit|amend|push|pull|stash|merge|rebase|squash|cherry_pick|revert|restore|show|init|bisect"
+        }
+        Msg::UsageCommit => "usage: /git commit <message>",
+        Msg::UsageMerge => "usage: /git merge <branch>",
+        Msg::UsageCherryPick => "usage: /git cherry_pick <commit>",
+        Msg::UsageRevert => "usage: /git revert <commit>",
+        Msg::UsageRestore => "usage: /git restore <path>",
+        Msg::UsageBisect => "usage: /git bisect start|good|bad|reset|run [rev|cmd]",
+        Msg::UsageAdd => "usage: /git add <paths>",
+        Msg::UsageCheckoutBranch => "usage: /git branch [-b] <name>",
         Msg::GitDiffUnavailable => "(git_diff tool unavailable)",
         Msg::CheckpointLine => "  #{id}  {prompt}  ({n} files)\n",
         Msg::UsageRewindTurn => "usage: /rewind <turn-id> [force]",
@@ -698,11 +700,6 @@ Commands:
         Msg::NoTasks => "(no tasks)",
         Msg::UsageFork => "usage: /fork <prompt>",
         Msg::UsageGraph => "usage: /graph <symbol>",
-        Msg::InfillHint => "use tool infill with prefix/suffix (or ask the agent)",
-        Msg::ModeDeveloper => "mode=coding (developer)",
-        Msg::CommitterRole => {
-            "committer role: prefer git_status/diff/commit tools; never force-push main"
-        }
         Msg::StatsReport => {
             "# statistics\nmode={mode}\nplan_mode={plan}\npending={pending}\ncheckpoint_turns={turns}\n{audit}"
         }
@@ -719,9 +716,8 @@ Commands:
         Msg::AgentInfo => {
             "haratsan coding agent\nroot={root}\nlanguage={lang}\nmode={mode}\ncheckpoints={n}"
         }
-        Msg::VerbosityNote => "verbosity={level} (set RUST_LOG / --debug for tracing)",
         Msg::InitHaratsanDone => {
-            "initialized .haratsan/{{skills,knowledge,agents,tasks}} and AGENTS.md under {root}\nDocuments: /show_file (PDF/office/OCR), /convert -> ~/.haratsan/projects/.../docs/converted/\nPipelines: /tests  /security  /wiki"
+            "initialized .haratsan/{{skills,knowledge,agents,tasks}} and AGENTS.md under {root}\nDocuments: /show_file (PDF/office/OCR), /convert -> ~/.haratsan/projects/.../docs/converted/\nPipelines: /test_dashboard  /security  /wiki"
         }
         Msg::NoWorkspaces => "(no workspaces)",
         Msg::WorkspaceCreatedPath => "created workspace {path}",
@@ -876,7 +872,7 @@ Commands:
 
         Msg::ErrUnknownTestKind => "unknown test kind: {kind}",
         Msg::ProposePlanRecorded => {
-            "Plan recorded ({n} chars). Waiting for user approval via /propose_plan overlay or /plan_mode approve.\n\n{plan}"
+            "Plan recorded ({n} chars). Waiting for user approval via /plan_mode approve.\n\n{plan}"
         }
         Msg::ErrProposePlanPlanMode => "propose_plan is only available in plan mode (/plan_mode)",
         Msg::AskpassTitle => " credential ",
@@ -898,9 +894,8 @@ Commands:
         Msg::SlashInit => "seed .haratsan skills/knowledge + document tips",
         Msg::SlashDoctor => "environment health check",
         Msg::SlashUi => "Playwright scaffold / UI checks",
-        Msg::SlashModels => "list LLM models",
         Msg::SlashProviders => "list LLM providers",
-        Msg::UsageUi => "usage: /ui init|doctor",
+        Msg::UsageUi => "usage: /test_ui init|doctor",
         Msg::SlashTools => "list agent tools",
         Msg::SlashWorkspace => "list / create / delete workspaces",
         Msg::SlashStats => "session statistics",
@@ -910,7 +905,7 @@ Commands:
         Msg::SlashPending => "queued prompts while busy",
         Msg::BadgeTests => "TESTS",
         Msg::SessionWelcome => {
-            "Welcome.\nPipelines: /tests  /security  /wiki\nDocuments: /show_file report.pdf · /convert notes.docx\nAnalysis (map + symbols) is injected automatically. /init - project · /manual - help"
+            "Welcome.\nPipelines: /test_dashboard  /security  /wiki\nDocuments: /show_file report.pdf · /convert notes.docx\nAnalysis (map + symbols) is injected automatically. /init - project · /manual - help"
         }
         Msg::TestsOverlayTitle => " tests pipeline ",
         Msg::TestsOverlayFooter => {
@@ -927,7 +922,7 @@ Commands:
         Msg::TestsStatusOk => "✓",
         Msg::TestsStatusFail => "✗",
         Msg::TestsStatusSkip => "-",
-        Msg::TestsNoPlan => "(no plan yet - scan/plan ran on open)",
+        Msg::TestsNoPlan => "(no plan yet - test_scan/test_plan ran on open)",
         Msg::TestsPlanSummary => "plan: {n} item(s), kind={kind}",
         Msg::TestsFixFailedPrompt => {
             "Mode tests. Repair failing tests: run_tests, inspect failures, repair_test / write_test, re-run until green. Summarize what failed and what you fixed."
@@ -1035,6 +1030,7 @@ Commands:
         Msg::SlashFetch => "fetch a URL, or git fetch a remote",
         Msg::SlashBrowse => "open and read a web page",
         Msg::SlashWebSearch => "search the web",
+        Msg::SlashGit => "git status, diff, commit, push, and other git commands",
         Msg::SlashStatus => "git status",
         Msg::SlashLog => "git log",
         Msg::SlashCommit => "create a git commit",
@@ -1053,7 +1049,6 @@ Commands:
         Msg::SlashShow => "git show",
         Msg::SlashAdd => "git add",
         Msg::SlashInformation => "session and project info",
-        Msg::SlashVerbosity => "log level note (show|info|debug)",
         Msg::SlashReview => "review the current diff",
         Msg::SlashAutoReview => "automatic review of the current diff",
         Msg::SlashCreatePatch => "create a patch from current changes",
@@ -1062,12 +1057,9 @@ Commands:
         Msg::SlashAgents => "list built-in and project agents",
         Msg::SlashTasks => "list tasks in .haratsan/tasks",
         Msg::SlashFork => "run an explore subagent",
-        Msg::SlashDeveloper => "force coding mode",
-        Msg::SlashCommitter => "show the committer role hint",
         Msg::SlashTest => "run project tests",
         Msg::SlashUsage => "audit summary and checkpoint count",
         Msg::SlashSchedule => "schedule help and list",
-        Msg::SlashWorkflows => "list workflows from ~/.haratsan/workflows",
         Msg::SlashWorkflow => "list or run a workflow",
         Msg::SlashModifyFile => "edit a file",
         Msg::SlashTab => "new session tab (Ctrl+T)",

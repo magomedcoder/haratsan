@@ -3,7 +3,7 @@
 Single file: **`~/.haratsan/haratsan.toml`**.  
 Created on first run if missing. **No** per-project overlay.
 
-Model is chosen in the TUI (`/model`, `/models`) or CLI (`--model`). `/providers` lists configured providers.
+Model is chosen in the TUI (`/model`) or CLI (`--model`). `/providers` lists configured providers.
 
 Workflows: **`~/.haratsan/workflows/`** only.
 
@@ -70,7 +70,7 @@ Unknown keys fail loading (`deny_unknown_fields`).
 
 ## When LLM is required
 
-**Needed:** TUI / `--plain` prompts; `/tests` generate·run·repair; `/wiki` analyze; LLM security patches; `/voice` spoken answers.  
-**Not needed:** `/scan` / `/plan`, `/security` scan without LLM patch, `/ui init`, `/models`, `/providers`, parts of `/doctor`.
+**Needed:** TUI / `--plain` prompts; `/test_dashboard` generate·run·repair; `/wiki` analyze; LLM security patches; `/voice` spoken answers.  
+**Not needed:** `/test_scan` / `/test_plan`, `/security` scan without LLM patch, `/test_ui init`, `/model`, `/providers`, parts of `/doctor`.
 
 See [agent.md](agent.md) [README](../README.md).

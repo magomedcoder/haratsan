@@ -15,8 +15,13 @@ fn exec_tool(ctx: &AgentContext, name: &str, args: serde_json::Value) -> Result<
 }
 
 pub fn handle(ctx: &mut AgentContext, cmd: &str) -> Result<Option<String>> {
+    let cmd = cmd.trim();
     let mut parts = cmd.split_whitespace();
     let name = parts.next().unwrap_or("");
+    if name == "git" {
+        let rest = cmd.strip_prefix("git").unwrap_or("").trim();
+        return handle_git(ctx, rest);
+    }
     match name {
         "plan_mode" => {
             let arg = parts.next();
@@ -144,7 +149,7 @@ pub fn handle(ctx: &mut AgentContext, cmd: &str) -> Result<Option<String>> {
                 .execute(ctx, &args)?;
             Ok(Some(out))
         }
-        "fetch" | "fetch_url" => {
+        "fetch" => {
             let url = parts.next().unwrap_or("");
             if url.is_empty() {
                 return Ok(Some(i18n::t(Msg::UsageFetch).into()));
@@ -183,208 +188,6 @@ pub fn handle(ctx: &mut AgentContext, cmd: &str) -> Result<Option<String>> {
                 })?
                 .execute(ctx, &args)?;
             Ok(Some(out))
-        }
-        "commit" => {
-            let message = cmd.strip_prefix("commit").unwrap_or("").trim();
-            if message.is_empty() {
-                return Ok(Some(i18n::t(Msg::UsageCommit).into()));
-            }
-            let args = serde_json::json!({"message": message});
-            let out = haratsan_agent::tools::default_registry(ctx)
-                .get("git_commit")
-                .ok_or_else(|| {
-                    anyhow::anyhow!("{}", i18n::tr(Msg::ToolMissing, &[("name", "git_commit")]))
-                })?
-                .execute(ctx, &args)?;
-            Ok(Some(out))
-        }
-        "push" => {
-            let args = serde_json::json!({});
-            let out = haratsan_agent::tools::default_registry(ctx)
-                .get("git_push")
-                .ok_or_else(|| {
-                    anyhow::anyhow!("{}", i18n::tr(Msg::ToolMissing, &[("name", "git_push")]))
-                })?
-                .execute(ctx, &args)?;
-            Ok(Some(out))
-        }
-        "pull" => {
-            let args = serde_json::json!({});
-            let out = haratsan_agent::tools::default_registry(ctx)
-                .get("git_pull")
-                .ok_or_else(|| {
-                    anyhow::anyhow!("{}", i18n::tr(Msg::ToolMissing, &[("name", "git_pull")]))
-                })?
-                .execute(ctx, &args)?;
-            Ok(Some(out))
-        }
-        "status" => {
-            let out = haratsan_agent::tools::default_registry(ctx)
-                .get("git_status")
-                .ok_or_else(|| {
-                    anyhow::anyhow!("{}", i18n::tr(Msg::ToolMissing, &[("name", "git_status")]))
-                })?
-                .execute(ctx, &serde_json::json!({}))?;
-            Ok(Some(out))
-        }
-        "log" => {
-            let out = haratsan_agent::tools::default_registry(ctx)
-                .get("git_log")
-                .ok_or_else(|| {
-                    anyhow::anyhow!("{}", i18n::tr(Msg::ToolMissing, &[("name", "git_log")]))
-                })?
-                .execute(ctx, &serde_json::json!({}))?;
-            Ok(Some(out))
-        }
-        "stash" => {
-            let action = parts.next().unwrap_or("list");
-            let args = serde_json::json!({"action": action});
-            Ok(Some(exec_tool(ctx, "git_stash", args)?))
-        }
-        "merge" => {
-            let branch = parts.next().unwrap_or("");
-            if branch.is_empty() {
-                return Ok(Some(i18n::t(Msg::UsageMerge).into()));
-            }
-            Ok(Some(exec_tool(
-                ctx,
-                "git_merge",
-                serde_json::json!({"branch": branch}),
-            )?))
-        }
-        "rebase" => {
-            let target = parts.next();
-            let args = if let Some(t) = target {
-                serde_json::json!({"target": t})
-            } else {
-                serde_json::json!({})
-            };
-            Ok(Some(exec_tool(ctx, "git_rebase", args)?))
-        }
-        "squash" => {
-            let message = cmd.strip_prefix("squash").unwrap_or("").trim();
-            let args = if message.is_empty() {
-                serde_json::json!({})
-            } else {
-                serde_json::json!({"message": message})
-            };
-            Ok(Some(exec_tool(ctx, "git_squash", args)?))
-        }
-        "cherry_pick" => {
-            let commit = parts.next().unwrap_or("");
-            if commit.is_empty() {
-                return Ok(Some(i18n::t(Msg::UsageCherryPick).into()));
-            }
-            Ok(Some(exec_tool(
-                ctx,
-                "git_cherry_pick",
-                serde_json::json!({"commit": commit}),
-            )?))
-        }
-        "revert" => {
-            let commit = parts.next().unwrap_or("");
-            if commit.is_empty() {
-                return Ok(Some(i18n::t(Msg::UsageRevert).into()));
-            }
-            Ok(Some(exec_tool(
-                ctx,
-                "git_revert",
-                serde_json::json!({"commit": commit}),
-            )?))
-        }
-        "restore" => {
-            let path = cmd.strip_prefix("restore").unwrap_or("").trim();
-            if path.is_empty() {
-                return Ok(Some(i18n::t(Msg::UsageRestore).into()));
-            }
-            let staged = path.ends_with(" --staged");
-            let path = path.trim_end_matches(" --staged").trim();
-            Ok(Some(exec_tool(
-                ctx,
-                "git_restore",
-                serde_json::json!({"path": path, "staged": staged}),
-            )?))
-        }
-        "init_repo" => Ok(Some(exec_tool(ctx, "git_init", serde_json::json!({}))?)),
-        "bisect" => {
-            let action = parts.next().unwrap_or("");
-            if action.is_empty() {
-                return Ok(Some(i18n::t(Msg::UsageBisect).into()));
-            }
-            let rest = parts.collect::<Vec<_>>().join(" ");
-            let mut args = serde_json::json!({"action": action});
-            if !rest.is_empty() {
-                if action == "run" {
-                    args["cmd"] = serde_json::Value::String(rest);
-                } else {
-                    args["rev"] = serde_json::Value::String(rest);
-                }
-            }
-            Ok(Some(exec_tool(ctx, "git_bisect", args)?))
-        }
-        "amend" => {
-            let message = cmd.strip_prefix("amend").unwrap_or("").trim();
-            let message = if message.is_empty() {
-                "amend".to_string()
-            } else {
-                message.to_string()
-            };
-            Ok(Some(exec_tool(
-                ctx,
-                "git_commit",
-                serde_json::json!({"message": message, "amend": true}),
-            )?))
-        }
-        "show" => {
-            let reference = parts.next().unwrap_or("HEAD");
-            Ok(Some(exec_tool(
-                ctx,
-                "git_show",
-                serde_json::json!({"ref": reference}),
-            )?))
-        }
-        "add" => {
-            let paths = cmd.strip_prefix("add").unwrap_or("").trim();
-            if paths.is_empty() {
-                return Ok(Some(i18n::t(Msg::UsageAdd).into()));
-            }
-            Ok(Some(exec_tool(
-                ctx,
-                "git_add",
-                serde_json::json!({"paths": paths}),
-            )?))
-        }
-        "branch" => {
-            let first = parts.next().unwrap_or("");
-            let (create, name) = if first == "-b" {
-                (true, parts.next().unwrap_or(""))
-            } else {
-                (false, first)
-            };
-            if name.is_empty() {
-                return Ok(Some(i18n::t(Msg::UsageCheckoutBranch).into()));
-            }
-            Ok(Some(exec_tool(
-                ctx,
-                "git_checkout",
-                serde_json::json!({"branch": name, "create": create}),
-            )?))
-        }
-        "diff" => {
-            let base = parts.next();
-            let args = if let Some(b) = base {
-                serde_json::json!({"base": b})
-            } else {
-                serde_json::json!({})
-            };
-            if haratsan_agent::tools::default_registry(ctx)
-                .get("git_diff")
-                .is_some()
-            {
-                Ok(Some(exec_tool(ctx, "git_diff", args)?))
-            } else {
-                Ok(Some(i18n::t(Msg::GitDiffUnavailable).into()))
-            }
         }
         "undo" => {
             let force = parts.next() == Some("force");
@@ -577,16 +380,7 @@ pub fn handle(ctx: &mut AgentContext, cmd: &str) -> Result<Option<String>> {
                 .execute(ctx, &serde_json::json!({}))?;
             Ok(Some(out))
         }
-        "infill" => Ok(Some(i18n::t(Msg::InfillHint).into())),
-        "developer" => {
-            ctx.mode = haratsan_core::model::AgentMode::Coding;
-            Ok(Some(i18n::t(Msg::ModeDeveloper).into()))
-        }
-        "committer" => {
-            ctx.audit.record("role", "committer", "on");
-            Ok(Some(i18n::t(Msg::CommitterRole).into()))
-        }
-        "test" => {
+        "test_run" => {
             let filter = parts.next().unwrap_or("");
             let cmd = if filter.is_empty() {
                 ctx.profile.test_command.clone()
@@ -605,7 +399,7 @@ pub fn handle(ctx: &mut AgentContext, cmd: &str) -> Result<Option<String>> {
                 .execute(ctx, &args)?;
             Ok(Some(out))
         }
-        "statistics" | "stats" => Ok(Some(render_stats(ctx))),
+        "stats" => Ok(Some(render_stats(ctx))),
         "usage" => Ok(Some(i18n::tr(
             Msg::UsageSlashAudit,
             &[
@@ -614,7 +408,7 @@ pub fn handle(ctx: &mut AgentContext, cmd: &str) -> Result<Option<String>> {
             ],
         ))),
         "schedule" => Ok(Some(schedule_help(ctx))),
-        "workflow" | "workflows" => {
+        "workflow" => {
             let sub = parts.next().unwrap_or("list");
             match sub {
                 "list" | "" => Ok(Some(list_workflows(ctx)?)),
@@ -647,7 +441,7 @@ pub fn handle(ctx: &mut AgentContext, cmd: &str) -> Result<Option<String>> {
                 other => Ok(Some(i18n::tr(Msg::UsageWorkflow, &[("sub", other)]))),
             }
         }
-        "information" | "info" => Ok(Some(i18n::tr(
+        "information" => Ok(Some(i18n::tr(
             Msg::AgentInfo,
             &[
                 ("root", &ctx.profile.root.display().to_string()),
@@ -656,15 +450,10 @@ pub fn handle(ctx: &mut AgentContext, cmd: &str) -> Result<Option<String>> {
                 ("n", &ctx.checkpoints.list().len().to_string()),
             ],
         ))),
-        "verbosity" => {
-            let level = parts.next().unwrap_or("show");
-            Ok(Some(i18n::tr(Msg::VerbosityNote, &[("level", level)])))
-        }
         "init" => Ok(Some(run_init(ctx)?)),
         "doctor" => Ok(Some(run_doctor(ctx)?)),
         "voice" => Ok(Some(i18n::t(Msg::VoiceNeedTui).into())),
-        "ui" => Ok(Some(run_ui(ctx, parts.next())?)),
-        "models" => Ok(Some(run_models()?)),
+        "test_ui" => Ok(Some(run_ui(ctx, parts.next())?)),
         "providers" => Ok(Some(run_providers()?)),
         "workspace" => {
             let sub = parts.next().unwrap_or("list");
@@ -690,6 +479,219 @@ pub fn handle(ctx: &mut AgentContext, cmd: &str) -> Result<Option<String>> {
             Ok(Some(names.join("\n")))
         }
         _ => Ok(None),
+    }
+}
+
+fn handle_git(ctx: &mut AgentContext, cmd: &str) -> Result<Option<String>> {
+    if cmd.is_empty() {
+        return Ok(Some(i18n::t(Msg::UsageGit).into()));
+    }
+    let mut parts = cmd.split_whitespace();
+    let name = parts.next().unwrap_or("");
+    match name {
+        "commit" => {
+            let message = cmd.strip_prefix("commit").unwrap_or("").trim();
+            if message.is_empty() {
+                return Ok(Some(i18n::t(Msg::UsageCommit).into()));
+            }
+            let args = serde_json::json!({"message": message});
+            let out = haratsan_agent::tools::default_registry(ctx)
+                .get("git_commit")
+                .ok_or_else(|| {
+                    anyhow::anyhow!("{}", i18n::tr(Msg::ToolMissing, &[("name", "git_commit")]))
+                })?
+                .execute(ctx, &args)?;
+            Ok(Some(out))
+        }
+        "push" => {
+            let args = serde_json::json!({});
+            let out = haratsan_agent::tools::default_registry(ctx)
+                .get("git_push")
+                .ok_or_else(|| {
+                    anyhow::anyhow!("{}", i18n::tr(Msg::ToolMissing, &[("name", "git_push")]))
+                })?
+                .execute(ctx, &args)?;
+            Ok(Some(out))
+        }
+        "pull" => {
+            let args = serde_json::json!({});
+            let out = haratsan_agent::tools::default_registry(ctx)
+                .get("git_pull")
+                .ok_or_else(|| {
+                    anyhow::anyhow!("{}", i18n::tr(Msg::ToolMissing, &[("name", "git_pull")]))
+                })?
+                .execute(ctx, &args)?;
+            Ok(Some(out))
+        }
+        "status" => {
+            let out = haratsan_agent::tools::default_registry(ctx)
+                .get("git_status")
+                .ok_or_else(|| {
+                    anyhow::anyhow!("{}", i18n::tr(Msg::ToolMissing, &[("name", "git_status")]))
+                })?
+                .execute(ctx, &serde_json::json!({}))?;
+            Ok(Some(out))
+        }
+        "log" => {
+            let out = haratsan_agent::tools::default_registry(ctx)
+                .get("git_log")
+                .ok_or_else(|| {
+                    anyhow::anyhow!("{}", i18n::tr(Msg::ToolMissing, &[("name", "git_log")]))
+                })?
+                .execute(ctx, &serde_json::json!({}))?;
+            Ok(Some(out))
+        }
+        "stash" => {
+            let action = parts.next().unwrap_or("list");
+            let args = serde_json::json!({"action": action});
+            Ok(Some(exec_tool(ctx, "git_stash", args)?))
+        }
+        "merge" => {
+            let branch = parts.next().unwrap_or("");
+            if branch.is_empty() {
+                return Ok(Some(i18n::t(Msg::UsageMerge).into()));
+            }
+            Ok(Some(exec_tool(
+                ctx,
+                "git_merge",
+                serde_json::json!({"branch": branch}),
+            )?))
+        }
+        "rebase" => {
+            let target = parts.next();
+            let args = if let Some(t) = target {
+                serde_json::json!({"target": t})
+            } else {
+                serde_json::json!({})
+            };
+            Ok(Some(exec_tool(ctx, "git_rebase", args)?))
+        }
+        "squash" => {
+            let message = cmd.strip_prefix("squash").unwrap_or("").trim();
+            let args = if message.is_empty() {
+                serde_json::json!({})
+            } else {
+                serde_json::json!({"message": message})
+            };
+            Ok(Some(exec_tool(ctx, "git_squash", args)?))
+        }
+        "cherry_pick" => {
+            let commit = parts.next().unwrap_or("");
+            if commit.is_empty() {
+                return Ok(Some(i18n::t(Msg::UsageCherryPick).into()));
+            }
+            Ok(Some(exec_tool(
+                ctx,
+                "git_cherry_pick",
+                serde_json::json!({"commit": commit}),
+            )?))
+        }
+        "revert" => {
+            let commit = parts.next().unwrap_or("");
+            if commit.is_empty() {
+                return Ok(Some(i18n::t(Msg::UsageRevert).into()));
+            }
+            Ok(Some(exec_tool(
+                ctx,
+                "git_revert",
+                serde_json::json!({"commit": commit}),
+            )?))
+        }
+        "restore" => {
+            let path = cmd.strip_prefix("restore").unwrap_or("").trim();
+            if path.is_empty() {
+                return Ok(Some(i18n::t(Msg::UsageRestore).into()));
+            }
+            let staged = path.ends_with(" --staged");
+            let path = path.trim_end_matches(" --staged").trim();
+            Ok(Some(exec_tool(
+                ctx,
+                "git_restore",
+                serde_json::json!({"path": path, "staged": staged}),
+            )?))
+        }
+        "init" => Ok(Some(exec_tool(ctx, "git_init", serde_json::json!({}))?)),
+        "bisect" => {
+            let action = parts.next().unwrap_or("");
+            if action.is_empty() {
+                return Ok(Some(i18n::t(Msg::UsageBisect).into()));
+            }
+            let rest = parts.collect::<Vec<_>>().join(" ");
+            let mut args = serde_json::json!({"action": action});
+            if !rest.is_empty() {
+                if action == "run" {
+                    args["cmd"] = serde_json::Value::String(rest);
+                } else {
+                    args["rev"] = serde_json::Value::String(rest);
+                }
+            }
+            Ok(Some(exec_tool(ctx, "git_bisect", args)?))
+        }
+        "amend" => {
+            let message = cmd.strip_prefix("amend").unwrap_or("").trim();
+            let message = if message.is_empty() {
+                "amend".to_string()
+            } else {
+                message.to_string()
+            };
+            Ok(Some(exec_tool(
+                ctx,
+                "git_commit",
+                serde_json::json!({"message": message, "amend": true}),
+            )?))
+        }
+        "show" => {
+            let reference = parts.next().unwrap_or("HEAD");
+            Ok(Some(exec_tool(
+                ctx,
+                "git_show",
+                serde_json::json!({"ref": reference}),
+            )?))
+        }
+        "add" => {
+            let paths = cmd.strip_prefix("add").unwrap_or("").trim();
+            if paths.is_empty() {
+                return Ok(Some(i18n::t(Msg::UsageAdd).into()));
+            }
+            Ok(Some(exec_tool(
+                ctx,
+                "git_add",
+                serde_json::json!({"paths": paths}),
+            )?))
+        }
+        "branch" => {
+            let first = parts.next().unwrap_or("");
+            let (create, name) = if first == "-b" {
+                (true, parts.next().unwrap_or(""))
+            } else {
+                (false, first)
+            };
+            if name.is_empty() {
+                return Ok(Some(i18n::t(Msg::UsageCheckoutBranch).into()));
+            }
+            Ok(Some(exec_tool(
+                ctx,
+                "git_checkout",
+                serde_json::json!({"branch": name, "create": create}),
+            )?))
+        }
+        "diff" => {
+            let base = parts.next();
+            let args = if let Some(b) = base {
+                serde_json::json!({"base": b})
+            } else {
+                serde_json::json!({})
+            };
+            if haratsan_agent::tools::default_registry(ctx)
+                .get("git_diff")
+                .is_some()
+            {
+                Ok(Some(exec_tool(ctx, "git_diff", args)?))
+            } else {
+                Ok(Some(i18n::t(Msg::GitDiffUnavailable).into()))
+            }
+        }
+        _ => Ok(Some(i18n::t(Msg::UsageGit).into())),
     }
 }
 
@@ -804,24 +806,6 @@ fn run_ui(ctx: &AgentContext, sub: Option<&str>) -> Result<String> {
         }
         _ => Ok(i18n::t(Msg::UsageUi).into()),
     }
-}
-
-fn run_models() -> Result<String> {
-    let config = Config::load()?;
-    let models = haratsan_providers::list_models(&config.llm)?;
-    if models.is_empty() {
-        return Ok(i18n::t(Msg::ErrNoModels).into());
-    }
-    let current = config.llm.model.trim();
-    let mut lines = Vec::new();
-    for id in models {
-        if !current.is_empty() && id == current {
-            lines.push(format!("{id} *"));
-        } else {
-            lines.push(id);
-        }
-    }
-    Ok(lines.join("\n"))
 }
 
 fn run_providers() -> Result<String> {

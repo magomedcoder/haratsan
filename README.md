@@ -32,7 +32,7 @@ base_url = "http://127.0.0.1:8080/v1"
 
 ```bash
 haratsan --model <id>
-# or in TUI: /models, /providers, /model
+# or in TUI: /model, /providers
 ```
 
 Active provider id: `~/.haratsan/provider` (or the only entry in `[[providers]]`).
@@ -50,7 +50,7 @@ haratsan
 # Or open a path directly
 haratsan -w /path/to/project
 
-# Tests mode (write policy + /tests pipeline)
+# Tests mode (write policy + /test_dashboard pipeline)
 haratsan -w /path/to/project --mode tests
 
 # Health (in the session)
@@ -60,7 +60,7 @@ haratsan -w /path/to/project --mode tests
 On first launch (no `locale` in `~/.haratsan/haratsan.toml`, and no `--locale`), Haratsan asks for the UI language (English / Русский) and saves it.  
 Without a path, the TUI then opens the project picker: recent projects at the top (`*`), folders below to navigate and open a new one (`Enter` / `Ctrl+Enter`).
 
-In a session: type a prompt, or `/tests`, `/security`, `/wiki`, `/model`, `/help`.
+In a session: type a prompt, or `/test_dashboard`, `/security`, `/wiki`, `/model`, `/help`.
 
 Tabs: `Ctrl+T` new session, `Ctrl+Tab` switch; while busy `Enter` steers, `Alt+Enter` queues.  
 Slash commands and keys: [docs/usage.md](docs/usage.md).

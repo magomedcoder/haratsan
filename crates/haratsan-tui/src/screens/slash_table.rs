@@ -16,25 +16,8 @@ pub const SLASH_CMDS: &[&str] = &[
     "fetch",
     "browse",
     "web_search",
-    "status",
-    "log",
-    "commit",
-    "push",
-    "pull",
-    "stash",
-    "merge",
-    "rebase",
-    "squash",
-    "cherry_pick",
-    "revert",
-    "restore",
-    "init_repo",
-    "bisect",
-    "amend",
-    "show",
-    "add",
+    "git",
     "information",
-    "verbosity",
     "review",
     "auto_review",
     "create_patch",
@@ -45,24 +28,20 @@ pub const SLASH_CMDS: &[&str] = &[
     "fork",
     "graph",
     "duplicates",
-    "developer",
-    "committer",
-    "test",
+    "test_run",
     "stats",
     "usage",
     "schedule",
-    "workflows",
     "workflow",
     "init",
     "doctor",
-    "ui",
-    "models",
+    "test_ui",
     "providers",
     "workspace",
     "tools",
-    "scan",
-    "plan",
-    "tests",
+    "test_scan",
+    "test_plan",
+    "test_dashboard",
     "run",
     "clear",
     "audit",
@@ -87,9 +66,7 @@ pub const SLASH_CMDS: &[&str] = &[
     "session",
     "tab",
     "prune",
-    "diff",
-    "branch",
-    "propose_plan",
+    "test_propose_plan",
     "security",
     "model",
     "wiki",
@@ -109,8 +86,8 @@ pub fn slash_desc(cmd: &str) -> &'static str {
         "undo" => i18n::t(Msg::SlashUndo),
         "redo" => i18n::t(Msg::SlashRedo),
         "rewind" => i18n::t(Msg::SlashRewind),
-        "scan" => i18n::t(Msg::SlashScan),
-        "plan" => i18n::t(Msg::SlashPlan),
+        "test_scan" => i18n::t(Msg::SlashScan),
+        "test_plan" => i18n::t(Msg::SlashPlan),
         "run" => i18n::t(Msg::SlashRun),
         "clear" => i18n::t(Msg::SlashClear),
         "audit" => i18n::t(Msg::SlashAudit),
@@ -133,17 +110,15 @@ pub fn slash_desc(cmd: &str) -> &'static str {
         "recent" => i18n::t(Msg::SlashRecent),
         "session" => i18n::t(Msg::SlashSession),
         "prune" => i18n::t(Msg::SlashPrune),
-        "diff" => i18n::t(Msg::SlashDiff),
-        "branch" => i18n::t(Msg::SlashBranch),
-        "propose_plan" => i18n::t(Msg::SlashProposePlan),
+        "git" => i18n::t(Msg::SlashGit),
+        "test_propose_plan" => i18n::t(Msg::SlashProposePlan),
         "security" => i18n::t(Msg::SlashSecurity),
         "model" => i18n::t(Msg::SlashModel),
         "wiki" => i18n::t(Msg::SlashWiki),
-        "tests" => i18n::t(Msg::SlashTests),
+        "test_dashboard" => i18n::t(Msg::SlashTests),
         "init" => i18n::t(Msg::SlashInit),
         "doctor" => i18n::t(Msg::SlashDoctor),
-        "ui" => i18n::t(Msg::SlashUi),
-        "models" => i18n::t(Msg::SlashModels),
+        "test_ui" => i18n::t(Msg::SlashUi),
         "providers" => i18n::t(Msg::SlashProviders),
         "tools" => i18n::t(Msg::SlashTools),
         "workspace" => i18n::t(Msg::SlashWorkspace),
@@ -163,25 +138,7 @@ pub fn slash_desc(cmd: &str) -> &'static str {
         "fetch" => i18n::t(Msg::SlashFetch),
         "browse" => i18n::t(Msg::SlashBrowse),
         "web_search" => i18n::t(Msg::SlashWebSearch),
-        "status" => i18n::t(Msg::SlashStatus),
-        "log" => i18n::t(Msg::SlashLog),
-        "commit" => i18n::t(Msg::SlashCommit),
-        "push" => i18n::t(Msg::SlashPush),
-        "pull" => i18n::t(Msg::SlashPull),
-        "stash" => i18n::t(Msg::SlashStash),
-        "merge" => i18n::t(Msg::SlashMerge),
-        "rebase" => i18n::t(Msg::SlashRebase),
-        "squash" => i18n::t(Msg::SlashSquash),
-        "cherry_pick" => i18n::t(Msg::SlashCherryPick),
-        "revert" => i18n::t(Msg::SlashRevert),
-        "restore" => i18n::t(Msg::SlashRestore),
-        "init_repo" => i18n::t(Msg::SlashInitRepo),
-        "bisect" => i18n::t(Msg::SlashBisect),
-        "amend" => i18n::t(Msg::SlashAmend),
-        "show" => i18n::t(Msg::SlashShow),
-        "add" => i18n::t(Msg::SlashAdd),
         "information" => i18n::t(Msg::SlashInformation),
-        "verbosity" => i18n::t(Msg::SlashVerbosity),
         "review" => i18n::t(Msg::SlashReview),
         "auto_review" => i18n::t(Msg::SlashAutoReview),
         "create_patch" => i18n::t(Msg::SlashCreatePatch),
@@ -190,12 +147,9 @@ pub fn slash_desc(cmd: &str) -> &'static str {
         "agents" => i18n::t(Msg::SlashAgents),
         "tasks" => i18n::t(Msg::SlashTasks),
         "fork" => i18n::t(Msg::SlashFork),
-        "developer" => i18n::t(Msg::SlashDeveloper),
-        "committer" => i18n::t(Msg::SlashCommitter),
-        "test" => i18n::t(Msg::SlashTest),
+        "test_run" => i18n::t(Msg::SlashTest),
         "usage" => i18n::t(Msg::SlashUsage),
         "schedule" => i18n::t(Msg::SlashSchedule),
-        "workflows" => i18n::t(Msg::SlashWorkflows),
         "workflow" => i18n::t(Msg::SlashWorkflow),
         "modify_file" => i18n::t(Msg::SlashModifyFile),
         "tab" => i18n::t(Msg::SlashTab),
@@ -220,7 +174,7 @@ pub fn slash_args(cmd: &str) -> Option<Vec<(&'static str, &'static str)>> {
             ("approve", i18n::t(Msg::ArgAcceptPlan)),
             ("reject", i18n::t(Msg::ArgRejectPlan)),
         ],
-        "plan" | "propose_plan" | "tests" => vec![
+        "test_plan" | "test_propose_plan" | "test_dashboard" => vec![
             ("unit", "unit"),
             ("integration", "integration"),
             ("ui", "ui"),
@@ -232,10 +186,26 @@ pub fn slash_args(cmd: &str) -> Option<Vec<(&'static str, &'static str)>> {
             ("clear", i18n::t(Msg::ArgClearQueue)),
             ("delete", i18n::t(Msg::ArgDeleteN)),
         ],
-        "stash" => vec![
-            ("push", "stash push"),
-            ("pop", "stash pop"),
-            ("list", "stash list"),
+        "git" => vec![
+            ("status", i18n::t(Msg::SlashStatus)),
+            ("log", i18n::t(Msg::SlashLog)),
+            ("diff", i18n::t(Msg::SlashDiff)),
+            ("branch", i18n::t(Msg::SlashBranch)),
+            ("add", i18n::t(Msg::SlashAdd)),
+            ("commit", i18n::t(Msg::SlashCommit)),
+            ("amend", i18n::t(Msg::SlashAmend)),
+            ("push", i18n::t(Msg::SlashPush)),
+            ("pull", i18n::t(Msg::SlashPull)),
+            ("stash", i18n::t(Msg::SlashStash)),
+            ("merge", i18n::t(Msg::SlashMerge)),
+            ("rebase", i18n::t(Msg::SlashRebase)),
+            ("squash", i18n::t(Msg::SlashSquash)),
+            ("cherry_pick", i18n::t(Msg::SlashCherryPick)),
+            ("revert", i18n::t(Msg::SlashRevert)),
+            ("restore", i18n::t(Msg::SlashRestore)),
+            ("show", i18n::t(Msg::SlashShow)),
+            ("init", i18n::t(Msg::SlashInitRepo)),
+            ("bisect", i18n::t(Msg::SlashBisect)),
         ],
         "wiki" => vec![
             ("sync", i18n::t(Msg::ArgDownload)),
@@ -257,13 +227,12 @@ pub fn slash_args(cmd: &str) -> Option<Vec<(&'static str, &'static str)>> {
             ("create", i18n::t(Msg::ArgCreateName)),
             ("delete", i18n::t(Msg::ArgDeleteName)),
         ],
-        "verbosity" => vec![("show", "show"), ("info", "info"), ("debug", "debug")],
         "undo" | "redo" => vec![("force", i18n::t(Msg::ArgForceUndo))],
         "update" => vec![
             ("check", i18n::t(Msg::SlashVersion)),
             ("force", "reinstall latest"),
         ],
-        "ui" => vec![
+        "test_ui" => vec![
             ("init", "Playwright scaffold"),
             ("doctor", i18n::t(Msg::SlashDoctor)),
         ],
@@ -334,17 +303,29 @@ mod tests {
         let filtered: Vec<_> = SLASH_CMDS
             .iter()
             .copied()
+            .filter(|c| c.starts_with("test"))
+            .collect();
+        assert!(filtered.contains(&"test_plan"));
+        assert!(filtered.contains(&"test_dashboard"));
+        let plan_mode: Vec<_> = SLASH_CMDS
+            .iter()
+            .copied()
             .filter(|c| c.starts_with("pl"))
             .collect();
-        assert!(filtered.contains(&"plan"));
-        assert!(filtered.contains(&"plan_mode"));
+        assert!(plan_mode.contains(&"plan_mode"));
     }
 
     #[test]
     fn slash_args_mode_and_permissions() {
         assert!(slash_args("mode").is_some());
         assert!(slash_args("permissions").is_some());
+        assert!(slash_args("git").is_some());
         assert!(slash_args("help").is_none());
+        let git_args = slash_args_filtered("git", "st");
+        assert_eq!(
+            git_args.iter().map(|(v, _)| *v).collect::<Vec<_>>(),
+            vec!["status", "stash"]
+        );
         let filtered = slash_args_filtered("mode", "t");
         assert_eq!(
             filtered.iter().map(|(v, _)| *v).collect::<Vec<_>>(),

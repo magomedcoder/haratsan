@@ -35,7 +35,7 @@ Without a subcommand, Haratsan opens the TUI. `--plain` needs `-w PATH`.
 | `-V`, `--version`      | Version                                         |
 
 `[[providers]]` and `agent_auto_approve` come from `~/.haratsan/haratsan.toml`.  
-Model: `--model` or `/model` / `/models`. Provider: `/providers` / `~/.haratsan/provider`.  
+Model: `--model` or `/model`. Provider: `/providers` / `~/.haratsan/provider`.  
 Locale: `--locale` -> `LANG` -> `locale` in toml -> `en`.  
 Config keys: [config.md](config.md).
 
@@ -109,7 +109,7 @@ A one-line tool call such as `-> list_dir({"path":"."})` stays on one line. Diff
 
 Type `/` to open the command palette (`↑↓` `Tab` `Enter`).
 
-For commands with discrete parameters (`mode`, `permissions`, `plan_mode`, `plan`, ...), after you pick the command a second **args** palette appears - choose the value with `↑↓` / `Enter` instead of typing it. Esc returns to the command line.
+For commands with discrete parameters (`mode`, `permissions`, `plan_mode`, `test_plan`, ...), after you pick the command a second **args** palette appears - choose the value with `↑↓` / `Enter` instead of typing it. Esc returns to the command line.
 
 There is **no** `/theme` - one fixed palette.
 
@@ -118,7 +118,7 @@ There is **no** `/theme` - one fixed palette.
 | Command                      | Description                                                                      |
 | ---------------------------- | -------------------------------------------------------------------------------- |
 | `/help`                      | Commands and keybinds                                                            |
-| `/mode`                      | Agent mode (`coding` \| `tests`)                                                 |
+| `/mode` [`coding`\|`tests`]  | Show or switch agent mode; `/mode coding` returns to production edits            |
 | `/voice`                     | Listening status, or `on` \| `off` \| `status` \| `devices`                      |
 | `/plan_mode`                 | Plan mode (`on` \| `off` \| `toggle` \| `approve` \| `reject`)                   |
 | `/permissions`               | Write approvals (`auto` \| `prompt` \| `readonly` \| `dry-run` \| `show`)        |
@@ -130,10 +130,7 @@ There is **no** `/theme` - one fixed palette.
 | `/undo` [`force`]            | Undo last agent edits; restored prompt returns to the composer                   |
 | `/redo` [`force`]            | Redo the last undone agent edits                                                 |
 | `/rewind` [`id`] [`force`]   | Open the checkpoint browser, or restore a turn; the browser previews file deltas |
-| `/developer`                 | Force coding mode                                                                |
-| `/committer`                 | Committer role hint                                                              |
 | `/information`               | Session / project info                                                           |
-| `/verbosity`                 | Log level note (`show` \| `info` \| `debug`)                                     |
 | `/stats`                     | Session statistics                                                               |
 | `/usage`                     | Audit summary and checkpoint count                                               |
 | `/version`                   | Current vs latest release                                                        |
@@ -144,35 +141,34 @@ There is **no** `/theme` - one fixed palette.
 
 ### Project & analysis
 
-| Command              | Description                                                                              |
-| -------------------- | ---------------------------------------------------------------------------------------- |
-| `/scan`              | Language, package, test command                                                          |
-| `/plan`              | Build/save test plan (`unit` \| `integration` \| `ui` \| `contract` \| `all`)            |
-| `/tests` [`kind`]    | Failed-test dashboard: stack, reproduce, repair, re-run; flaky quarantine; coverage eval |
-| `/propose_plan`      | Plan overlay before run (same kinds)                                                     |
-| `/test`              | Run project tests                                                                        |
-| `/grep`              | Regex search in the repo                                                                 |
-| `/symbol`            | Symbol definition                                                                        |
-| `/refs`              | References to a symbol                                                                   |
-| `/search`            | Hybrid search (lexical + semantic when embeddings on)                                    |
-| `/index` [`rebuild`] | Unified index status / full rebuild (Merkle, chunks, lexical, graph, ...)                |
-| `/map`               | Project structure map                                                                    |
-| `/list_files`        | List project files                                                                       |
-| `/graph`             | Code graph                                                                               |
-| `/duplicates`        | Find duplicates                                                                          |
-| `/audit`             | Capabilities / audit summary                                                             |
-| `/tools`             | List agent tools                                                                         |
-| `/init`              | Seed `.haratsan/` skills, knowledge, agents, tasks                                       |
-| `/doctor`            | Environment health check                                                                 |
-| `/ui`                | Playwright (`init` \| `doctor`)                                                          |
-| `/models`            | List LLM models                                                                          |
-| `/providers`         | List LLM providers                                                                       |
-| `/workspace`         | Workspaces (`list` \| `create` \| `delete`)                                              |
-| `/skills`            | List skills                                                                              |
-| `/knowledge`         | Knowledge base                                                                           |
-| `/agents`            | Built-in agents                                                                          |
-| `/tasks`             | Tasks                                                                                    |
-| `/fork`              | Run an explore subagent                                                                  |
+| Command                    | Description                                                                              |
+| -------------------------- | ---------------------------------------------------------------------------------------- |
+| `/test_scan`               | Language, package, test command                                                          |
+| `/test_plan`               | Build/save test plan (`unit` \| `integration` \| `ui` \| `contract` \| `all`)            |
+| `/test_dashboard` [`kind`] | Failed-test dashboard: stack, reproduce, repair, re-run; flaky quarantine; coverage eval |
+| `/test_propose_plan`       | Plan overlay before run (same kinds)                                                     |
+| `/test_run`                | Run project tests                                                                        |
+| `/grep`                    | Regex search in the repo                                                                 |
+| `/symbol`                  | Symbol definition                                                                        |
+| `/refs`                    | References to a symbol                                                                   |
+| `/search`                  | Hybrid search (lexical + semantic when embeddings on)                                    |
+| `/index` [`rebuild`]       | Unified index status / full rebuild (Merkle, chunks, lexical, graph, ...)                |
+| `/map`                     | Project structure map                                                                    |
+| `/list_files`              | List project files                                                                       |
+| `/graph`                   | Code graph                                                                               |
+| `/duplicates`              | Find duplicates                                                                          |
+| `/audit`                   | Capabilities / audit summary                                                             |
+| `/tools`                   | List agent tools                                                                         |
+| `/init`                    | Seed `.haratsan/` skills, knowledge, agents, tasks                                       |
+| `/doctor`                  | Environment health check                                                                 |
+| `/test_ui`                 | Playwright (`init` \| `doctor`)                                                          |
+| `/providers`               | List LLM providers                                                                       |
+| `/workspace`               | Workspaces (`list` \| `create` \| `delete`)                                              |
+| `/skills`                  | List skills                                                                              |
+| `/knowledge`               | Knowledge base                                                                           |
+| `/agents`                  | Built-in agents                                                                          |
+| `/tasks`                   | Tasks                                                                                    |
+| `/fork`                    | Run an explore subagent                                                                  |
 
 ### Files & documents
 
@@ -191,30 +187,30 @@ Bins on `PATH`. Converted output under `~/.haratsan/projects/<hash>/docs/convert
 
 ### Git
 
-| Command         | Description                                                                                                                                        |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/status`       | `git status`                                                                                                                                       |
-| `/log`          | `git log`                                                                                                                                          |
-| `/diff`         | Diff overlay: scopes `1` turn `2` working `3` branch `4` committed; `u`/`v` unified/split; file tree; Space select; `r` reject; `a` apply selected |
-| `/branch`       | Switch branch (overlay)                                                                                                                            |
-| `/add`          | `git add`                                                                                                                                          |
-| `/commit`       | Create commit                                                                                                                                      |
-| `/amend`        | Amend last commit                                                                                                                                  |
-| `/push`         | `git push`                                                                                                                                         |
-| `/pull`         | `git pull`                                                                                                                                         |
-| `/stash`        | Stash (`push` \| `pop` \| `list`)                                                                                                                  |
-| `/merge`        | `git merge`                                                                                                                                        |
-| `/rebase`       | `git rebase`                                                                                                                                       |
-| `/squash`       | Squash commits                                                                                                                                     |
-| `/cherry_pick`  | Cherry-pick                                                                                                                                        |
-| `/revert`       | Revert commit                                                                                                                                      |
-| `/restore`      | Restore files                                                                                                                                      |
-| `/show`         | `git show`                                                                                                                                         |
-| `/init_repo`    | `git init`                                                                                                                                         |
-| `/bisect`       | `git bisect`                                                                                                                                       |
-| `/review`       | Code review in the transcript without writing to session history                                                                                   |
-| `/auto_review`  | Short review in the transcript without writing to session history                                                                                  |
-| `/create_patch` | Create patch                                                                                                                                       |
+| Command            | Description                                                                                                                                        |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/git status`      | `git status`                                                                                                                                       |
+| `/git log`         | `git log`                                                                                                                                          |
+| `/git diff`        | Diff overlay: scopes `1` turn `2` working `3` branch `4` committed; `u`/`v` unified/split; file tree; Space select; `r` reject; `a` apply selected |
+| `/git branch`      | Switch branch (overlay)                                                                                                                            |
+| `/git add`         | `git add`                                                                                                                                          |
+| `/git commit`      | Create commit                                                                                                                                      |
+| `/git amend`       | Amend last commit                                                                                                                                  |
+| `/git push`        | `git push`                                                                                                                                         |
+| `/git pull`        | `git pull`                                                                                                                                         |
+| `/git stash`       | Stash (`push` \| `pop` \| `list`)                                                                                                                  |
+| `/git merge`       | `git merge`                                                                                                                                        |
+| `/git rebase`      | `git rebase`                                                                                                                                       |
+| `/git squash`      | Squash commits                                                                                                                                     |
+| `/git cherry_pick` | Cherry-pick                                                                                                                                        |
+| `/git revert`      | Revert commit                                                                                                                                      |
+| `/git restore`     | Restore files                                                                                                                                      |
+| `/git show`        | `git show`                                                                                                                                         |
+| `/git init`        | `git init`                                                                                                                                         |
+| `/git bisect`      | `git bisect`                                                                                                                                       |
+| `/review`          | Code review in the transcript without writing to session history                                                                                   |
+| `/auto_review`     | Short review in the transcript without writing to session history                                                                                  |
+| `/create_patch`    | Create patch                                                                                                                                       |
 
 ### Build, shell, web
 
@@ -233,7 +229,7 @@ Bins on `PATH`. Converted output under `~/.haratsan/projects/<hash>/docs/convert
 | `/security` [`deep`\|`sarif`\|`github`] | Findings -> explain -> patch -> review; `v` review, `s` SARIF; GitHub annotations via `/security github`                          |
 | `/wiki` [`ui`]                          | Wiki overlay; `d` drift vs code, `u` rewrite cache after a refactor; also `sync`/`analyze`/`run`/`status`/`drift`/`update`/`help` |
 | `/mcp`                                  | MCP servers (if configured)                                                                                                       |
-| `/workflow` / `/workflows`              | List / run workflows from `~/.haratsan/workflows`                                                                                 |
+| `/workflow`                             | List / run workflows from `~/.haratsan/workflows`                                                                                 |
 | `/schedule`                             | Schedule help / list                                                                                                              |
 | `/manual`                               | Built-in manual overlay                                                                                                           |
 | `/recent`                               | Recent **projects**                                                                                                               |

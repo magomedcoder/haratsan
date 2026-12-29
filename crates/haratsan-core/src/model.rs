@@ -66,8 +66,8 @@ impl std::str::FromStr for AgentMode {
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         match s.trim().to_ascii_lowercase().as_str() {
-            "coding" | "code" | "dev" | "developer" => Ok(Self::Coding),
-            "tests" | "test" => Ok(Self::Tests),
+            "coding" => Ok(Self::Coding),
+            "tests" => Ok(Self::Tests),
             other => Err(format!("unknown agent mode: {other} (coding|tests)")),
         }
     }

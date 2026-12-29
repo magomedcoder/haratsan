@@ -1641,10 +1641,28 @@ impl SessionScreen {
     }
 
     fn handle_slash(&mut self, cmd: &str) -> SessionAction {
+        let cmd = cmd.trim();
         let mut parts = cmd.split_whitespace();
         let name = parts.next().unwrap_or("");
+        if name == "git" {
+            match parts.next() {
+                None => {
+                    self.push_system(i18n::t(Msg::UsageGit).into());
+                    return SessionAction::None;
+                }
+                Some("diff") => {
+                    self.overlay = Some(Overlay::Diff(DiffOverlay::from_git(&self.path)));
+                    return SessionAction::None;
+                }
+                Some("branch") => {
+                    self.overlay = Some(Overlay::Branch(BranchOverlay::from_git(&self.path)));
+                    return SessionAction::None;
+                }
+                Some(_) => {}
+            }
+        }
         match name {
-            "help" | "h" | "?" => {
+            "help" => {
                 self.push_system(Self::help_text());
             }
             "voice" => {
@@ -1664,7 +1682,7 @@ impl SessionScreen {
                 let query = cmd.strip_prefix("find").unwrap_or("").trim();
                 self.open_find(query);
             }
-            "exit" | "quit" | "q" => return SessionAction::Quit,
+            "exit" => return SessionAction::Quit,
             "mode" => {
                 let arg = parts.next();
                 match arg {
@@ -1839,7 +1857,7 @@ impl SessionScreen {
                         .push_system(i18n::tr(Msg::AuditFailed, &[("err", &format!("{err:#}"))])),
                 }
             }
-            "scan" => match haratsan_lang::discover::discover(&self.path) {
+            "test_scan" => match haratsan_lang::discover::discover(&self.path) {
                 Ok(profile) => self.push_system(i18n::tr(
                     Msg::ScanSummary,
                     &[
@@ -1852,7 +1870,7 @@ impl SessionScreen {
                     self.push_system(i18n::tr(Msg::ScanFailed, &[("err", &format!("{err:#}"))]))
                 }
             },
-            "plan" => {
+            "test_plan" => {
                 let kind_str = parts.next().unwrap_or("unit");
                 match (
                     kind_str.parse::<TestKind>(),
@@ -1888,7 +1906,7 @@ impl SessionScreen {
                     }
                 }
             }
-            "propose_plan" => {
+            "test_propose_plan" => {
                 let kind_str = parts.next().unwrap_or("unit");
                 match (
                     kind_str.parse::<TestKind>(),
@@ -2110,7 +2128,7 @@ impl SessionScreen {
                 ))))
             }
             "tab" => return SessionAction::NewSessionTab,
-            "session" | "sessions" => {
+            "session" => {
                 let arg = parts.next().unwrap_or("");
                 match arg {
                     "" => {
@@ -2184,7 +2202,6 @@ impl SessionScreen {
                     )),
                 }
             }
-            "diff" => self.overlay = Some(Overlay::Diff(DiffOverlay::from_git(&self.path))),
             "security" => match parts.next() {
                 Some("sarif") => self.export_security("sarif"),
                 Some("github") => self.export_security("github"),
@@ -2196,7 +2213,7 @@ impl SessionScreen {
                         Some(Overlay::Security(SecurityOverlay::scan(&self.path, false)));
                 }
             },
-            "tests" => {
+            "test_dashboard" => {
                 let kind_str = parts.next().unwrap_or("all");
                 let kind = kind_str.parse::<TestKind>().unwrap_or(TestKind::All);
                 if self.mode != AgentMode::Tests {
@@ -2208,7 +2225,6 @@ impl SessionScreen {
                 }
                 self.overlay = Some(Overlay::Tests(TestsOverlay::open(&self.path, kind)));
             }
-            "branch" => self.overlay = Some(Overlay::Branch(BranchOverlay::from_git(&self.path))),
             "model" => {
                 let filter = cmd.strip_prefix("model").unwrap_or("").trim();
                 self.open_model_overlay(if filter.is_empty() {
@@ -2345,7 +2361,7 @@ impl SessionScreen {
                             Ok(Some(out)) => {
                                 self.plan_mode = ctx.plan.enabled();
                                 if other == "doctor"
-                                    || (other == "ui"
+                                    || (other == "test_ui"
                                         && cmd.split_whitespace().nth(1) == Some("doctor"))
                                 {
                                     self.push_system_expanded(out);
