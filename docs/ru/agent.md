@@ -26,7 +26,10 @@ haratsan -w /путь/к/проекту --session <id>
 
 ## Голос
 
-`/voice on` включает слух и озвучку в TUI. `/voice off` выключает их. `/voice` и `/voice status` показывают текущее состояние. Речь и набор идут в того же агента `coding` / `tests`: slash, `!shell`, tools, permissions и история сессии. `/voice on` и `/voice status` скачивают `libvosk` в `~/.haratsan/lib` и модели STT/TTS в `~/.cache/vosk`, если их ещё нет. При первом запуске TUI показывает ход скачивания и распаковки. STT скачивает точную модель: `vosk-model-ru-0.42` для русского и `vosk-model-en-us-0.22` для английского. В чате остаётся полный ответ агента. Вслух звучит простая версия финального текста. Пока звучит ответ, STT ждёт окончания реплики. Пока идёт agent job, сказанная фраза направляет текущий ход, как Enter. Запись и shell подтверждаются обычным TUI `y` / `n`. Справа в статус-баре видна фаза голоса. Живой текст STT показывается над composer. `/voice status` показывает, слышит ли режим, микрофон, динамики, `libvosk` и модели STT/TTS. Подкоманды: `on` / `off` / `status` / `devices`. `/voice devices` открывает TUI-выбор микрофона и динамиков. Пока открыт TUI, в `~/.haratsan/logs/tui.log` пишутся только ошибки.
+`/voice on` включает слух и озвучку в TUI.
+`/voice off` выключает их. `/voice` и `/voice status` показывают текущее состояние.
+`/voice status` показывает, слышит ли режим, микрофон, динамики, `libvosk` и модели STT/TTS.
+Подкоманды: `on` / `off` / `status` / `devices`. `/voice devices` открывает TUI-выбор микрофона и динамиков.
 
 ## Цикл агента (write-first)
 
@@ -63,7 +66,7 @@ haratsan -w /путь/к/проекту --session <id>
 | Shell     | whitelist argv tools; Docker только если `run.allow_docker`                                                                                                                          |
 | Анализ    | `/map`, `/symbol`, `/refs`, `/search` (hybrid), `/index`; tools `lexical_search`, `prepare_edit_context`, `explore_project`; IndexService в `~/.haratsan/projects/<hash>/workspace/` |
 | Документы | `/show_file`, `/convert` (PDF/office/OCR)                                                                                                                                            |
-| Security  | `/security` - explain -> review patch -> apply                                                                                                                                       |
+| Security  | `/security` - explain -> патч -> review; SARIF и аннотации GitHub                                                                                                                    |
 | Тесты     | `/tests`, `/mode tests`                                                                                                                                                              |
 | Wiki      | `/wiki`                                                                                                                                                                              |
 | MCP / SSH | при включении в конфиге                                                                                                                                                              |
@@ -94,13 +97,13 @@ haratsan -w /проект --mode tests
 
 В TUI:
 
-| Slash / клавиша | Роль                                                                        |
-| --------------- | --------------------------------------------------------------------------- |
-| `/tests` [kind] | Overlay: scan -> plan; `g` generate, `t` run, `f` fix failed, `a` full      |
-| `/scan`         | Профиль проекта                                                             |
-| `/plan` [kind]  | Построить/сохранить coverage-план (`~/.haratsan/projects/<hash>/plan.json`) |
-| `/test`         | Запустить test-команду проекта                                              |
-| промпт / `/run` | Агент с `write_test` / `run_tests` / `repair_test`                          |
+| Slash / клавиша | Роль                                                                                |
+| --------------- | ----------------------------------------------------------------------------------- |
+| `/tests` [kind] | Dashboard: stack, `r` reproduce, `t` повтор, `f` repair, `Q` карантин, `e` coverage |
+| `/scan`         | Профиль проекта                                                                     |
+| `/plan` [kind]  | Построить/сохранить coverage-план (`~/.haratsan/projects/<hash>/plan.json`)         |
+| `/test`         | Запустить test-команду проекта                                                      |
+| промпт / `/run` | Агент с `write_test` / `run_tests` / `repair_test`                                  |
 
 Цепочка внутри:
 
@@ -123,7 +126,7 @@ UI target берётся из `playwright.config` `use.baseURL` (обязате�
 
 ### Wiki -> UI-сценарии
 
-В TUI: overlay `/wiki` (`status` / `sync` / `analyze` / `run`).  
+В TUI: overlay `/wiki` (`status` / `sync` / `analyze` / `run` / `drift` / `update`).  
 Кэш в `~/.haratsan/projects/<hash>/wiki/`. См. [usage.md](usage.md).
 
 ### Doctor
@@ -158,12 +161,12 @@ UI target берётся из `playwright.config` `use.baseURL` (обязате�
 
 Управляет подтверждениями для tools **Write** и **Shell**.
 
-| Режим      | Смысл                                                                      |
-| ---------- | -------------------------------------------------------------------------- |
-| `auto`     | Approve writes/shell (по умолчанию при `run.agent_auto_approve = true`)    |
-| `prompt`   | Спрашивать каждый раз                                                      |
-| `readonly` | Отказ в запись без confirm (типичный старт TUI, если auto_approve = false) |
-| `dry-run`  | Симуляция; без side effects                                                |
+| Режим      | Смысл                                                                                                             |
+| ---------- | ----------------------------------------------------------------------------------------------------------------- |
+| `auto`     | Approve writes/shell (по умолчанию при `run.agent_auto_approve = true`); неразобранный shell всё равно спрашивает |
+| `prompt`   | Спрашивать каждый раз; modal показывает argv, cwd и короткий diff                                                 |
+| `readonly` | Отказ в запись без confirm (типичный старт TUI, если auto_approve = false)                                        |
+| `dry-run`  | Симуляция; без side effects                                                                                       |
 
 ```bash
 # Запуск TUI в dry-run

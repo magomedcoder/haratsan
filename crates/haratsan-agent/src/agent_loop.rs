@@ -23,6 +23,18 @@ pub enum ActivityMsg {
         arguments: String,
         label: String,
     },
+    ToolDiff {
+        path: String,
+        diff: String,
+    },
+    ToolFindings {
+        path: String,
+        text: String,
+    },
+    Compact {
+        done: String,
+        remaining: String,
+    },
     Done {
         label: String,
     },
@@ -141,11 +153,16 @@ impl<'a> AgentLoop<'a> {
                 }
             }
 
-            maybe_compact(
+            if let Some(note) = maybe_compact(
                 self.ctx.llm.as_ref(),
                 session,
                 self.ctx.config.run.max_context_chars,
-            )?;
+            )? {
+                self.emit_activity(ActivityMsg::Compact {
+                    done: note.done,
+                    remaining: note.remaining,
+                });
+            }
 
             self.step_model(&mut progress, turn);
             session.turns = session.turns.saturating_add(1);
@@ -202,6 +219,7 @@ impl<'a> AgentLoop<'a> {
             }
 
             if !cancelled {
+                let mut wrote = false;
                 for tc in rest {
                     if self.ctx.cancel.load(Ordering::SeqCst) {
                         cancelled = true;
@@ -215,10 +233,20 @@ impl<'a> AgentLoop<'a> {
                         Ok(s) => s,
                         Err(err) => i18n::tr(Msg::AgentToolError, &[("err", &format!("{err:#}"))]),
                     };
+                    if matches!(
+                        self.registry.get(&tc.function.name).map(|t| t.kind()),
+                        Some(ToolKind::Write)
+                    ) {
+                        wrote = true;
+                    }
                     info!(tool = %tc.function.name, "tool_result");
                     session
                         .messages
                         .push(ChatMessage::tool(&tc.id, truncate_result(&content)));
+                }
+                if wrote && !self.ctx.dry_run {
+                    self.ctx.checkpoints.finish_turn();
+                    self.ctx.checkpoints.begin_turn("write batch");
                 }
             }
 
@@ -359,9 +387,11 @@ impl<'a> AgentLoop<'a> {
             return Ok(i18n::tr(Msg::AgentPlanModeDenied, &[("name", name)]));
         }
         let preview = arguments.chars().take(120).collect::<String>();
-        if !self.ctx.permissions.allow(tool.kind(), name, &preview) {
+        let ask = build_confirm_ask(self.ctx, name, &args, &preview);
+        if !self.ctx.permissions.allow_ask(tool.kind(), &ask) {
             return Ok(i18n::t(Msg::AgentUserDenied).into());
         }
+        let mut before = snapshot_write_paths(self.ctx, tool.kind(), &args);
         if matches!(tool.kind(), ToolKind::Write) && !self.ctx.dry_run {
             let paths = checkpoint_paths(&args);
             if !paths.is_empty() {
@@ -373,8 +403,178 @@ impl<'a> AgentLoop<'a> {
                 }
             }
         }
-        tool.execute(self.ctx, &args)
+        let result = tool.execute(self.ctx, &args)?;
+        if matches!(tool.kind(), ToolKind::Write) && !self.ctx.dry_run {
+            for rel in extra_write_paths(name, &result) {
+                if !before.iter().any(|(p, _)| p == &rel) {
+                    self.ctx.checkpoints.record_rels(std::slice::from_ref(&rel));
+                    let old = String::new();
+                    before.push((rel, old));
+                }
+            }
+        }
+        self.emit_write_diffs(&before);
+        self.emit_write_findings(&before);
+        Ok(result)
     }
+
+    fn emit_write_diffs(&self, before: &[(String, String)]) {
+        for (rel, old) in before {
+            let abs = self.ctx.profile.root.join(rel);
+            let new = std::fs::read_to_string(&abs).unwrap_or_default();
+            let diff = haratsan_core::diff::unified(rel, old, &new);
+            if !diff.trim().is_empty() {
+                self.emit_activity(ActivityMsg::ToolDiff {
+                    path: rel.clone(),
+                    diff,
+                });
+            }
+        }
+    }
+
+    fn emit_write_findings(&self, before: &[(String, String)]) {
+        if before.is_empty() || !self.ctx.config.security.enabled {
+            return;
+        }
+        let Ok(report) = haratsan_security::scan_with_config(
+            &self.ctx.profile,
+            &self.ctx.config.security,
+            Some(self.ctx.config.security.deep),
+        ) else {
+            return;
+        };
+        for (rel, _) in before {
+            let hits: Vec<_> = report
+                .findings
+                .iter()
+                .filter(|f| {
+                    let p = f.path.to_string_lossy();
+                    p == rel.as_str() || p.ends_with(rel) || rel.ends_with(p.as_ref())
+                })
+                .collect();
+            if hits.is_empty() {
+                continue;
+            }
+            let mut text = format!("security {rel}\n");
+            for f in hits.into_iter().take(8) {
+                text.push_str(&format!(
+                    "  [{}] {}:{} {}\n",
+                    f.severity.as_str(),
+                    f.path.display(),
+                    f.start_line,
+                    f.title
+                ));
+            }
+            self.emit_activity(ActivityMsg::ToolFindings {
+                path: rel.clone(),
+                text,
+            });
+        }
+    }
+}
+
+fn extra_write_paths(name: &str, result: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    if matches!(name, "write_test" | "repair_test" | "convert_document") {
+        for line in result.lines() {
+            if let Some(rest) = line.strip_prefix("path: ") {
+                let p = rest.trim();
+                if !p.is_empty() {
+                    out.push(p.to_string());
+                }
+            }
+        }
+    }
+    if name == "security_patch" {
+        for line in result.lines() {
+            if let Some(rest) = line.strip_prefix("+++ b/") {
+                out.push(rest.trim().to_string());
+            }
+        }
+    }
+    out
+}
+
+fn build_confirm_ask(
+    ctx: &crate::AgentContext,
+    name: &str,
+    args: &serde_json::Value,
+    preview: &str,
+) -> crate::permissions::ConfirmAsk {
+    let cwd = args
+        .get("cwd")
+        .and_then(|v| v.as_str())
+        .unwrap_or(".")
+        .to_string();
+    let command = args
+        .get("command")
+        .and_then(|v| v.as_str())
+        .unwrap_or(preview);
+    let mut ask = crate::permissions::confirm_ask(name, command, &cwd, "");
+    if name.contains("shell") {
+        ask.preview = command.to_string();
+    } else {
+        ask.preview = preview.to_string();
+        ask.unparseable = false;
+        if let Some(path) = args.get("path").and_then(|v| v.as_str()) {
+            let abs = ctx.profile.root.join(path);
+            let old = std::fs::read_to_string(&abs).unwrap_or_default();
+            let new = proposed_write_text(args, &old);
+            ask.diff = haratsan_core::diff::short_unified(path, &old, &new, 12);
+            ask.argv = vec![name.to_string(), path.to_string()];
+        }
+    }
+    ask.cwd = if cwd.is_empty() {
+        ctx.profile.root.display().to_string()
+    } else {
+        ctx.profile.root.join(&cwd).display().to_string()
+    };
+    ask
+}
+
+fn proposed_write_text(args: &serde_json::Value, old: &str) -> String {
+    if let Some(content) = args.get("content").and_then(|v| v.as_str()) {
+        if args.get("old").is_some() {
+            let old_frag = args.get("old").and_then(|v| v.as_str()).unwrap_or("");
+            let new_frag = args
+                .get("new")
+                .or_else(|| args.get("content"))
+                .and_then(|v| v.as_str())
+                .unwrap_or("");
+            return old.replacen(old_frag, new_frag, 1);
+        }
+        return content.to_string();
+    }
+    if let (Some(old_frag), Some(new_frag)) = (
+        args.get("old").and_then(|v| v.as_str()),
+        args.get("new").and_then(|v| v.as_str()),
+    ) {
+        return old.replacen(old_frag, new_frag, 1);
+    }
+    old.to_string()
+}
+
+fn snapshot_write_paths(
+    ctx: &crate::AgentContext,
+    kind: ToolKind,
+    args: &serde_json::Value,
+) -> Vec<(String, String)> {
+    if kind != ToolKind::Write || ctx.dry_run {
+        return Vec::new();
+    }
+    let mut paths = checkpoint_paths(args);
+    if paths.is_empty()
+        && let Some(path) = args.get("path").and_then(|v| v.as_str())
+    {
+        paths.push(path.to_string());
+    }
+    paths
+        .into_iter()
+        .map(|rel| {
+            let old = std::fs::read_to_string(ctx.profile.root.join(&rel)).unwrap_or_default();
+            (rel, old)
+        })
+        .collect()
 }
 
 fn progress_reconnect(attempt: u32) {

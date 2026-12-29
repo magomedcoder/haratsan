@@ -56,14 +56,18 @@ Model: `--model` или `/model` / `/models`. Provider: `/providers` / `~/.harat
 | `Alt+Delete`                            | Закрыть текущую вкладку                                     |
 | `Ctrl+R`                                | Поиск по истории ввода                                      |
 | `Ctrl+X` `Ctrl+E`                       | Внешний редактор                                            |
-| `y` / `Enter`                           | Разрешить tool                                              |
+| `Ctrl+G`                                | Развернуть или свернуть последний свёрнутый блок в чате     |
+| `y` / `Enter`                           | Разрешить tool один раз                                     |
+| `s` / `p`                               | Разрешить tool для сессии / проекта                         |
 | `n` / `Esc`                             | Отклонить tool                                              |
+| `d` / `D`                               | Запретить tool для сессии / проекта                         |
+| `Ctrl+P`                                | Палитра команд (slash и клавиши)                            |
 | Мышь                                    | Выделение / копирование / вставка как в терминале           |
 | `Up` / `Down` / `PgUp` / `PgDn`         | Прокрутка сообщений чата                                    |
 | `Ctrl+A` / `Ctrl+E`                     | Начало / конец строки                                       |
 | `Ctrl+W` / `Ctrl+U` / `Ctrl+K`          | Удалить слово / до начала / до конца                        |
 | `Ctrl+Y`                                | Yank                                                        |
-| `Ctrl+P` / `Ctrl+N`                     | История                                                     |
+| `Ctrl+N`                                | История ввода                                               |
 | `Ctrl+←` / `Ctrl+→`                     | По словам                                                   |
 | `Ctrl+V` / `Shift+Insert`               | Вставка                                                     |
 
@@ -97,7 +101,9 @@ Composer доступен, пока идёт job. Очередь: `/pending list
 
 `!<команда>` запускает shell, stdout/stderr идут в transcript (не агенту). `/btw <вопрос>` отвечает по контексту сессии без записи в историю. `/find [текст]` ищет по загруженным сообщениям (Enter / Shift+Enter - шаг, Esc - закрыть).
 
-Сообщения чата показывают Markdown: заголовки, списки, цитаты, таблицы, блоки кода, `code`, **bold**, _italic_, ~~strike~~ и ссылки.
+Сообщения чата показывают Markdown: заголовки, списки, цитаты, таблицы, блоки кода, `code`, **bold**, _italic_, ~~strike~~, ссылки, диаграммы Mermaid по ширине панели и формулы (`$...$`, `$$...$$`).
+
+Однострочный вызов tool, например `-> list_dir({"path":"."})`, остаётся одной строкой. Diff и другие tool-блоки длиннее восьми строк сначала свёрнуты; `Ctrl+G` открывает или закрывает последний свёрнутый блок.
 
 ## Slash-палитра
 
@@ -120,9 +126,10 @@ Composer доступен, пока идёт job. Очередь: `/pending list
 | `/tab`                       | Новая вкладка сессии на текущем проекте                                    |
 | `/run <prompt>`              | Запуск агента с промптом                                                   |
 | `/clear`                     | Очистить сообщения текущего чата                                           |
-| `/compact`                   | Сжать историю чата                                                         |
-| `/undo` [`force`]            | Отменить последние правки агента                                           |
-| `/rewind` [`id`] [`force`]   | Список или восстановление checkpoint                                       |
+| `/compact`                   | Сжать историю чата; footer показывает сделано / осталось                   |
+| `/undo` [`force`]            | Отменить последние правки агента; prompt возвращается в composer           |
+| `/redo` [`force`]            | Вернуть последние отменённые правки                                        |
+| `/rewind` [`id`] [`force`]   | Браузер checkpoint с preview дельт или восстановление хода                 |
 | `/developer`                 | Форс режима coding                                                         |
 | `/committer`                 | Подсказка роли committer                                                   |
 | `/information`               | Инфо о сессии / проекте                                                    |
@@ -137,35 +144,35 @@ Composer доступен, пока идёт job. Очередь: `/pending list
 
 ### Проект и анализ
 
-| Команда              | Описание                                                                      |
-| -------------------- | ----------------------------------------------------------------------------- |
-| `/scan`              | Язык, пакет, test command                                                     |
-| `/plan`              | План тестов (`unit` \| `integration` \| `ui` \| `contract` \| `all`)          |
-| `/tests` [`kind`]    | Overlay конвейера тестов: scan->plan; `g`/`t`/`f`/`a` - generate/run/fix/full |
-| `/propose_plan`      | Overlay плана перед run (те же kinds)                                         |
-| `/test`              | Запуск тестов проекта                                                         |
-| `/grep`              | Regex-поиск по репо                                                           |
-| `/symbol`            | Определение символа                                                           |
-| `/refs`              | Ссылки на символ                                                              |
-| `/search`            | Hybrid-поиск (lexical + semantic при embeddings)                              |
-| `/index` [`rebuild`] | Единый статус / полный rebuild (Merkle, chunks, lexical, graph, ...)          |
-| `/map`               | Карта структуры проекта                                                       |
-| `/list_files`        | Список файлов                                                                 |
-| `/graph`             | Граф кода                                                                     |
-| `/duplicates`        | Поиск дубликатов                                                              |
-| `/audit`             | Сводка возможностей                                                           |
-| `/tools`             | Список tool агента                                                            |
-| `/init`              | Seed `.haratsan/` skills, knowledge, agents, tasks                            |
-| `/doctor`            | Проверка окружения                                                            |
-| `/ui`                | Playwright (`init` \| `doctor`)                                               |
-| `/models`            | Список LLM models                                                             |
-| `/providers`         | Список LLM providers                                                          |
-| `/workspace`         | Workspace (`list` \| `create` \| `delete`)                                    |
-| `/skills`            | Список skills                                                                 |
-| `/knowledge`         | База знаний                                                                   |
-| `/agents`            | Встроенные агенты                                                             |
-| `/tasks`             | Задачи                                                                        |
-| `/fork`              | Запуск explore-субагента                                                      |
+| Команда              | Описание                                                                                  |
+| -------------------- | ----------------------------------------------------------------------------------------- |
+| `/scan`              | Язык, пакет, test command                                                                 |
+| `/plan`              | План тестов (`unit` \| `integration` \| `ui` \| `contract` \| `all`)                      |
+| `/tests` [`kind`]    | Dashboard упавших тестов: stack, reproduce, repair, повтор; карантин flaky; eval покрытия |
+| `/propose_plan`      | Overlay плана перед run (те же kinds)                                                     |
+| `/test`              | Запуск тестов проекта                                                                     |
+| `/grep`              | Regex-поиск по репо                                                                       |
+| `/symbol`            | Определение символа                                                                       |
+| `/refs`              | Ссылки на символ                                                                          |
+| `/search`            | Hybrid-поиск (lexical + semantic при embeddings)                                          |
+| `/index` [`rebuild`] | Единый статус / полный rebuild (Merkle, chunks, lexical, graph, ...)                      |
+| `/map`               | Карта структуры проекта                                                                   |
+| `/list_files`        | Список файлов                                                                             |
+| `/graph`             | Граф кода                                                                                 |
+| `/duplicates`        | Поиск дубликатов                                                                          |
+| `/audit`             | Сводка возможностей                                                                       |
+| `/tools`             | Список tool агента                                                                        |
+| `/init`              | Seed `.haratsan/` skills, knowledge, agents, tasks                                        |
+| `/doctor`            | Проверка окружения                                                                        |
+| `/ui`                | Playwright (`init` \| `doctor`)                                                           |
+| `/models`            | Список LLM models                                                                         |
+| `/providers`         | Список LLM providers                                                                      |
+| `/workspace`         | Workspace (`list` \| `create` \| `delete`)                                                |
+| `/skills`            | Список skills                                                                             |
+| `/knowledge`         | База знаний                                                                               |
+| `/agents`            | Встроенные агенты                                                                         |
+| `/tasks`             | Задачи                                                                                    |
+| `/fork`              | Запуск explore-субагента                                                                  |
 
 ### Файлы и документы
 
@@ -184,30 +191,30 @@ Composer доступен, пока идёт job. Очередь: `/pending list
 
 ### Git
 
-| Команда         | Описание                          |
-| --------------- | --------------------------------- |
-| `/status`       | `git status`                      |
-| `/log`          | `git log`                         |
-| `/diff`         | Diff overlay (TUI)                |
-| `/branch`       | Переключение ветки (overlay)      |
-| `/add`          | `git add`                         |
-| `/commit`       | Создать commit                    |
-| `/amend`        | Amend последнего commit           |
-| `/push`         | `git push`                        |
-| `/pull`         | `git pull`                        |
-| `/stash`        | Stash (`push` \| `pop` \| `list`) |
-| `/merge`        | `git merge`                       |
-| `/rebase`       | `git rebase`                      |
-| `/squash`       | Squash commits                    |
-| `/cherry_pick`  | Cherry-pick                       |
-| `/revert`       | Revert commit                     |
-| `/restore`      | Восстановить файлы                |
-| `/show`         | `git show`                        |
-| `/init_repo`    | `git init`                        |
-| `/bisect`       | `git bisect`                      |
-| `/review`       | Code review                       |
-| `/auto_review`  | Авто-review                       |
-| `/create_patch` | Создать patch                     |
+| Команда         | Описание                                                                                                                                                |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/status`       | `git status`                                                                                                                                            |
+| `/log`          | `git log`                                                                                                                                               |
+| `/diff`         | Diff overlay: scope `1` ход `2` working `3` ветка `4` commit; `u`/`v` unified/split; дерево файлов; Space выбор; `r` отклонить; `a` применить выбранное |
+| `/branch`       | Переключение ветки (overlay)                                                                                                                            |
+| `/add`          | `git add`                                                                                                                                               |
+| `/commit`       | Создать commit                                                                                                                                          |
+| `/amend`        | Amend последнего commit                                                                                                                                 |
+| `/push`         | `git push`                                                                                                                                              |
+| `/pull`         | `git pull`                                                                                                                                              |
+| `/stash`        | Stash (`push` \| `pop` \| `list`)                                                                                                                       |
+| `/merge`        | `git merge`                                                                                                                                             |
+| `/rebase`       | `git rebase`                                                                                                                                            |
+| `/squash`       | Squash commits                                                                                                                                          |
+| `/cherry_pick`  | Cherry-pick                                                                                                                                             |
+| `/revert`       | Revert commit                                                                                                                                           |
+| `/restore`      | Восстановить файлы                                                                                                                                      |
+| `/show`         | `git show`                                                                                                                                              |
+| `/init_repo`    | `git init`                                                                                                                                              |
+| `/bisect`       | `git bisect`                                                                                                                                            |
+| `/review`       | Code review в transcript без записи в историю сессии                                                                                                    |
+| `/auto_review`  | Короткий review в transcript без записи в историю сессии                                                                                                |
+| `/create_patch` | Создать patch                                                                                                                                           |
 
 ### Build, shell, web
 
@@ -221,18 +228,18 @@ Composer доступен, пока идёт job. Очередь: `/pending list
 
 ### Security, wiki, MCP, workflows, сессии
 
-| Команда                    | Описание                                                                                     |
-| -------------------------- | -------------------------------------------------------------------------------------------- |
-| `/security` [`deep`]       | Findings -> Enter explain -> `p` черновик -> `a` apply; `f` цикл fail-on severity            |
-| `/wiki` [`ui`]             | Overlay wiki-конвейера (sync/analyze/plan/run); также `sync`/`analyze`/`run`/`status`/`help` |
-| `/mcp`                     | MCP-серверы (если настроены)                                                                 |
-| `/workflow` / `/workflows` | Список / запуск из `~/.haratsan/workflows`                                                   |
-| `/schedule`                | Расписание (help / list)                                                                     |
-| `/manual`                  | Встроенный manual                                                                            |
-| `/recent`                  | Недавние **проекты**                                                                         |
-| `/session` [`new`\|`<id>`] | Сменить чат в **текущей** вкладке (во время job - используйте `/tab`)                        |
-| `/prune`                   | Удалить сохранённые сессии                                                                   |
-| `/model`                   | Выбрать LLM model                                                                            |
+| Команда                                 | Описание                                                                                                                           |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `/security` [`deep`\|`sarif`\|`github`] | Findings -> explain -> патч -> review; `v` review, `s` SARIF; аннотации GitHub через `/security github`                            |
+| `/wiki` [`ui`]                          | Overlay wiki; `d` drift vs код, `u` обновить кэш после рефакторинга; также `sync`/`analyze`/`run`/`status`/`drift`/`update`/`help` |
+| `/mcp`                                  | MCP-серверы (если настроены)                                                                                                       |
+| `/workflow` / `/workflows`              | Список / запуск из `~/.haratsan/workflows`                                                                                         |
+| `/schedule`                             | Расписание (help / list)                                                                                                           |
+| `/manual`                               | Встроенный manual                                                                                                                  |
+| `/recent`                               | Недавние **проекты**                                                                                                               |
+| `/session` [`new`\|`<id>`]              | Сменить чат в **текущей** вкладке (во время job - используйте `/tab`)                                                              |
+| `/prune`                                | Удалить сохранённые сессии                                                                                                         |
+| `/model`                                | Выбрать LLM model                                                                                                                  |
 
 ## version / update
 

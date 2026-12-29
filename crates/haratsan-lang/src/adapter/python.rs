@@ -175,12 +175,18 @@ impl LanguageAdapter for PythonAdapter {
         name.starts_with("test_") || name.ends_with("_test.py")
     }
 
-    fn suggest_path(&self, profile: &ProjectProfile, symbol: &Symbol, _kind: TestKind) -> PathBuf {
+    fn suggest_path(&self, profile: &ProjectProfile, symbol: &Symbol, kind: TestKind) -> PathBuf {
+        let name = match kind {
+            TestKind::Contract => format!("test_{}_contract.py", symbol.name),
+            TestKind::Ui => format!("test_{}_ui.py", symbol.name),
+            TestKind::Integration => format!("test_{}_integration.py", symbol.name),
+            _ => format!("test_{}.py", symbol.name),
+        };
         if profile.tests_dir.is_some() {
-            PathBuf::from("tests").join(format!("test_{}.py", symbol.name))
+            PathBuf::from("tests").join(name)
         } else {
             let parent = symbol.file.parent().unwrap_or(Path::new("."));
-            parent.join(format!("test_{}.py", symbol.name))
+            parent.join(name)
         }
     }
 

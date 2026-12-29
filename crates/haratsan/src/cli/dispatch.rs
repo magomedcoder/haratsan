@@ -22,6 +22,7 @@ pub fn run() -> StdExitCode {
     if let Some(code) = haratsan_agent::askpass_run_helper() {
         return code;
     }
+    haratsan_core::tty::reset_sigpipe();
     let cli = parse_cli();
     haratsan_core::i18n::init_from_env(cli.locale.as_deref());
     let for_tui = cli.command.is_none() && !cli.plain;

@@ -401,6 +401,21 @@ pub fn handle(ctx: &mut AgentContext, cmd: &str) -> Result<Option<String>> {
                 Err(err) => Err(anyhow::anyhow!("{err}")),
             }
         }
+        "redo" => {
+            let force = parts.next() == Some("force");
+            match ctx.checkpoints.redo(force) {
+                Ok(restored) => Ok(Some(i18n::tr(
+                    Msg::RedoDone,
+                    &[
+                        ("turns", &restored.turns.len().to_string()),
+                        ("written", &restored.written.len().to_string()),
+                        ("removed", &restored.removed.len().to_string()),
+                    ],
+                ))),
+                Err(RestoreError::Nothing) => Ok(Some(i18n::t(Msg::RedoNothing).into())),
+                Err(err) => Err(anyhow::anyhow!("{err}")),
+            }
+        }
         "rewind" => match parts.next() {
             None => {
                 let turns = ctx.checkpoints.list();

@@ -10,10 +10,11 @@ use crate::files::{
     preview_at_candidate, read_attach_snippet_with_symbols,
 };
 use crate::health::HealthProbe;
+use crate::keybinds::{Action, Keybinds};
 use crate::overlays::{
-    BranchOverlay, ChatSessionsOverlay, DevicesOverlay, DiffOverlay, ManualOverlay, ModelOverlay,
-    Overlay, OverlayAction, PlanDecision, PlanOverlay, SecurityOverlay, SessionListOverlay,
-    TestsOverlay, WikiOverlay,
+    BranchOverlay, ChatSessionsOverlay, CheckpointOverlay, DevicesOverlay, DiffOverlay,
+    ManualOverlay, ModelOverlay, Overlay, OverlayAction, PaletteOverlay, PlanDecision, PlanOverlay,
+    SecurityOverlay, SessionListOverlay, TestsOverlay, WikiOverlay,
 };
 use crate::popup::{Popup, PopupItem, draw_popup, place_above, popup_height};
 use crate::theme::{Theme, truncate_middle};
@@ -23,8 +24,8 @@ use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use haratsan_agent::facade::{build_and_save_plan, build_plan};
 use haratsan_agent::session_store::{self, PruneSpec};
 use haratsan_agent::{
-    ActivityMsg, AgentSession, AskpassRequest, PermissionMode, askpass_is_secret, force_compact,
-    open_context,
+    ActivityMsg, AgentSession, AskpassRequest, PermissionMode, askpass_is_secret, compact_note,
+    force_compact, open_context,
 };
 use haratsan_core::config::Config;
 use haratsan_core::i18n::{self, Msg};
@@ -44,6 +45,22 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 const SPINNER: &[char] = &['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'];
+
+fn spinner_char(tick: u64) -> char {
+    SPINNER[(tick as usize) % SPINNER.len()]
+}
+
+fn thinking_dots(tick: u64) -> &'static str {
+    match (tick / 4) % 3 {
+        0 => ".",
+        1 => "..",
+        _ => "...",
+    }
+}
+
+fn thinking_line(tick: u64, label: &str) -> String {
+    format!("{} {label}{}", spinner_char(tick), thinking_dots(tick))
+}
 
 fn voice_state_label(state: haratsan_voice::VoiceState) -> &'static str {
     match state {
@@ -169,6 +186,9 @@ pub struct SessionScreen {
     at_index: Option<(Instant, AtIndex)>,
     shell_rx: Option<Receiver<String>>,
     btw_rx: Option<Receiver<Result<String, String>>>,
+    review_rx: Option<Receiver<Result<String, String>>>,
+    compact_note: Option<(String, String)>,
+    last_findings: Vec<(String, String)>,
     find: Option<FindState>,
     voice: Option<haratsan_voice::VoiceHandle>,
     voice_partial: String,
@@ -176,6 +196,7 @@ pub struct SessionScreen {
     voice_prepare_launch: bool,
     voice_prepare_line: String,
     voice_action: SessionAction,
+    keybinds: Keybinds,
 }
 
 #[derive(Debug, Clone)]
@@ -239,6 +260,9 @@ impl SessionScreen {
             at_index: None,
             shell_rx: None,
             btw_rx: None,
+            review_rx: None,
+            compact_note: None,
+            last_findings: Vec::new(),
             find: None,
             voice: None,
             voice_partial: String::new(),
@@ -246,6 +270,7 @@ impl SessionScreen {
             voice_prepare_launch: false,
             voice_prepare_line: String::new(),
             voice_action: SessionAction::None,
+            keybinds: Keybinds::load(),
         };
         match open_context(&path, dry_run, false, true, None, Some(mode)) {
             Ok(ctx) => {
@@ -334,6 +359,7 @@ impl SessionScreen {
             || self.wiki_rx.is_some()
             || self.shell_rx.is_some()
             || self.btw_rx.is_some()
+            || self.review_rx.is_some()
             || self.voice_prepare_rx.is_some()
     }
 
@@ -419,24 +445,41 @@ impl SessionScreen {
     }
 
     pub fn badges(&self) -> String {
-        let mut parts = Vec::new();
+        let mut parts: Vec<String> = Vec::new();
         match self.mode {
-            AgentMode::Tests => parts.push(i18n::t(Msg::BadgeTests)),
+            AgentMode::Tests => parts.push(i18n::t(Msg::BadgeTests).to_string()),
             AgentMode::Coding => {}
         }
         if self.job.is_some() {
-            if self.activity_thinking && self.streaming_idx.is_none() {
-                parts.push(i18n::t(Msg::BadgeThinking));
-            } else {
-                parts.push(i18n::t(Msg::BadgeWorking));
-            }
+            parts.push(self.job_badge());
         } else if self.pending_perm.is_some() {
-            parts.push(i18n::t(Msg::BadgePerm));
+            parts.push(i18n::t(Msg::BadgePerm).to_string());
         }
         if matches!(self.overlay, Some(Overlay::Plan(_))) {
-            parts.push(i18n::t(Msg::BadgePlan));
+            parts.push(i18n::t(Msg::BadgePlan).to_string());
         }
         parts.join(" ")
+    }
+
+    fn job_thinking(&self) -> bool {
+        self.job.is_some() && self.activity_thinking && self.streaming_idx.is_none()
+    }
+
+    fn job_badge(&self) -> String {
+        if self.job_thinking() {
+            thinking_line(self.tick_n, i18n::t(Msg::BadgeThinking))
+        } else {
+            format!(
+                "{} {}",
+                spinner_char(self.tick_n),
+                i18n::t(Msg::BadgeWorking)
+            )
+        }
+    }
+
+    fn transcript_thinking(&self) -> Option<String> {
+        self.job_thinking()
+            .then(|| thinking_line(self.tick_n, i18n::t(Msg::BadgeThinking)))
     }
 
     fn stt_caption_lines(&self, width: u16) -> Vec<String> {
@@ -599,6 +642,29 @@ impl SessionScreen {
                 self.status = i18n::t(Msg::StatusIdle).into();
             }
         }
+        let review_done = match &self.review_rx {
+            Some(rx) => match rx.try_recv() {
+                Ok(res) => Some(res),
+                Err(TryRecvError::Disconnected) => {
+                    Some(Err(i18n::t(Msg::SessionThreadExit).into()))
+                }
+                Err(TryRecvError::Empty) => None,
+            },
+            None => None,
+        };
+        if let Some(res) = review_done {
+            self.review_rx = None;
+            match res {
+                Ok(text) => self.push_system(format!("review: {text}")),
+                Err(err) => {
+                    self.push_system(i18n::tr(Msg::ReviewFailed, &[("err", &err)]));
+                    self.status_error = true;
+                }
+            }
+            if self.job.is_none() && !self.status_error {
+                self.status = i18n::t(Msg::StatusIdle).into();
+            }
+        }
         if self.pending_perm.is_none() {
             if let Some(job) = &self.job {
                 if let Ok(req) = job.perm_rx.try_recv() {
@@ -635,6 +701,19 @@ impl SessionScreen {
                     self.transcript.push("tool", format!("-> {name}({args})"));
                     self.transcript.stick_bottom = true;
                 }
+                ActivityMsg::ToolDiff { path, diff } => {
+                    self.transcript.push("tool", format!("diff {path}\n{diff}"));
+                    self.transcript.stick_bottom = true;
+                }
+                ActivityMsg::ToolFindings { path, text } => {
+                    self.last_findings.retain(|(p, _)| p != &path);
+                    self.last_findings.push((path, text.clone()));
+                    self.transcript.push("tool", text);
+                    self.transcript.stick_bottom = true;
+                }
+                ActivityMsg::Compact { done, remaining } => {
+                    self.compact_note = Some((done, remaining));
+                }
                 ActivityMsg::Done { label } => {
                     self.activity_label = label;
                     self.activity_thinking = false;
@@ -659,7 +738,7 @@ impl SessionScreen {
         }
 
         let elapsed = job.started.elapsed().as_secs();
-        let spin = SPINNER[(self.tick_n as usize) % SPINNER.len()];
+        let spin = spinner_char(self.tick_n);
 
         match job.rx.try_recv() {
             Ok(Ok(outcome)) => {
@@ -784,16 +863,27 @@ impl SessionScreen {
         }
 
         if let Some(req) = self.pending_perm.take() {
-            match key.code {
+            let reply = match key.code {
                 KeyCode::Char('y') | KeyCode::Char('Y') | KeyCode::Enter => {
-                    let _ = req.reply.send(true);
+                    Some(haratsan_agent::ConfirmReply::AllowOnce)
                 }
+                KeyCode::Char('s') | KeyCode::Char('S') => {
+                    Some(haratsan_agent::ConfirmReply::AllowSession)
+                }
+                KeyCode::Char('p') | KeyCode::Char('P') => {
+                    Some(haratsan_agent::ConfirmReply::AllowProject)
+                }
+                KeyCode::Char('d') => Some(haratsan_agent::ConfirmReply::DenySession),
+                KeyCode::Char('D') => Some(haratsan_agent::ConfirmReply::DenyProject),
                 KeyCode::Char('n') | KeyCode::Char('N') | KeyCode::Esc => {
-                    let _ = req.reply.send(false);
+                    Some(haratsan_agent::ConfirmReply::Deny)
                 }
-                _ => {
-                    self.pending_perm = Some(req);
-                }
+                _ => None,
+            };
+            if let Some(reply) = reply {
+                let _ = req.reply.send(reply);
+            } else {
+                self.pending_perm = Some(req);
             }
             return SessionAction::None;
         }
@@ -852,7 +942,17 @@ impl SessionScreen {
             }
         }
 
-        if key.modifiers.contains(KeyModifiers::CONTROL) && key.code == KeyCode::Char('o') {
+        if self.keybinds.matches(Action::CommandPalette, key) {
+            self.overlay = Some(Overlay::Palette(PaletteOverlay::new()));
+            return SessionAction::None;
+        }
+
+        if self.keybinds.matches(Action::ExpandFold, key) {
+            let _ = self.transcript.toggle_last_fold();
+            return SessionAction::None;
+        }
+
+        if self.keybinds.matches(Action::ProjectPicker, key) {
             return SessionAction::OpenPicker;
         }
 
@@ -1241,6 +1341,21 @@ impl SessionScreen {
                 self.handle_wiki_slash("help");
                 SessionAction::None
             }
+            OverlayAction::WikiDrift => {
+                self.overlay = None;
+                self.handle_wiki_slash("drift");
+                SessionAction::None
+            }
+            OverlayAction::WikiUpdate => {
+                self.overlay = None;
+                self.handle_wiki_slash("update");
+                SessionAction::None
+            }
+            OverlayAction::RestoreCheckpoint(id) => {
+                self.overlay = None;
+                self.restore_checkpoint(id, false);
+                SessionAction::None
+            }
             OverlayAction::SelectVoiceDevice { input, name } => {
                 let persist = if input {
                     haratsan_voice::persist_input_device(&name)
@@ -1296,6 +1411,38 @@ impl SessionScreen {
                     }
                 }
                 SessionAction::None
+            }
+            OverlayAction::RunSlash(cmd) => {
+                self.overlay = None;
+                self.handle_slash(&cmd)
+            }
+            OverlayAction::RunKeybind(name) => {
+                self.overlay = None;
+                match name.as_str() {
+                    "project_picker" => SessionAction::OpenPicker,
+                    "new_tab" => SessionAction::NewSessionTab,
+                    "external_editor" => {
+                        self.ext_editor_pending = true;
+                        SessionAction::ExternalEditor
+                    }
+                    "history_search" => {
+                        let _ = self
+                            .prompt
+                            .handle_key(KeyEvent::new(KeyCode::Char('r'), KeyModifiers::CONTROL));
+                        SessionAction::None
+                    }
+                    "history_prev" => {
+                        let _ = self
+                            .prompt
+                            .handle_key(KeyEvent::new(KeyCode::Char('n'), KeyModifiers::CONTROL));
+                        SessionAction::None
+                    }
+                    "expand_fold" => {
+                        let _ = self.transcript.toggle_last_fold();
+                        SessionAction::None
+                    }
+                    _ => SessionAction::None,
+                }
             }
         }
     }
@@ -1507,6 +1654,12 @@ impl SessionScreen {
                 let question = cmd.strip_prefix("btw").unwrap_or("").trim();
                 self.start_btw(question);
             }
+            "review" => {
+                self.start_review(false);
+            }
+            "auto_review" => {
+                self.start_review(true);
+            }
             "find" => {
                 let query = cmd.strip_prefix("find").unwrap_or("").trim();
                 self.open_find(query);
@@ -1602,6 +1755,9 @@ impl SessionScreen {
                                         Ok(()) => {
                                             let _ = session_store::save(&self.session_id, &session);
                                             if session.messages.len() < before {
+                                                let note = compact_note(&session);
+                                                self.compact_note =
+                                                    Some((note.done, note.remaining));
                                                 self.push_system(i18n::t(Msg::CompactDone).into());
                                             } else {
                                                 self.push_system(
@@ -1632,14 +1788,19 @@ impl SessionScreen {
                 let force = parts.next() == Some("force");
                 match open_context(&self.path, self.dry_run, false, true, None, Some(self.mode)) {
                     Ok(ctx) => match ctx.checkpoints.undo(force) {
-                        Ok(restored) => self.push_system(i18n::tr(
-                            Msg::UndoDone,
-                            &[
-                                ("turns", &restored.turns.len().to_string()),
-                                ("written", &restored.written.len().to_string()),
-                                ("removed", &restored.removed.len().to_string()),
-                            ],
-                        )),
+                        Ok(restored) => {
+                            if !restored.prompt.is_empty() {
+                                self.prompt.set_text(restored.prompt.clone());
+                            }
+                            self.push_system(i18n::tr(
+                                Msg::UndoDone,
+                                &[
+                                    ("turns", &restored.turns.len().to_string()),
+                                    ("written", &restored.written.len().to_string()),
+                                    ("removed", &restored.removed.len().to_string()),
+                                ],
+                            ));
+                        }
                         Err(haratsan_agent::RestoreError::Nothing) => {
                             self.push_system(i18n::t(Msg::UndoNothing).into())
                         }
@@ -1651,54 +1812,18 @@ impl SessionScreen {
                     )),
                 }
             }
-            "rewind" => {
-                match open_context(&self.path, self.dry_run, false, true, None, Some(self.mode)) {
-                    Ok(ctx) => match parts.next() {
-                        None => {
-                            let turns = ctx.checkpoints.list();
-                            if turns.is_empty() {
-                                self.push_system(i18n::t(Msg::RewindListEmpty).into());
-                            } else {
-                                let mut text = String::from(i18n::t(Msg::RewindListHeader));
-                                text.push('\n');
-                                for t in turns {
-                                    text.push_str(&format!(
-                                        "  #{}  {}  ({} files)\n",
-                                        t.id,
-                                        t.prompt,
-                                        t.files.len()
-                                    ));
-                                }
-                                self.push_system(text);
-                            }
-                        }
-                        Some(id_raw) => {
-                            let force = parts.next() == Some("force");
-                            match id_raw.parse::<u64>() {
-                                Ok(id) => match ctx.checkpoints.rewind(id, force) {
-                                    Ok(restored) => self.push_system(i18n::tr(
-                                        Msg::UndoDone,
-                                        &[
-                                            ("turns", &restored.turns.len().to_string()),
-                                            ("written", &restored.written.len().to_string()),
-                                            ("removed", &restored.removed.len().to_string()),
-                                        ],
-                                    )),
-                                    Err(haratsan_agent::RestoreError::Nothing) => {
-                                        self.push_system(i18n::t(Msg::UndoNothing).into())
-                                    }
-                                    Err(err) => self.push_system(format!("{err}")),
-                                },
-                                Err(_) => self.push_system(i18n::t(Msg::UsageRewind).into()),
-                            }
-                        }
-                    },
-                    Err(e) => self.push_system(i18n::tr(
-                        Msg::ToolFailed,
-                        &[("name", "rewind"), ("err", &format!("{e:#}"))],
-                    )),
+            "rewind" => match parts.next() {
+                None => {
+                    self.overlay = Some(Overlay::Checkpoints(CheckpointOverlay::open(&self.path)));
                 }
-            }
+                Some(id_raw) => {
+                    let force = parts.next() == Some("force");
+                    match id_raw.parse::<u64>() {
+                        Ok(id) => self.restore_checkpoint(id, force),
+                        Err(_) => self.push_system(i18n::t(Msg::UsageRewind).into()),
+                    }
+                }
+            },
             "clear" => {
                 if !self.session_id.is_empty() {
                     let _ = session_store::clear_messages(&self.session_id);
@@ -2036,11 +2161,41 @@ impl SessionScreen {
                     }
                 }
             }
-            "diff" => self.overlay = Some(Overlay::Diff(DiffOverlay::from_git(&self.path))),
-            "security" => {
-                let deep = parts.next() == Some("deep");
-                self.overlay = Some(Overlay::Security(SecurityOverlay::scan(&self.path, deep)));
+            "redo" => {
+                let force = parts.next() == Some("force");
+                match open_context(&self.path, self.dry_run, false, true, None, Some(self.mode)) {
+                    Ok(ctx) => match ctx.checkpoints.redo(force) {
+                        Ok(restored) => self.push_system(i18n::tr(
+                            Msg::RedoDone,
+                            &[
+                                ("turns", &restored.turns.len().to_string()),
+                                ("written", &restored.written.len().to_string()),
+                                ("removed", &restored.removed.len().to_string()),
+                            ],
+                        )),
+                        Err(haratsan_agent::RestoreError::Nothing) => {
+                            self.push_system(i18n::t(Msg::RedoNothing).into())
+                        }
+                        Err(err) => self.push_system(format!("{err}")),
+                    },
+                    Err(e) => self.push_system(i18n::tr(
+                        Msg::ToolFailed,
+                        &[("name", "redo"), ("err", &format!("{e:#}"))],
+                    )),
+                }
             }
+            "diff" => self.overlay = Some(Overlay::Diff(DiffOverlay::from_git(&self.path))),
+            "security" => match parts.next() {
+                Some("sarif") => self.export_security("sarif"),
+                Some("github") => self.export_security("github"),
+                Some("deep") => {
+                    self.overlay = Some(Overlay::Security(SecurityOverlay::scan(&self.path, true)));
+                }
+                _ => {
+                    self.overlay =
+                        Some(Overlay::Security(SecurityOverlay::scan(&self.path, false)));
+                }
+            },
             "tests" => {
                 let kind_str = parts.next().unwrap_or("all");
                 let kind = kind_str.parse::<TestKind>().unwrap_or(TestKind::All);
@@ -2316,6 +2471,49 @@ impl SessionScreen {
                         Err(e) => i18n::tr(
                             Msg::WikiOpFailed,
                             &[("sub", &label), ("err", &format!("{e:#}"))],
+                        ),
+                    };
+                    let _ = tx.send(msg);
+                });
+            }
+            "drift" => match haratsan_wiki::detect_drift(&root) {
+                Ok(report) => {
+                    let mut text = format!("{}\n", i18n::t(Msg::WikiDriftHeader));
+                    text.push_str(&report.render());
+                    self.push_system(text);
+                }
+                Err(e) => self.push_system(i18n::tr(
+                    Msg::WikiStatusError,
+                    &[("err", &format!("{e:#}"))],
+                )),
+            },
+            "update" => {
+                if self.wiki_rx.is_some() {
+                    self.push_system(i18n::t(Msg::WikiAlreadyRunning).into());
+                    return;
+                }
+                if !self.require_model() {
+                    return;
+                }
+                self.push_system(i18n::t(Msg::WikiUpdateWorking).into());
+                self.status = i18n::t(Msg::WikiUpdateWorking).into();
+                let (tx, rx) = mpsc::channel();
+                self.wiki_rx = Some(rx);
+                let model = self.model.clone();
+                thread::spawn(move || {
+                    let msg = match open_context(&root, false, false, true, Some(&model), None) {
+                        Ok(ctx) => {
+                            match haratsan_wiki::update_wiki_from_diff(&root, ctx.llm.as_ref()) {
+                                Ok(s) => s,
+                                Err(e) => i18n::tr(
+                                    Msg::WikiOpFailed,
+                                    &[("sub", "update"), ("err", &format!("{e:#}"))],
+                                ),
+                            }
+                        }
+                        Err(e) => i18n::tr(
+                            Msg::WikiOpFailed,
+                            &[("sub", "update"), ("err", &format!("{e:#}"))],
                         ),
                     };
                     let _ = tx.send(msg);
@@ -2927,6 +3125,91 @@ impl SessionScreen {
         });
     }
 
+    fn start_review(&mut self, auto: bool) {
+        if !self.require_model() {
+            return;
+        }
+        if self.review_rx.is_some() {
+            self.push_system(i18n::t(Msg::ReviewWorking).into());
+            return;
+        }
+        self.status = i18n::t(Msg::ReviewWorking).into();
+        self.status_error = false;
+        let (tx, rx) = mpsc::channel();
+        self.review_rx = Some(rx);
+        let path = self.path.clone();
+        let model = self.model.clone();
+        thread::spawn(move || {
+            let result = (|| {
+                let ctx = open_context(&path, false, false, true, Some(&model), None)
+                    .map_err(|e| format!("{e:#}"))?;
+                let args = serde_json::json!({"auto": auto});
+                haratsan_agent::tools::default_registry(&ctx)
+                    .get("review_diff")
+                    .ok_or_else(|| i18n::tr(Msg::ToolMissing, &[("name", "review_diff")]))?
+                    .execute(&ctx, &args)
+                    .map_err(|e| format!("{e:#}"))
+            })();
+            let _ = tx.send(result);
+        });
+    }
+
+    fn restore_checkpoint(&mut self, id: u64, force: bool) {
+        match open_context(&self.path, self.dry_run, false, true, None, Some(self.mode)) {
+            Ok(ctx) => match ctx.checkpoints.rewind(id, force) {
+                Ok(restored) => self.push_system(i18n::tr(
+                    Msg::UndoDone,
+                    &[
+                        ("turns", &restored.turns.len().to_string()),
+                        ("written", &restored.written.len().to_string()),
+                        ("removed", &restored.removed.len().to_string()),
+                    ],
+                )),
+                Err(haratsan_agent::RestoreError::Nothing) => {
+                    self.push_system(i18n::t(Msg::UndoNothing).into())
+                }
+                Err(err) => self.push_system(format!("{err}")),
+            },
+            Err(e) => self.push_system(i18n::tr(
+                Msg::ToolFailed,
+                &[("name", "rewind"), ("err", &format!("{e:#}"))],
+            )),
+        }
+    }
+
+    fn export_security(&mut self, kind: &str) {
+        let Ok(profile) = haratsan_lang::discover::discover(&self.path) else {
+            self.push_system(i18n::tr(Msg::SecScanFailed, &[("err", "discover")]));
+            return;
+        };
+        let Ok(cfg) = Config::load() else {
+            return;
+        };
+        match haratsan_security::scan_with_config(&profile, &cfg.security, Some(cfg.security.deep))
+        {
+            Ok(report) => {
+                if kind == "github" {
+                    let text = haratsan_security::render_github(&report);
+                    self.push_system(if text.trim().is_empty() {
+                        i18n::t(Msg::SecurityNoFindings).into()
+                    } else {
+                        text
+                    });
+                } else {
+                    let path = haratsan_core::store::project_path(&self.path, "security.sarif");
+                    if let Some(parent) = path.parent() {
+                        let _ = std::fs::create_dir_all(parent);
+                    }
+                    match std::fs::write(&path, haratsan_security::render_sarif(&report)) {
+                        Ok(()) => self.push_system(format!("wrote {}", path.display())),
+                        Err(e) => self.push_system(format!("{e:#}")),
+                    }
+                }
+            }
+            Err(e) => self.push_system(i18n::tr(Msg::SecScanFailed, &[("err", &format!("{e:#}"))])),
+        }
+    }
+
     fn open_find(&mut self, query: &str) {
         let mut state = FindState {
             query: query.to_string(),
@@ -3163,8 +3446,14 @@ impl SessionScreen {
             ])
             .split(area);
 
-        self.transcript
-            .draw(frame, chunks[0], theme, self.streaming_idx);
+        let thinking = self.transcript_thinking();
+        self.transcript.draw(
+            frame,
+            chunks[0],
+            theme,
+            self.streaming_idx,
+            thinking.as_deref(),
+        );
 
         if caption_h > 0 {
             let caption = self.stt_caption_lines(area.width);
@@ -3326,14 +3615,7 @@ impl SessionScreen {
         } else {
             theme.muted()
         };
-        let mut top = vec![
-            Span::styled(format!(" {phase}"), phase_style),
-            Span::styled("   ", theme.faint()),
-            Span::styled(
-                i18n::tr(Msg::CtxGauge, &[("used", &used.to_string())]),
-                theme.faint(),
-            ),
-        ];
+        let mut top = vec![Span::styled(format!(" {phase}"), phase_style)];
         if self.pending_perm.is_some() {
             top.push(Span::styled("   ", theme.faint()));
             top.push(Span::styled(
@@ -3348,23 +3630,37 @@ impl SessionScreen {
                 theme.warning_style(),
             ));
         }
+        let ctx = i18n::tr(Msg::CtxGauge, &[("used", &used.to_string())]);
+        let mut right = Vec::new();
         if let Some(voice) = self.voice_bar_label() {
-            let left: usize = top
-                .iter()
-                .map(|span| str_width(span.content.as_ref()))
-                .sum();
-            let right = str_width(&voice);
-            let gap = (width as usize).saturating_sub(left.saturating_add(right).saturating_add(1));
-            if gap > 0 {
-                top.push(Span::styled(" ".repeat(gap), theme.faint()));
-            } else {
-                top.push(Span::styled("   ", theme.faint()));
-            }
-            top.push(Span::styled(voice, theme.accent_style()));
+            right.push(Span::styled(voice, theme.accent_style()));
+            right.push(Span::styled("   ", theme.faint()));
         }
+        right.push(Span::styled(ctx, theme.faint()));
+        right.push(Span::styled(" ", theme.faint()));
+        let left_w: usize = top
+            .iter()
+            .map(|span| str_width(span.content.as_ref()))
+            .sum();
+        let right_w: usize = right
+            .iter()
+            .map(|span| str_width(span.content.as_ref()))
+            .sum();
+        let gap = (width as usize).saturating_sub(left_w.saturating_add(right_w));
+        if gap > 0 {
+            top.push(Span::styled(" ".repeat(gap), theme.faint()));
+        } else {
+            top.push(Span::styled("   ", theme.faint()));
+        }
+        top.extend(right);
 
         let detail = if self.find.is_some() {
             i18n::t(Msg::FindHint).to_string()
+        } else if let Some((done, remaining)) = &self.compact_note {
+            i18n::tr(
+                Msg::CompactFooter,
+                &[("done", done.as_str()), ("remaining", remaining.as_str())],
+            )
         } else if self.status.is_empty() {
             i18n::t(Msg::StatusHelpHint).to_string()
         } else {
@@ -3392,7 +3688,7 @@ impl SessionScreen {
     }
 
     fn draw_perm_modal(&self, frame: &mut Frame<'_>, area: Rect, theme: &Theme, req: &PermReq) {
-        let modal = centered(area, 62, 10);
+        let modal = centered(area, 72, 18);
         frame.render_widget(Clear, modal);
         let block = Block::default()
             .borders(Borders::ALL)
@@ -3405,27 +3701,72 @@ impl SessionScreen {
         let inner = block.inner(modal);
         frame.render_widget(block, modal);
 
-        let preview: String = req.preview.chars().take(180).collect();
-        let body = vec![
+        let argv = if req.ask.argv.is_empty() {
+            req.ask.preview.clone()
+        } else {
+            req.ask.argv.join(" ")
+        };
+        let mut body = vec![
             Line::from(Span::styled(
-                req.tool.clone(),
+                req.ask.tool.clone(),
                 theme.accent_style().add_modifier(Modifier::BOLD),
             )),
-            Line::from(""),
-            Line::from(Span::styled(preview, theme.muted())),
-            Line::from(""),
-            Line::from(vec![
-                Span::styled("  y ", theme.success_style().add_modifier(Modifier::BOLD)),
-                Span::styled(i18n::t(Msg::PermAllow), theme.raised()),
-                Span::styled("    ", theme.raised()),
-                Span::styled(" n ", theme.error_style().add_modifier(Modifier::BOLD)),
-                Span::styled(i18n::t(Msg::PermDeny), theme.raised()),
-            ]),
             Line::from(Span::styled(
-                format!("  {}", i18n::t(Msg::PermPrompt)),
-                theme.faint(),
+                i18n::tr(Msg::PermArgv, &[("argv", &argv)]),
+                theme.muted(),
+            )),
+            Line::from(Span::styled(
+                i18n::tr(Msg::PermCwd, &[("cwd", &req.ask.cwd)]),
+                theme.muted(),
             )),
         ];
+        if req.ask.unparseable {
+            body.push(Line::from(Span::styled(
+                i18n::t(Msg::PermUnparseable),
+                theme.warning_style(),
+            )));
+        }
+        if !req.ask.diff.trim().is_empty() {
+            body.push(Line::from(""));
+            for line in req.ask.diff.lines().take(8) {
+                let style = if line.starts_with('+') && !line.starts_with("+++") {
+                    theme.diff_added()
+                } else if line.starts_with('-') && !line.starts_with("---") {
+                    theme.diff_removed()
+                } else {
+                    theme.muted()
+                };
+                body.push(Line::from(Span::styled(line.to_string(), style)));
+            }
+        }
+        for (path, text) in &self.last_findings {
+            if req.ask.diff.contains(path) || req.ask.preview.contains(path) {
+                body.push(Line::from(""));
+                for line in text.lines().take(4) {
+                    body.push(Line::from(Span::styled(
+                        line.to_string(),
+                        theme.warning_style(),
+                    )));
+                }
+            }
+        }
+        body.push(Line::from(""));
+        body.push(Line::from(vec![
+            Span::styled("  y ", theme.success_style().add_modifier(Modifier::BOLD)),
+            Span::styled(i18n::t(Msg::PermAllow), theme.raised()),
+            Span::styled("  s ", theme.success_style()),
+            Span::styled(i18n::t(Msg::PermAllowSession), theme.raised()),
+            Span::styled("  p ", theme.success_style()),
+            Span::styled(i18n::t(Msg::PermAllowProject), theme.raised()),
+        ]));
+        body.push(Line::from(vec![
+            Span::styled("  n ", theme.error_style().add_modifier(Modifier::BOLD)),
+            Span::styled(i18n::t(Msg::PermDeny), theme.raised()),
+            Span::styled("  d ", theme.error_style()),
+            Span::styled(i18n::t(Msg::PermDenySession), theme.raised()),
+            Span::styled("  D ", theme.error_style()),
+            Span::styled(i18n::t(Msg::PermDenyProject), theme.raised()),
+        ]));
         frame.render_widget(
             Paragraph::new(body)
                 .wrap(Wrap { trim: true })
@@ -3466,5 +3807,24 @@ fn is_prompt_newline_key(key: &KeyEvent) -> bool {
         KeyCode::Enter | KeyCode::Char('\n') | KeyCode::Char('\r') => with_mod,
         KeyCode::Char('j') | KeyCode::Char('J') if mods.contains(KeyModifiers::CONTROL) => true,
         _ => false,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn thinking_animation_cycles_spinner_and_dots() {
+        let a = thinking_line(0, "Думает");
+        let b = thinking_line(1, "Думает");
+        let c = thinking_line(4, "Думает");
+        assert_eq!(a, "⠋ Думает.");
+        assert_ne!(a, b);
+        assert!(a.starts_with('⠋'));
+        assert!(b.starts_with('⠙'));
+        assert_eq!(c, "⠼ Думает..");
+        assert_eq!(thinking_dots(8), "...");
+        assert_eq!(thinking_dots(12), ".");
     }
 }

@@ -3,16 +3,81 @@ use anyhow::Result;
 use haratsan_providers::{ChatMessage, Llm};
 use tracing::info;
 
-pub fn maybe_compact(llm: &dyn Llm, session: &mut AgentSession, max_chars: usize) -> Result<()> {
+#[derive(Debug, Clone, Default)]
+pub struct CompactNote {
+    pub done: String,
+    pub remaining: String,
+}
+
+pub fn maybe_compact(
+    llm: &dyn Llm,
+    session: &mut AgentSession,
+    max_chars: usize,
+) -> Result<Option<CompactNote>> {
     let total: usize = session
         .messages
         .iter()
         .map(|m| m.content.as_deref().unwrap_or("").len())
         .sum();
     if total < max_chars.saturating_mul(9) / 10 || session.messages.len() < 6 {
-        return Ok(());
+        return Ok(None);
     }
-    force_compact(llm, session)
+    force_compact(llm, session)?;
+    Ok(Some(compact_note(session)))
+}
+
+pub fn compact_note(session: &AgentSession) -> CompactNote {
+    let structured = extract_structured_memory(&session.messages);
+    let mut done = String::new();
+    let mut remaining = String::new();
+    let mut in_edited = false;
+    let mut in_goals = false;
+    for line in structured.lines() {
+        if line.starts_with("edited_paths:") {
+            in_edited = true;
+            in_goals = false;
+            continue;
+        }
+        if line.starts_with("goals:") {
+            in_goals = true;
+            in_edited = false;
+            let rest = line.trim_start_matches("goals:").trim();
+            if !rest.is_empty() {
+                remaining = rest.to_string();
+            }
+            continue;
+        }
+        if line.starts_with("plan:") || line.starts_with("failures:") {
+            in_edited = false;
+            in_goals = false;
+            continue;
+        }
+        if in_edited && line.starts_with("- ") && done.len() < 80 {
+            if !done.is_empty() {
+                done.push_str(", ");
+            }
+            done.push_str(line.trim_start_matches("- ").trim());
+        }
+        if in_goals && remaining.is_empty() && line.starts_with("- ") {
+            remaining = line.trim_start_matches("- ").trim().to_string();
+        }
+    }
+    if done.is_empty() {
+        done = "history compacted".into();
+    }
+    if remaining.is_empty() {
+        remaining = session
+            .messages
+            .iter()
+            .rev()
+            .find(|m| m.role == "user")
+            .and_then(|m| m.content.clone())
+            .unwrap_or_else(|| "continue".into())
+            .chars()
+            .take(80)
+            .collect();
+    }
+    CompactNote { done, remaining }
 }
 
 pub fn force_compact(llm: &dyn Llm, session: &mut AgentSession) -> Result<()> {

@@ -3,6 +3,7 @@ mod analysis;
 mod defaults;
 mod documents;
 mod git;
+mod keybinds;
 mod llm;
 mod load;
 mod mcp;
@@ -16,6 +17,7 @@ pub use agent::AgentConfig;
 pub use analysis::AnalysisConfig;
 pub use documents::DocumentsConfig;
 pub use git::GitConfig;
+pub use keybinds::KeybindsConfig;
 pub use llm::{
     LLM_CONNECT_TIMEOUT_SECS, LLM_MAX_TOKENS, LLM_REQUEST_TIMEOUT_SECS, LLM_STREAM_IDLE_SECS,
     LlmConfig, LlmProviderConfig,
@@ -45,4 +47,5 @@ pub struct Config {
     pub web: WebConfig,
     pub ssh: SshConfig,
     pub permissions: PermissionsConfig,
+    pub keybinds: KeybindsConfig,
 }

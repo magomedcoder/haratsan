@@ -101,6 +101,7 @@ pub(crate) fn scenario_to_plan_item(sc: &WikiScenario) -> PlanItem {
             kind: TestKind::Ui,
             reason: i18n::tr(Msg::WikiScenarioReason, &[("title", &sc.title)]),
             priority: 70,
+            uncovered_lines: 0,
         },
         target_path: PathBuf::from(format!("e2e/wiki_{}.spec.ts", sanitize_file(&sc.id))),
         cases,

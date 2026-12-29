@@ -9,6 +9,8 @@
 pub mod apply;
 pub mod debug;
 pub mod doctor;
+pub mod failed;
+pub mod flaky;
 pub mod generate;
 pub mod plan;
 pub mod plan_store;

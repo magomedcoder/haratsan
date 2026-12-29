@@ -187,8 +187,13 @@ impl PromptFrame {
                         move_vertical(&self.text, self.cursor, 1).unwrap_or(self.text.len());
                     return true;
                 }
-                KeyCode::Char('p') => return self.history_up(),
-                KeyCode::Char('n') => return self.history_down(),
+                KeyCode::Char('n') => {
+                    return if self.history_idx.is_some() {
+                        self.history_down()
+                    } else {
+                        self.history_up()
+                    };
+                }
                 KeyCode::Char('v') => return false,
                 _ => {}
             }

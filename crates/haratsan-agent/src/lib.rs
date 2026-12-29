@@ -32,8 +32,10 @@ pub use askpass::{
 };
 pub use audit::AuditLog;
 pub use checkpoints::{Checkpoints, RestoreError, Restored, TurnSummary};
-pub use compact::force_compact;
-pub use permissions::{PermissionMode, PermissionPolicy, handle_permissions};
+pub use compact::{CompactNote, compact_note, force_compact};
+pub use permissions::{
+    ConfirmAsk, ConfirmReply, PermissionMode, PermissionPolicy, confirm_ask, handle_permissions,
+};
 pub use plan_mode::{PROPOSE_PLAN, PendingQueue, PlanState};
 pub use prompt::system_prompt;
 
@@ -122,7 +124,8 @@ pub fn open_context(
         }
     };
     let yes = config.run.agent_auto_approve;
-    let permissions = PermissionPolicy::from_config(&config, yes, dry_run, tui_safe);
+    let permissions = PermissionPolicy::from_config(&config, yes, dry_run, tui_safe)
+        .with_project_root(&profile.root);
     let mode = mode_override.unwrap_or(config.agent.mode);
     let cp_dir = haratsan_core::store::project_path(&profile.root, "checkpoints");
     let checkpoints = Checkpoints::new(&profile.root, Some(cp_dir));

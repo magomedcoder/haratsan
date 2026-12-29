@@ -9,6 +9,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 const MANIFEST: &str = "manifest.json";
+const REDO_STACK: &str = "redo.json";
 const MAX_TURNS: usize = 50;
 const MAX_FILE_BYTES: u64 = 8 * 1024 * 1024;
 
@@ -63,6 +64,23 @@ pub struct Restored {
     pub written: Vec<String>,
     pub removed: Vec<String>,
     pub overwritten: Vec<String>,
+    pub prompt: String,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+struct RedoFile {
+    path: String,
+    created_now: bool,
+    blob: Option<String>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+struct RedoTurn {
+    id: u64,
+    prompt: String,
+    started_at: u64,
+    files: Vec<RedoFile>,
+    manifest: Manifest,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -139,6 +157,7 @@ impl Checkpoints {
             manifest: None,
             seen: HashSet::new(),
         });
+        state.clear_redo();
     }
 
     pub fn finish_turn(&self) {
@@ -181,7 +200,59 @@ impl Checkpoints {
             .last()
             .map(|m| m.id)
             .ok_or(RestoreError::Nothing)?;
-        state.restore_from(last, force)
+        state.restore_from(last, force, true)
+    }
+
+    pub fn redo(&self, force: bool) -> Result<Restored, RestoreError> {
+        let Ok(mut state) = self.inner.lock() else {
+            return Err(RestoreError::Failed("checkpoint lock poisoned".into()));
+        };
+        state.finish();
+        state.redo_last(force)
+    }
+
+    pub fn last_turn_files(&self) -> Vec<(String, String, String)> {
+        let Ok(mut state) = self.inner.lock() else {
+            return Vec::new();
+        };
+        state.finish();
+        let Some(id) = state.manifests().last().map(|m| m.id) else {
+            return Vec::new();
+        };
+        drop(state);
+        self.turn_files(id)
+    }
+
+    pub fn turn_files(&self, id: u64) -> Vec<(String, String, String)> {
+        let Ok(state) = self.inner.lock() else {
+            return Vec::new();
+        };
+        let Some(manifest) = state.manifests().into_iter().find(|m| m.id == id) else {
+            return Vec::new();
+        };
+        let Some(dir) = state.dir.clone() else {
+            return Vec::new();
+        };
+        let turn_dir = dir.join(manifest.id.to_string());
+        let mut out = Vec::new();
+        for entry in &manifest.files {
+            let old = if entry.created {
+                String::new()
+            } else if let Some(blob) = &entry.blob {
+                fs::read_to_string(turn_dir.join(blob)).unwrap_or_default()
+            } else {
+                String::new()
+            };
+            let new = match &entry.after {
+                Some(Fingerprint::Content(_)) => {
+                    fs::read_to_string(state.workspace.join(&entry.path)).unwrap_or_default()
+                }
+                Some(Fingerprint::Absent) => String::new(),
+                _ => fs::read_to_string(state.workspace.join(&entry.path)).unwrap_or_default(),
+            };
+            out.push((entry.path.clone(), old, new));
+        }
+        out
     }
 
     pub fn rewind(&self, id: u64, force: bool) -> Result<Restored, RestoreError> {
@@ -189,7 +260,7 @@ impl Checkpoints {
             return Err(RestoreError::Failed("checkpoint lock poisoned".into()));
         };
         state.finish();
-        state.restore_from(id, force)
+        state.restore_from(id, force, false)
     }
 }
 
@@ -396,7 +467,167 @@ impl State {
         }
     }
 
-    fn restore_from(&mut self, id: u64, force: bool) -> Result<Restored, RestoreError> {
+    fn redo_path(&self) -> Option<PathBuf> {
+        self.dir.as_ref().map(|d| d.join(REDO_STACK))
+    }
+
+    fn load_redo(&self) -> Vec<RedoTurn> {
+        let Some(path) = self.redo_path() else {
+            return Vec::new();
+        };
+        fs::read(&path)
+            .ok()
+            .and_then(|b| serde_json::from_slice(&b).ok())
+            .unwrap_or_default()
+    }
+
+    fn save_redo(&self, stack: &[RedoTurn]) {
+        let Some(path) = self.redo_path() else {
+            return;
+        };
+        if let Some(parent) = path.parent() {
+            let _ = fs::create_dir_all(parent);
+        }
+        if stack.is_empty() {
+            let _ = fs::remove_file(&path);
+            return;
+        }
+        if let Ok(bytes) = serde_json::to_vec_pretty(stack) {
+            let _ = fs::write(path, bytes);
+        }
+    }
+
+    fn clear_redo(&self) {
+        self.save_redo(&[]);
+        if let Some(dir) = &self.dir {
+            let _ = fs::remove_dir_all(dir.join("redo-blobs"));
+        }
+    }
+
+    fn snapshot_redo(&self, manifests: &[Manifest]) -> Result<Vec<RedoTurn>, RestoreError> {
+        let Some(dir) = &self.dir else {
+            return Err(RestoreError::Failed("no checkpoint dir".into()));
+        };
+        let blob_root = dir.join("redo-blobs");
+        let _ = fs::create_dir_all(&blob_root);
+        let mut turns = Vec::new();
+        for manifest in manifests {
+            let turn_blobs = blob_root.join(manifest.id.to_string());
+            let _ = fs::create_dir_all(&turn_blobs);
+            let mut files = Vec::new();
+            for (i, entry) in manifest.files.iter().enumerate() {
+                let abs = self.workspace.join(&entry.path);
+                let created_now = !abs.exists();
+                let blob = if abs.is_file() {
+                    let name = format!("blob-{i}");
+                    if fs::copy(&abs, turn_blobs.join(&name)).is_ok() {
+                        Some(name)
+                    } else {
+                        None
+                    }
+                } else {
+                    None
+                };
+                files.push(RedoFile {
+                    path: entry.path.clone(),
+                    created_now,
+                    blob,
+                });
+            }
+            turns.push(RedoTurn {
+                id: manifest.id,
+                prompt: manifest.prompt.clone(),
+                started_at: manifest.started_at,
+                files,
+                manifest: manifest.clone(),
+            });
+        }
+        Ok(turns)
+    }
+
+    fn redo_last(&mut self, force: bool) -> Result<Restored, RestoreError> {
+        let mut stack = self.load_redo();
+        let Some(turn) = stack.pop() else {
+            return Err(RestoreError::Nothing);
+        };
+        let mut changed = Vec::new();
+        for file in &turn.files {
+            let abs = self.workspace.join(&file.path);
+            if file.created_now {
+                if abs.exists() {
+                    changed.push(file.path.clone());
+                }
+            } else if !abs.exists() {
+                changed.push(file.path.clone());
+            }
+        }
+        if !changed.is_empty() && !force {
+            stack.push(turn);
+            return Err(RestoreError::Changed(changed));
+        }
+        let blob_root = self
+            .dir
+            .as_ref()
+            .ok_or_else(|| RestoreError::Failed("no checkpoint dir".into()))?
+            .join("redo-blobs")
+            .join(turn.id.to_string());
+        let mut restored = Restored {
+            prompt: turn.prompt.clone(),
+            overwritten: if force { changed } else { Vec::new() },
+            ..Restored::default()
+        };
+        for file in &turn.files {
+            let abs = self.workspace.join(&file.path);
+            if file.created_now {
+                if abs.is_file() {
+                    let _ = fs::remove_file(&abs);
+                    restored.removed.push(file.path.clone());
+                }
+            } else if let Some(blob) = &file.blob {
+                if let Some(parent) = abs.parent() {
+                    let _ = fs::create_dir_all(parent);
+                }
+                if fs::copy(blob_root.join(blob), &abs).is_ok() {
+                    restored.written.push(file.path.clone());
+                }
+            }
+        }
+        let turn_dir = self
+            .dir
+            .as_ref()
+            .ok_or_else(|| RestoreError::Failed("no checkpoint dir".into()))?
+            .join(turn.manifest.id.to_string());
+        let _ = fs::create_dir_all(&turn_dir);
+        let orig_dir_guess = turn_dir.clone();
+        let _ = orig_dir_guess;
+        if let Some(src_dir) = self.dir.as_ref() {
+            let archived = src_dir
+                .join("redo-turns")
+                .join(turn.manifest.id.to_string());
+            if archived.is_dir() {
+                let _ = copy_dir(&archived, &turn_dir);
+                let _ = fs::remove_dir_all(&archived);
+            }
+        }
+        if let Ok(bytes) = serde_json::to_vec_pretty(&turn.manifest) {
+            let _ = fs::write(turn_dir.join(MANIFEST), bytes);
+        }
+        restored.turns.push(TurnSummary {
+            id: turn.id,
+            prompt: turn.prompt,
+            started_at: turn.started_at,
+            files: turn.files.iter().map(|f| f.path.clone()).collect(),
+        });
+        self.save_redo(&stack);
+        Ok(restored)
+    }
+
+    fn restore_from(
+        &mut self,
+        id: u64,
+        force: bool,
+        keep_redo: bool,
+    ) -> Result<Restored, RestoreError> {
         let manifests = self.manifests();
         let start = manifests
             .iter()
@@ -426,8 +657,19 @@ impl State {
             return Err(RestoreError::Changed(changed));
         }
 
+        let redo_turns = if keep_redo {
+            self.snapshot_redo(&to_undo)?
+        } else {
+            Vec::new()
+        };
+        let prompt = to_undo
+            .first()
+            .map(|m| m.prompt.clone())
+            .unwrap_or_default();
+
         let mut restored = Restored {
             overwritten: if force { changed } else { Vec::new() },
+            prompt,
             ..Restored::default()
         };
         for manifest in &to_undo {
@@ -465,7 +707,22 @@ impl State {
                 started_at: manifest.started_at,
                 files: manifest.files.iter().map(|f| f.path.clone()).collect(),
             });
-            let _ = fs::remove_dir_all(&turn_dir);
+            if keep_redo {
+                if let Some(dir) = &self.dir {
+                    let archived = dir.join("redo-turns").join(manifest.id.to_string());
+                    let _ = fs::create_dir_all(dir.join("redo-turns"));
+                    let _ = fs::rename(&turn_dir, &archived);
+                }
+            } else {
+                let _ = fs::remove_dir_all(&turn_dir);
+            }
+        }
+        if keep_redo {
+            let mut stack = self.load_redo();
+            stack.extend(redo_turns);
+            self.save_redo(&stack);
+        } else {
+            self.clear_redo();
         }
         Ok(restored)
     }
@@ -518,6 +775,20 @@ impl State {
     }
 }
 
+fn copy_dir(src: &Path, dst: &Path) -> std::io::Result<()> {
+    fs::create_dir_all(dst)?;
+    for entry in fs::read_dir(src)? {
+        let entry = entry?;
+        let to = dst.join(entry.file_name());
+        if entry.file_type()?.is_dir() {
+            copy_dir(&entry.path(), &to)?;
+        } else {
+            fs::copy(entry.path(), to)?;
+        }
+    }
+    Ok(())
+}
+
 fn fingerprint(path: &Path) -> Fingerprint {
     match fs::metadata(path) {
         Err(_) => Fingerprint::Absent,
@@ -562,6 +833,10 @@ mod tests {
         let out = cp.undo(false).unwrap();
         assert_eq!(fs::read_to_string(root.join("a.txt")).unwrap(), "old");
         assert!(out.written.iter().any(|p| p == "a.txt"));
+        assert_eq!(out.prompt, "edit a");
+        let redo = cp.redo(false).unwrap();
+        assert_eq!(fs::read_to_string(root.join("a.txt")).unwrap(), "new");
+        assert_eq!(redo.prompt, "edit a");
     }
 
     #[test]

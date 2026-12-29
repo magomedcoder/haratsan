@@ -175,6 +175,8 @@ impl WikiOverlay {
             }
             KeyCode::Char('a') => OverlayAction::WikiAnalyze,
             KeyCode::Char('p') => OverlayAction::WikiPlan,
+            KeyCode::Char('d') => OverlayAction::WikiDrift,
+            KeyCode::Char('u') => OverlayAction::WikiUpdate,
             KeyCode::Enter => OverlayAction::WikiHelp,
             KeyCode::PageUp | KeyCode::Up => {
                 self.scroll = self.scroll.saturating_sub(3);

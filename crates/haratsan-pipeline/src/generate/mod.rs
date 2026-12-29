@@ -1,4 +1,4 @@
-use crate::prompts::{repair_prompt_classified, system_prompt, user_prompt};
+use crate::prompts::{system_prompt, user_prompt};
 use anyhow::{Context, Result, bail};
 use haratsan_core::config::Config;
 use haratsan_core::error::AppError;
@@ -73,11 +73,12 @@ pub(crate) fn generate_repair_classified(
     class: ErrorClass,
 ) -> Result<Draft> {
     let system = system_prompt(item.kind);
-    let user = repair_prompt_classified(
+    let user = crate::prompts::repair_prompt_for_kind(
         &previous.content,
         &trim_error(error),
         &previous.path.display().to_string(),
         class,
+        item.kind,
     );
     let raw = llm.complete(&system, &user)?;
     let draft = parse_draft(profile, item, &raw)?;
@@ -299,6 +300,7 @@ mod tests {
                 kind,
                 reason: "test".into(),
                 priority: 1,
+                uncovered_lines: 0,
             },
             kind,
             target_path: PathBuf::from(path),

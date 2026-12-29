@@ -103,14 +103,19 @@ impl LanguageAdapter for GoAdapter {
             .is_some_and(|n| n.ends_with("_test.go"))
     }
 
-    fn suggest_path(&self, _profile: &ProjectProfile, symbol: &Symbol, _kind: TestKind) -> PathBuf {
+    fn suggest_path(&self, _profile: &ProjectProfile, symbol: &Symbol, kind: TestKind) -> PathBuf {
         let parent = symbol.file.parent().unwrap_or(Path::new("."));
         let stem = symbol
             .file
             .file_stem()
             .and_then(|s| s.to_str())
             .unwrap_or("pkg");
-        parent.join(format!("{stem}_test.go"))
+        match kind {
+            TestKind::Contract => parent.join(format!("{stem}_contract_test.go")),
+            TestKind::Integration => parent.join(format!("{stem}_integration_test.go")),
+            TestKind::Ui => parent.join(format!("{stem}_ui_test.go")),
+            _ => parent.join(format!("{stem}_test.go")),
+        }
     }
 
     fn path_allowed(&self, _profile: &ProjectProfile, _kind: TestKind, path: &Path) -> bool {

@@ -148,7 +148,13 @@ impl LanguageAdapter for KotlinAdapter {
         } else {
             PathBuf::from("src/test/kotlin")
         };
-        base.join(format!("{}Test.kt", capitalize(&symbol.name)))
+        let suffix = match kind {
+            TestKind::Contract => "ContractTest.kt",
+            TestKind::Ui => "UiTest.kt",
+            TestKind::Integration => "IntegrationTest.kt",
+            _ => "Test.kt",
+        };
+        base.join(format!("{}{suffix}", capitalize(&symbol.name)))
     }
 
     fn path_allowed(&self, profile: &ProjectProfile, _kind: TestKind, path: &Path) -> bool {

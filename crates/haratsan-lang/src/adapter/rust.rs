@@ -97,8 +97,11 @@ impl LanguageAdapter for RustAdapter {
     fn suggest_path(&self, _profile: &ProjectProfile, symbol: &Symbol, kind: TestKind) -> PathBuf {
         match kind {
             TestKind::Unit => PathBuf::from("tests").join(format!("{}_unit.rs", symbol.name)),
-            TestKind::Integration | TestKind::Contract => {
+            TestKind::Integration => {
                 PathBuf::from("tests").join(format!("{}_test.rs", symbol.name))
+            }
+            TestKind::Contract => {
+                PathBuf::from("tests").join(format!("{}_contract.rs", symbol.name))
             }
             TestKind::Ui => PathBuf::from("tests").join(format!("{}_ui.rs", symbol.name)),
             TestKind::All => PathBuf::from("tests").join(format!("{}_test.rs", symbol.name)),

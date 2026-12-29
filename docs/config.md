@@ -36,6 +36,10 @@ enabled = false
 # [permissions]
 # tool_allowlist = []
 # tool_denylist = []
+
+# [keybinds]
+# command_palette = "ctrl+p"
+# history_prev = "ctrl+n"
 ```
 
 Unknown keys fail loading (`deny_unknown_fields`).
@@ -51,6 +55,7 @@ Unknown keys fail loading (`deny_unknown_fields`).
 | `[run].android_opt_in`     | Android instrumented tests                                              |
 | `[mcp]`                    | MCP servers (HTTP `url` or stdio `command`/`args`)                      |
 | `[permissions]`            | Optional tool allow/deny lists                                          |
+| `[keybinds]`               | TUI key overrides, e.g. `command_palette = "ctrl+p"`                    |
 
 ## Built-in (not in toml)
 

@@ -7,6 +7,7 @@
 )]
 
 pub mod config;
+pub mod diff;
 pub mod error;
 pub mod failure;
 pub mod format;
@@ -14,6 +15,7 @@ pub mod gate;
 pub mod i18n;
 pub mod model;
 pub mod security;
+pub mod shell_parse;
 pub mod stacktrace;
 pub mod store;
 pub mod system;

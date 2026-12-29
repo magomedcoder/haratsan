@@ -16,6 +16,7 @@ enum View {
     List,
     Explain,
     Diff,
+    Review,
 }
 
 #[derive(Debug)]
@@ -148,10 +149,7 @@ impl SecurityOverlay {
                 self.last_diff = draft.diff.clone();
                 self.last_finding_id = draft.finding_id.clone();
                 if draft.applied {
-                    self.view = View::List;
-                    if let Some(report) = &self.report {
-                        self.text = Self::list_text(report, self.fail_on);
-                    }
+                    self.rescan();
                     return OverlayAction::SecurityStatus(i18n::tr(
                         Msg::SecurityPatchApplied,
                         &[("id", &draft.finding_id)],
@@ -174,6 +172,66 @@ impl SecurityOverlay {
         }
     }
 
+    fn rescan(&mut self) {
+        *self = Self::scan(&self.root, self.deep);
+    }
+
+    fn show_review(&mut self) {
+        if self.last_diff.trim().is_empty() {
+            let _ = self.draft_selected(false);
+        }
+        let mut body = String::from("review\n");
+        if let Some(f) = self.selected_finding() {
+            body.push_str(&format!(
+                "{} {}:{} {}\n",
+                f.id,
+                f.path.display(),
+                f.start_line,
+                f.title
+            ));
+            body.push_str(&f.detail);
+            body.push('\n');
+        }
+        body.push('\n');
+        body.push_str(&self.last_diff);
+        if let Some(report) = &self.report {
+            body.push_str("\nremaining findings:\n");
+            for f in report.findings.iter().take(8) {
+                body.push_str(&format!(
+                    "  [{}] {}:{} {}\n",
+                    f.severity.as_str(),
+                    f.path.display(),
+                    f.start_line,
+                    f.title
+                ));
+            }
+        }
+        self.text = body;
+        self.view = View::Review;
+        self.scroll = 0;
+    }
+
+    fn export_sarif(&mut self) {
+        let Some(report) = &self.report else {
+            return;
+        };
+        let path = haratsan_core::store::project_path(&self.root, "security.sarif");
+        if let Some(parent) = path.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        match std::fs::write(&path, haratsan_security::render_sarif(report)) {
+            Ok(()) => {
+                self.text = format!(
+                    "wrote {}\n\n{}",
+                    path.display(),
+                    Self::list_text(report, self.fail_on)
+                );
+            }
+            Err(e) => self.text = format!("{e:#}"),
+        }
+        self.view = View::List;
+    }
+
     fn cycle_fail_on(&mut self) {
         self.fail_on = match self.fail_on {
             Severity::Critical => Severity::High,
@@ -193,7 +251,7 @@ impl SecurityOverlay {
         match self.view {
             View::List => i18n::t(Msg::SecurityOverlayFooterList),
             View::Explain => i18n::t(Msg::SecurityOverlayFooterExplain),
-            View::Diff => i18n::t(Msg::SecurityOverlayFooterDiff),
+            View::Diff | View::Review => i18n::t(Msg::SecurityOverlayFooterDiff),
         }
     }
 
@@ -282,6 +340,14 @@ impl SecurityOverlay {
                 OverlayAction::None
             }
             KeyCode::Char('p') => self.draft_selected(false),
+            KeyCode::Char('v') => {
+                self.show_review();
+                OverlayAction::None
+            }
+            KeyCode::Char('s') => {
+                self.export_sarif();
+                OverlayAction::None
+            }
             KeyCode::Char('a') => {
                 if self.view == View::Diff || !self.last_finding_id.is_empty() {
                     self.draft_selected(true)

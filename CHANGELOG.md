@@ -1,7 +1,18 @@
 # Changelog
 
-## v0.3.0 - dev
+## v0.3.0 - 30 December 2026
 
+- A one-line tool call in the chat stays one line. Longer tool blocks fold after eight lines; `Ctrl+G` expands or collapses the last folded block.
+- `/tests` is a failed-test dashboard: stack, reproduce, repair, and re-run. Contract and UI kinds use the same generate/run/repair flow as unit tests. Mixed pass/fail marks a test flaky; `Q` quarantines it so later runs skip it. Generate prefers symbols with uncovered lines when coverage data is present.
+- After a write, matching security findings appear next to the diff in the timeline. `/security` walks explain -> patch -> review. `/security sarif` writes SARIF; `/security github` prints GitHub annotations.
+- `/wiki drift` lists wiki tokens missing from code. `/wiki update` rewrites cached wiki pages that mention the current diff.
+- Checkpoints close after each batch of writes, so `/undo` can revert that batch. `/rewind` opens a checkpoint browser with delta preview. Auto-compact puts done / remaining in the footer. `/review` and `/auto_review` print in the transcript without writing to session history.
+- Each write or patch now shows its diff in the chat timeline. `/diff` opens an overlay with scopes turn / working / branch / committed, a file tree, unified or split view, and line-level reject or partial apply.
+- Confirm for write and shell shows argv, cwd, and a short diff. `s`/`p` remember allow for the session or project; `d`/`D` remember deny. Unparseable shell always asks.
+- `/undo` puts the restored prompt back in the composer; `/redo` reapplies the last undone edits.
+- `Ctrl+P` opens the command palette with slash commands and keybinds. History is `Ctrl+N`. Keybinds can be overridden in `[keybinds]`.
+- Chat Markdown draws Mermaid fitted to the pane and renders math.
+- Piping output into `head` stops cleanly.
 - Local voice in the TUI: speech-to-text and text-to-speech in the same `haratsan` process.
 - `/voice on` and `/voice status` download `libvosk` into `~/.haratsan/lib` and speech models into `~/.cache/vosk` when they are missing. On first launch the TUI shows download progress.
 - `/voice` listens and speaks for the same `coding` / `tests` agent: speech and typing share one loop (slash, `!shell`, tools, session history).

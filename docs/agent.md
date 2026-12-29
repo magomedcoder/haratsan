@@ -26,7 +26,10 @@ In TUI: `/mode` shows current; `/mode coding|tests` switches. For the tests pipe
 
 ## Voice
 
-`/voice on` starts listening and speaking in the TUI. `/voice off` stops it. `/voice` and `/voice status` show the current state. Speech and typed lines go to the same `coding` / `tests` agent: slash commands, `!shell`, tools, permissions, and session history. `/voice on` and `/voice status` download `libvosk` into `~/.haratsan/lib` and the STT/TTS models into `~/.cache/vosk` when they are missing. On first launch the TUI shows download and extract progress. STT downloads the accurate model: `vosk-model-ru-0.42` for Russian and `vosk-model-en-us-0.22` for English. The chat keeps the full agent reply. Speech plays a plain version of that final text. While a reply is playing, STT waits for that turn to finish. While an agent job is running, a spoken phrase steers the current turn, like Enter. Writes and shell still use the TUI `y` / `n` prompt. The right side of the status bar shows the voice phase. Live STT text appears above the composer. `/voice status` reports hearing, microphone, speakers, `libvosk`, and STT/TTS models. Subcommands: `on` / `off` / `status` / `devices`. `/voice devices` opens the TUI picker for the microphone and speakers. While the TUI is open, `~/.haratsan/logs/tui.log` keeps error lines only.
+`/voice on` starts listening and speaking in the TUI.
+`/voice off` stops it. `/voice` and `/voice status` show the current state.
+`/voice status` reports hearing, microphone, speakers, `libvosk`, and STT/TTS models.
+Subcommands: `on` / `off` / `status` / `devices`. `/voice devices` opens the TUI picker for the microphone and speakers.
 
 ## Agent loop (write-first)
 
@@ -63,7 +66,7 @@ Full keys: [usage.md](usage.md).
 | Shell     | whitelisted argv tools; Docker only if `run.allow_docker`                                                                                                                                |
 | Analysis  | `/map`, `/symbol`, `/refs`, `/search` (hybrid), `/index`; tools `lexical_search`, `prepare_edit_context`, `explore_project`; IndexService under `~/.haratsan/projects/<hash>/workspace/` |
 | Docs      | `/show_file`, `/convert` (PDF/office/OCR)                                                                                                                                                |
-| Security  | `/security` - explain -> review patch -> apply                                                                                                                                           |
+| Security  | `/security` - explain -> patch -> review; SARIF and GitHub annotations                                                                                                                   |
 | Tests     | `/tests`, `/mode tests`                                                                                                                                                                  |
 | Wiki      | `/wiki`                                                                                                                                                                                  |
 | MCP / SSH | when enabled in config                                                                                                                                                                   |
@@ -94,13 +97,13 @@ haratsan -w /project --mode tests
 
 In the TUI:
 
-| Slash / key     | Role                                                                   |
-| --------------- | ---------------------------------------------------------------------- |
-| `/tests` [kind] | Overlay: scan -> plan; `g` generate, `t` run, `f` fix failed, `a` full |
-| `/scan`         | Project profile                                                        |
-| `/plan` [kind]  | Build/save coverage plan (`~/.haratsan/projects/<hash>/plan.json`)     |
-| `/test`         | Run project test command                                               |
-| prompt / `/run` | Agent with `write_test` / `run_tests` / `repair_test`                  |
+| Slash / key     | Role                                                                                  |
+| --------------- | ------------------------------------------------------------------------------------- |
+| `/tests` [kind] | Dashboard: stack, `r` reproduce, `t` re-run, `f` repair, `Q` quarantine, `e` coverage |
+| `/scan`         | Project profile                                                                       |
+| `/plan` [kind]  | Build/save coverage plan (`~/.haratsan/projects/<hash>/plan.json`)                    |
+| `/test`         | Run project test command                                                              |
+| prompt / `/run` | Agent with `write_test` / `run_tests` / `repair_test`                                 |
 
 Chain under the hood:
 
@@ -123,7 +126,7 @@ UI target comes from `playwright.config` `use.baseURL` (required). If the app is
 
 ### Wiki -> UI scenarios
 
-In TUI: `/wiki` overlay (`status` / `sync` / `analyze` / `run`).  
+In TUI: `/wiki` overlay (`status` / `sync` / `analyze` / `run` / `drift` / `update`).  
 Cache under `~/.haratsan/projects/<hash>/wiki/`. See [usage.md](usage.md).
 
 ### Doctor
@@ -158,12 +161,12 @@ This is separate from the `/plan` / `/tests` coverage plan (`~/.haratsan/project
 
 Controls confirmations for **Write** and **Shell** tools.
 
-| Mode       | Meaning                                                                     |
-| ---------- | --------------------------------------------------------------------------- |
-| `auto`     | Approve writes/shell (default when `run.agent_auto_approve = true`)         |
-| `prompt`   | Ask each time                                                               |
-| `readonly` | Deny writes unless confirmed (typical TUI start when auto_approve is false) |
-| `dry-run`  | Simulate; no side effects                                                   |
+| Mode       | Meaning                                                                                           |
+| ---------- | ------------------------------------------------------------------------------------------------- |
+| `auto`     | Approve writes/shell (default when `run.agent_auto_approve = true`); unparseable shell still asks |
+| `prompt`   | Ask each time; modal shows argv, cwd, and a short diff                                            |
+| `readonly` | Deny writes unless confirmed (typical TUI start when auto_approve is false)                       |
+| `dry-run`  | Simulate; no side effects                                                                         |
 
 ```bash
 # Launch dry-run TUI

@@ -78,6 +78,18 @@ pub fn user_prompt(
     if item.kind == TestKind::Unit {
         parts.push("Unit: без сети, БД и браузера. Если нужен I/O - это integration.".into());
     }
+    if item.gap.uncovered_lines > 0 {
+        parts.push(format!(
+            "coverage: у символа {} непокрытых строк. Напиши кейсы, которые закрывают эти строки и соседние ветки.",
+            item.gap.uncovered_lines
+        ));
+    }
+    if item.kind == TestKind::Ui {
+        parts.push(
+            "UI: сценарий по page_context и planned_cases. Без arbitrary sleep. Проверяй видимый результат."
+                .into(),
+        );
+    }
     if profile.language == Language::Rust {
         parts.push(format!(
             "Импортируй из крейта `{}`. Предпочитай утверждения, а не println.",
@@ -104,11 +116,12 @@ fn integration_helpers(lang: Language) -> String {
     format!("integration_helpers: {tip}")
 }
 
-pub(crate) fn repair_prompt_classified(
+pub(crate) fn repair_prompt_for_kind(
     previous: &str,
     error: &str,
     path: &str,
     class: ErrorClass,
+    kind: TestKind,
 ) -> String {
     let focus = match class {
         ErrorClass::Compile => {
@@ -123,8 +136,17 @@ pub(crate) fn repair_prompt_classified(
         }
         ErrorClass::Other => "Исправь падение по тексту ошибки.",
     };
+    let kind_focus = match kind {
+        TestKind::Ui => {
+            "UI: проверь локаторы, ожидание видимого текста и навигацию. Не добавляй sleep."
+        }
+        TestKind::Contract => "Contract: сверь статус, поля схемы и обязательные заголовки ответа.",
+        TestKind::Integration => "Integration: оставь локальные фейки, не добавляй сеть/Docker.",
+        _ => "Сохрани исходный kind теста.",
+    };
     format!(
-        "Предыдущий тестовый файл упал (класс={}). {focus}\npath: {path}\n\nошибка:\n{error}\n\nпредыдущий файл:\n{previous}\n\nВерни полный исправленный файл в формате path/code fence. Не меняй продакшен-код. Комментарии - на русском.",
-        class.as_str()
+        "Предыдущий тестовый файл упал (класс={}, kind={}). {focus} {kind_focus}\npath: {path}\n\nошибка:\n{error}\n\nпредыдущий файл:\n{previous}\n\nВерни полный исправленный файл в формате path/code fence. Не меняй продакшен-код. Комментарии - на русском.",
+        class.as_str(),
+        kind.as_str()
     )
 }

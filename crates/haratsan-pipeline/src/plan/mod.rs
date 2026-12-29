@@ -86,7 +86,13 @@ pub fn build_plan_with(
             continue;
         }
         let covered = covers_symbol(&inventory, &symbol.name);
-        if covered && !opts.reproduce_only && opts.stack_frames.is_empty() {
+        let cov_lines_early = coverage::symbol_uncovered(
+            &uncovered,
+            &symbol.file,
+            symbol.start_line,
+            symbol.end_line,
+        );
+        if covered && cov_lines_early == 0 && !opts.reproduce_only && opts.stack_frames.is_empty() {
             continue;
         }
         if !changed_files.is_empty() {
@@ -166,6 +172,7 @@ pub fn build_plan_with(
             },
             kind: effective,
             symbol,
+            uncovered_lines: cov_lines as u32,
         });
     }
 
@@ -247,7 +254,7 @@ pub fn build_plan_with(
 
         let target_path = adapter.suggest_path(profile, &gap.symbol, gap.kind);
         let abs = profile.root.join(&target_path);
-        let append_to_existing = opts.prefer_append && abs.exists();
+        let append_to_existing = (opts.prefer_append || gap.uncovered_lines > 0) && abs.exists();
         let cases = default_cases(&gap);
         items.push(PlanItem {
             kind: gap.kind,
@@ -296,6 +303,7 @@ fn push_ui_gaps(profile: &ProjectProfile, gaps: &mut Vec<Gap>, warnings: &mut Ve
             kind: TestKind::Ui,
             reason: "Flutter widget/UI smoke".into(),
             priority: 55,
+            uncovered_lines: 0,
         });
         return;
     }
@@ -365,6 +373,7 @@ fn ui_gap(_profile: &ProjectProfile) -> Gap {
         kind: TestKind::Ui,
         reason: "пользовательский сценарий формы".into(),
         priority: 50,
+        uncovered_lines: 0,
     }
 }
 
@@ -467,16 +476,16 @@ fn default_cases(gap: &Gap) -> Vec<PlannedCase> {
     match gap.kind {
         TestKind::Ui => vec![
             PlannedCase {
-                name: "greets_entered_name".into(),
-                description: "отправить форму приветствия".into(),
-                input: "name=Ada".into(),
-                expectation: "статус показывает Hello, Ada!".into(),
+                name: format!("{}_happy", gap.symbol.name),
+                description: format!("успешный UI-сценарий для {}", gap.symbol.signature),
+                input: "валидные данные пользователя".into(),
+                expectation: "ожидаемый текст / роль / навигация видны".into(),
             },
             PlannedCase {
-                name: "empty_name_validation".into(),
-                description: "пустой ввод / валидация".into(),
-                input: "name=".into(),
-                expectation: "показана ошибка или кнопка disabled".into(),
+                name: format!("{}_invalid", gap.symbol.name),
+                description: "пустой или неверный ввод / валидация".into(),
+                input: "пустое поле".into(),
+                expectation: "показана ошибка или действие недоступно".into(),
             },
         ],
         TestKind::Integration | TestKind::Contract => vec![

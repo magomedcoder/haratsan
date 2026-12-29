@@ -56,14 +56,18 @@ Config keys: [config.md](config.md).
 | `Alt+Delete`                            | Close current tab                                             |
 | `Ctrl+R`                                | Search input history                                          |
 | `Ctrl+X` `Ctrl+E`                       | External editor                                               |
+| `Ctrl+G`                                | Expand or collapse the last folded transcript block           |
 | Mouse                                   | Select / copy / paste as in the terminal                      |
 | `Up` / `Down` / `PgUp` / `PgDn`         | Scroll chat messages                                          |
-| `y` / `Enter`                           | Allow tool (confirm)                                          |
+| `y` / `Enter`                           | Allow tool once                                               |
+| `s` / `p`                               | Allow tool for this session / this project                    |
 | `n` / `Esc`                             | Deny tool                                                     |
+| `d` / `D`                               | Deny tool for this session / this project                     |
+| `Ctrl+P`                                | Command palette (slash commands and keybinds)                 |
 | `Ctrl+A` / `Ctrl+E`                     | Line start / end                                              |
 | `Ctrl+W` / `Ctrl+U` / `Ctrl+K`          | Delete word / to start / to end                               |
 | `Ctrl+Y`                                | Yank                                                          |
-| `Ctrl+P` / `Ctrl+N`                     | History                                                       |
+| `Ctrl+N`                                | Prompt history                                                |
 | `Ctrl+←` / `Ctrl+→`                     | Word move                                                     |
 | `Ctrl+V` / `Shift+Insert`               | Paste                                                         |
 
@@ -97,7 +101,9 @@ Each tab is an isolated chat (`session_id`) with its own agent job. Switching ta
 
 Type `!<command>` to run a shell command; stdout/stderr go to the transcript (not the agent). `/btw <question>` answers from session context without saving to history. `/find [text]` searches loaded messages (Enter / Shift+Enter to step, Esc to close).
 
-Chat messages render Markdown: headings, lists, quotes, tables, fenced code, `code`, **bold**, _italic_, ~~strike~~, and links.
+Chat messages render Markdown: headings, lists, quotes, tables, fenced code, `code`, **bold**, _italic_, ~~strike~~, links, Mermaid diagrams fitted to the pane width, and math (`$...$`, `$$...$$`).
+
+A one-line tool call such as `-> list_dir({"path":"."})` stays on one line. Diffs and other tool blocks longer than eight lines start folded; `Ctrl+G` opens or closes the last folded block.
 
 ## Slash palette
 
@@ -109,63 +115,64 @@ There is **no** `/theme` - one fixed palette.
 
 ### Session & agent
 
-| Command                      | Description                                                               |
-| ---------------------------- | ------------------------------------------------------------------------- |
-| `/help`                      | Commands and keybinds                                                     |
-| `/mode`                      | Agent mode (`coding` \| `tests`)                                          |
-| `/voice`                     | Listening status, or `on` \| `off` \| `status` \| `devices`               |
-| `/plan_mode`                 | Plan mode (`on` \| `off` \| `toggle` \| `approve` \| `reject`)            |
-| `/permissions`               | Write approvals (`auto` \| `prompt` \| `readonly` \| `dry-run` \| `show`) |
-| `/pending`                   | Queued prompts while busy (`list` \| `clear` \| `delete`)                 |
-| `/tab`                       | Open a new session tab on the current project                             |
-| `/run <prompt>`              | Run agent with prompt                                                     |
-| `/clear`                     | Clear current chat messages                                               |
-| `/compact`                   | Compress chat history                                                     |
-| `/undo` [`force`]            | Undo last agent edits                                                     |
-| `/rewind` [`id`] [`force`]   | List or restore a checkpoint turn                                         |
-| `/developer`                 | Force coding mode                                                         |
-| `/committer`                 | Committer role hint                                                       |
-| `/information`               | Session / project info                                                    |
-| `/verbosity`                 | Log level note (`show` \| `info` \| `debug`)                              |
-| `/stats`                     | Session statistics                                                        |
-| `/usage`                     | Audit summary and checkpoint count                                        |
-| `/version`                   | Current vs latest release                                                 |
-| `/update` [`check`\|`force`] | Install latest release (`check` only reports)                             |
-| `/exit`                      | Leave session                                                             |
-| `/btw <question>`            | Answer from context without writing to history                            |
-| `/find [text]`               | Incremental search over loaded messages                                   |
+| Command                      | Description                                                                      |
+| ---------------------------- | -------------------------------------------------------------------------------- |
+| `/help`                      | Commands and keybinds                                                            |
+| `/mode`                      | Agent mode (`coding` \| `tests`)                                                 |
+| `/voice`                     | Listening status, or `on` \| `off` \| `status` \| `devices`                      |
+| `/plan_mode`                 | Plan mode (`on` \| `off` \| `toggle` \| `approve` \| `reject`)                   |
+| `/permissions`               | Write approvals (`auto` \| `prompt` \| `readonly` \| `dry-run` \| `show`)        |
+| `/pending`                   | Queued prompts while busy (`list` \| `clear` \| `delete`)                        |
+| `/tab`                       | Open a new session tab on the current project                                    |
+| `/run <prompt>`              | Run agent with prompt                                                            |
+| `/clear`                     | Clear current chat messages                                                      |
+| `/compact`                   | Compress chat history; footer shows done / remaining                             |
+| `/undo` [`force`]            | Undo last agent edits; restored prompt returns to the composer                   |
+| `/redo` [`force`]            | Redo the last undone agent edits                                                 |
+| `/rewind` [`id`] [`force`]   | Open the checkpoint browser, or restore a turn; the browser previews file deltas |
+| `/developer`                 | Force coding mode                                                                |
+| `/committer`                 | Committer role hint                                                              |
+| `/information`               | Session / project info                                                           |
+| `/verbosity`                 | Log level note (`show` \| `info` \| `debug`)                                     |
+| `/stats`                     | Session statistics                                                               |
+| `/usage`                     | Audit summary and checkpoint count                                               |
+| `/version`                   | Current vs latest release                                                        |
+| `/update` [`check`\|`force`] | Install latest release (`check` only reports)                                    |
+| `/exit`                      | Leave session                                                                    |
+| `/btw <question>`            | Answer from context without writing to history                                   |
+| `/find [text]`               | Incremental search over loaded messages                                          |
 
 ### Project & analysis
 
-| Command              | Description                                                                     |
-| -------------------- | ------------------------------------------------------------------------------- |
-| `/scan`              | Language, package, test command                                                 |
-| `/plan`              | Build/save test plan (`unit` \| `integration` \| `ui` \| `contract` \| `all`)   |
-| `/tests` [`kind`]    | Tests pipeline overlay: scan->plan; `g`/`t`/`f`/`a` drive generate/run/fix/full |
-| `/propose_plan`      | Plan overlay before run (same kinds)                                            |
-| `/test`              | Run project tests                                                               |
-| `/grep`              | Regex search in the repo                                                        |
-| `/symbol`            | Symbol definition                                                               |
-| `/refs`              | References to a symbol                                                          |
-| `/search`            | Hybrid search (lexical + semantic when embeddings on)                           |
-| `/index` [`rebuild`] | Unified index status / full rebuild (Merkle, chunks, lexical, graph, ...)       |
-| `/map`               | Project structure map                                                           |
-| `/list_files`        | List project files                                                              |
-| `/graph`             | Code graph                                                                      |
-| `/duplicates`        | Find duplicates                                                                 |
-| `/audit`             | Capabilities / audit summary                                                    |
-| `/tools`             | List agent tools                                                                |
-| `/init`              | Seed `.haratsan/` skills, knowledge, agents, tasks                              |
-| `/doctor`            | Environment health check                                                        |
-| `/ui`                | Playwright (`init` \| `doctor`)                                                 |
-| `/models`            | List LLM models                                                                 |
-| `/providers`         | List LLM providers                                                              |
-| `/workspace`         | Workspaces (`list` \| `create` \| `delete`)                                     |
-| `/skills`            | List skills                                                                     |
-| `/knowledge`         | Knowledge base                                                                  |
-| `/agents`            | Built-in agents                                                                 |
-| `/tasks`             | Tasks                                                                           |
-| `/fork`              | Run an explore subagent                                                         |
+| Command              | Description                                                                              |
+| -------------------- | ---------------------------------------------------------------------------------------- |
+| `/scan`              | Language, package, test command                                                          |
+| `/plan`              | Build/save test plan (`unit` \| `integration` \| `ui` \| `contract` \| `all`)            |
+| `/tests` [`kind`]    | Failed-test dashboard: stack, reproduce, repair, re-run; flaky quarantine; coverage eval |
+| `/propose_plan`      | Plan overlay before run (same kinds)                                                     |
+| `/test`              | Run project tests                                                                        |
+| `/grep`              | Regex search in the repo                                                                 |
+| `/symbol`            | Symbol definition                                                                        |
+| `/refs`              | References to a symbol                                                                   |
+| `/search`            | Hybrid search (lexical + semantic when embeddings on)                                    |
+| `/index` [`rebuild`] | Unified index status / full rebuild (Merkle, chunks, lexical, graph, ...)                |
+| `/map`               | Project structure map                                                                    |
+| `/list_files`        | List project files                                                                       |
+| `/graph`             | Code graph                                                                               |
+| `/duplicates`        | Find duplicates                                                                          |
+| `/audit`             | Capabilities / audit summary                                                             |
+| `/tools`             | List agent tools                                                                         |
+| `/init`              | Seed `.haratsan/` skills, knowledge, agents, tasks                                       |
+| `/doctor`            | Environment health check                                                                 |
+| `/ui`                | Playwright (`init` \| `doctor`)                                                          |
+| `/models`            | List LLM models                                                                          |
+| `/providers`         | List LLM providers                                                                       |
+| `/workspace`         | Workspaces (`list` \| `create` \| `delete`)                                              |
+| `/skills`            | List skills                                                                              |
+| `/knowledge`         | Knowledge base                                                                           |
+| `/agents`            | Built-in agents                                                                          |
+| `/tasks`             | Tasks                                                                                    |
+| `/fork`              | Run an explore subagent                                                                  |
 
 ### Files & documents
 
@@ -184,30 +191,30 @@ Bins on `PATH`. Converted output under `~/.haratsan/projects/<hash>/docs/convert
 
 ### Git
 
-| Command         | Description                       |
-| --------------- | --------------------------------- |
-| `/status`       | `git status`                      |
-| `/log`          | `git log`                         |
-| `/diff`         | Diff overlay (TUI)                |
-| `/branch`       | Switch branch (overlay)           |
-| `/add`          | `git add`                         |
-| `/commit`       | Create commit                     |
-| `/amend`        | Amend last commit                 |
-| `/push`         | `git push`                        |
-| `/pull`         | `git pull`                        |
-| `/stash`        | Stash (`push` \| `pop` \| `list`) |
-| `/merge`        | `git merge`                       |
-| `/rebase`       | `git rebase`                      |
-| `/squash`       | Squash commits                    |
-| `/cherry_pick`  | Cherry-pick                       |
-| `/revert`       | Revert commit                     |
-| `/restore`      | Restore files                     |
-| `/show`         | `git show`                        |
-| `/init_repo`    | `git init`                        |
-| `/bisect`       | `git bisect`                      |
-| `/review`       | Code review                       |
-| `/auto_review`  | Auto review                       |
-| `/create_patch` | Create patch                      |
+| Command         | Description                                                                                                                                        |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/status`       | `git status`                                                                                                                                       |
+| `/log`          | `git log`                                                                                                                                          |
+| `/diff`         | Diff overlay: scopes `1` turn `2` working `3` branch `4` committed; `u`/`v` unified/split; file tree; Space select; `r` reject; `a` apply selected |
+| `/branch`       | Switch branch (overlay)                                                                                                                            |
+| `/add`          | `git add`                                                                                                                                          |
+| `/commit`       | Create commit                                                                                                                                      |
+| `/amend`        | Amend last commit                                                                                                                                  |
+| `/push`         | `git push`                                                                                                                                         |
+| `/pull`         | `git pull`                                                                                                                                         |
+| `/stash`        | Stash (`push` \| `pop` \| `list`)                                                                                                                  |
+| `/merge`        | `git merge`                                                                                                                                        |
+| `/rebase`       | `git rebase`                                                                                                                                       |
+| `/squash`       | Squash commits                                                                                                                                     |
+| `/cherry_pick`  | Cherry-pick                                                                                                                                        |
+| `/revert`       | Revert commit                                                                                                                                      |
+| `/restore`      | Restore files                                                                                                                                      |
+| `/show`         | `git show`                                                                                                                                         |
+| `/init_repo`    | `git init`                                                                                                                                         |
+| `/bisect`       | `git bisect`                                                                                                                                       |
+| `/review`       | Code review in the transcript without writing to session history                                                                                   |
+| `/auto_review`  | Short review in the transcript without writing to session history                                                                                  |
+| `/create_patch` | Create patch                                                                                                                                       |
 
 ### Build, shell, web
 
@@ -221,18 +228,18 @@ Bins on `PATH`. Converted output under `~/.haratsan/projects/<hash>/docs/convert
 
 ### Security, wiki, MCP, workflows, sessions
 
-| Command                    | Description                                                                                       |
-| -------------------------- | ------------------------------------------------------------------------------------------------- |
-| `/security` [`deep`]       | Findings -> Enter explain -> `p` draft patch -> `a` apply; `f` cycles fail-on severity            |
-| `/wiki` [`ui`]             | Wiki pipeline overlay (sync/analyze/plan/run status); also `sync`/`analyze`/`run`/`status`/`help` |
-| `/mcp`                     | MCP servers (if configured)                                                                       |
-| `/workflow` / `/workflows` | List / run workflows from `~/.haratsan/workflows`                                                 |
-| `/schedule`                | Schedule help / list                                                                              |
-| `/manual`                  | Built-in manual overlay                                                                           |
-| `/recent`                  | Recent **projects**                                                                               |
-| `/session` [`new`\|`<id>`] | Switch chat in the **current** tab (blocked while a job runs - use `/tab`)                        |
-| `/prune`                   | Delete stored sessions                                                                            |
-| `/model`                   | Select LLM model                                                                                  |
+| Command                                 | Description                                                                                                                       |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `/security` [`deep`\|`sarif`\|`github`] | Findings -> explain -> patch -> review; `v` review, `s` SARIF; GitHub annotations via `/security github`                          |
+| `/wiki` [`ui`]                          | Wiki overlay; `d` drift vs code, `u` rewrite cache after a refactor; also `sync`/`analyze`/`run`/`status`/`drift`/`update`/`help` |
+| `/mcp`                                  | MCP servers (if configured)                                                                                                       |
+| `/workflow` / `/workflows`              | List / run workflows from `~/.haratsan/workflows`                                                                                 |
+| `/schedule`                             | Schedule help / list                                                                                                              |
+| `/manual`                               | Built-in manual overlay                                                                                                           |
+| `/recent`                               | Recent **projects**                                                                                                               |
+| `/session` [`new`\|`<id>`]              | Switch chat in the **current** tab (blocked while a job runs - use `/tab`)                                                        |
+| `/prune`                                | Delete stored sessions                                                                                                            |
+| `/model`                                | Select LLM model                                                                                                                  |
 
 ## version / update
 

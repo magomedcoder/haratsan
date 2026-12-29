@@ -249,6 +249,8 @@ pub struct Gap {
     pub kind: TestKind,
     pub reason: String,
     pub priority: u32,
+    #[serde(default)]
+    pub uncovered_lines: u32,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

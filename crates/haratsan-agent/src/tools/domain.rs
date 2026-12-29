@@ -122,6 +122,10 @@ impl Tool for WriteTest {
     fn execute(&self, ctx: &AgentContext, args: &Value) -> Result<String> {
         let symbol = arg_str(args, "symbol")?;
         let kind: TestKind = arg_str_opt(args, "kind")
+            .or_else(|| {
+                haratsan_pipeline::tests_run::load_tests_run_opt(&ctx.profile.root)
+                    .map(|s| s.kind.as_str().to_string())
+            })
             .unwrap_or_else(|| "unit".into())
             .parse()
             .map_err(|e: String| anyhow!(e))?;
@@ -191,7 +195,7 @@ impl Tool for RunTests {
                 "symbol": {"type": "string"},
                 "filter_name": {"type": "string"}
             },
-            "required": ["path"]
+            "required": []
         })
     }
     fn kind(&self) -> ToolKind {
@@ -199,11 +203,24 @@ impl Tool for RunTests {
     }
     fn execute(&self, ctx: &AgentContext, args: &Value) -> Result<String> {
         use haratsan_core::model::Draft;
-        let path = arg_str(args, "path")?;
+        let path = arg_str_opt(args, "path")
+            .or_else(|| {
+                haratsan_pipeline::tests_run::load_tests_run_opt(&ctx.profile.root)
+                    .and_then(|s| s.active_path)
+            })
+            .ok_or_else(|| anyhow!("run_tests needs path"))?;
         let kind: TestKind = arg_str_opt(args, "kind")
+            .or_else(|| {
+                haratsan_pipeline::tests_run::load_tests_run_opt(&ctx.profile.root)
+                    .map(|s| s.kind.as_str().to_string())
+            })
             .unwrap_or_else(|| "unit".into())
             .parse()
             .map_err(|e: String| anyhow!(e))?;
+        let force = arg_bool(args, "force", false);
+        if haratsan_pipeline::flaky::is_quarantined(&ctx.profile.root, &path) && !force {
+            return Ok(format!("quarantined: {path} (pass force=true to run)"));
+        }
         if ctx.dry_run {
             return Ok(format!("dry-run validate {path}"));
         }
@@ -217,12 +234,21 @@ impl Tool for RunTests {
             append: false,
         };
         let result = validate_draft(&ctx.profile, &ctx.config, &draft)?;
+        let _ = haratsan_pipeline::flaky::record_run(&ctx.profile.root, &path, result.ok);
         let err_blob = if result.ok {
             String::new()
         } else {
             format!("{}\n{}", result.stdout, result.stderr)
         };
-        if !result.ok {
+        if result.ok {
+            let _ = haratsan_pipeline::failed::clear_path(&ctx.profile.root, &path);
+            let _ = append_history(
+                &ctx.profile.root,
+                &draft.symbol_name,
+                ItemStatus::Passed,
+                "",
+            );
+        } else {
             let symbol = draft.symbol_name.clone();
             let _ = save_state(
                 &ctx.profile.root,
@@ -235,6 +261,16 @@ impl Tool for RunTests {
                 },
             );
             let _ = append_history(&ctx.profile.root, &symbol, ItemStatus::Unfixed, &err_blob);
+            let _ = haratsan_pipeline::failed::record_failure(
+                &ctx.profile.root,
+                haratsan_pipeline::failed::FailedTest {
+                    symbol: symbol.clone(),
+                    path: path.clone(),
+                    kind,
+                    error: err_blob.chars().take(2_000).collect(),
+                    stack: haratsan_pipeline::failed::stack_from_error(&err_blob),
+                },
+            );
         }
         let _ = update_tests_run(&ctx.profile.root, |st| {
             st.kind = kind;
@@ -260,13 +296,20 @@ impl Tool for RunTests {
         });
         ctx.audit
             .record("run_tests", &path, if result.ok { "pass" } else { "fail" });
-        Ok(format!(
+        let mut out = format!(
             "ok: {}\ncommand: {}\nstdout:\n{}\nstderr:\n{}",
             result.ok,
             result.command,
             truncate(&result.stdout, 6_000),
             truncate(&result.stderr, 4_000)
-        ))
+        );
+        if let Some(trace) = &result.trace_path {
+            out.push_str(&format!("\ntrace: {}", trace.display()));
+        }
+        if haratsan_pipeline::flaky::is_flaky(&ctx.profile.root, &path) {
+            out.push_str("\nflaky: pass/fail mixed in recent runs");
+        }
+        Ok(out)
     }
 }
 
@@ -358,8 +401,22 @@ impl Tool for RepairTest {
             },
             &err_blob,
         )?;
+        let path = draft.path.display().to_string();
+        let _ = haratsan_pipeline::flaky::record_run(&ctx.profile.root, &path, result.ok);
         if result.ok {
             let _ = std::fs::remove_file(state_path(&ctx.profile.root));
+            let _ = haratsan_pipeline::failed::clear_path(&ctx.profile.root, &path);
+        } else {
+            let _ = haratsan_pipeline::failed::record_failure(
+                &ctx.profile.root,
+                haratsan_pipeline::failed::FailedTest {
+                    symbol: symbol.clone(),
+                    path: path.clone(),
+                    kind: item.kind,
+                    error: err_blob.chars().take(2_000).collect(),
+                    stack: haratsan_pipeline::failed::stack_from_error(&err_blob),
+                },
+            );
         }
         let _ = update_tests_run(&ctx.profile.root, |st| {
             st.kind = item.kind;

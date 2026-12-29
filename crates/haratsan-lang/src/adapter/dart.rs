@@ -138,6 +138,9 @@ impl LanguageAdapter for DartAdapter {
                     PathBuf::from("test").join(format!("{}_widget_test.dart", symbol.name))
                 }
             }
+            TestKind::Contract => {
+                PathBuf::from("test").join(format!("{}_contract_test.dart", symbol.name))
+            }
             _ => PathBuf::from("test").join(format!("{}_test.dart", symbol.name)),
         }
     }

@@ -8,7 +8,7 @@ use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::Paragraph;
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LineKind {
     Plain,
     UserInput,
@@ -27,11 +27,42 @@ pub struct TranscriptEntry {
     pub id: u64,
 }
 
+const TOOL_FOLD_AFTER: usize = 8;
+
+fn is_foldable(kind: LineKind, text: &str) -> bool {
+    match kind {
+        LineKind::ToolCall => text.lines().count() > TOOL_FOLD_AFTER,
+        LineKind::Collapsible => true,
+        _ => false,
+    }
+}
+
+fn fold_keep(kind: LineKind) -> usize {
+    match kind {
+        LineKind::ToolCall => TOOL_FOLD_AFTER,
+        _ => 1,
+    }
+}
+
+fn collapsed_body(kind: LineKind, text: &str) -> String {
+    let lines: Vec<&str> = text.lines().collect();
+    let keep = fold_keep(kind).min(lines.len());
+    let rest = lines.len().saturating_sub(keep);
+    let mut out = lines[..keep].join("\n");
+    if rest > 0 {
+        if !out.is_empty() {
+            out.push('\n');
+        }
+        out.push_str(&i18n::tr(Msg::ToolFoldMore, &[("n", &rest.to_string())]));
+    }
+    out
+}
+
 impl TranscriptEntry {
     pub fn new(role: &'static str, text: impl Into<String>) -> Self {
         let text = text.into();
         let kind = classify(role, &text);
-        let collapsed = matches!(kind, LineKind::Collapsible | LineKind::ToolCall);
+        let collapsed = is_foldable(kind, &text);
         Self {
             role,
             text,
@@ -45,6 +76,13 @@ impl TranscriptEntry {
         self.id = id;
         self
     }
+}
+
+fn thinking_transcript_line(theme: &Theme, label: &str) -> Line<'static> {
+    Line::from(vec![
+        Span::styled("  ", theme.muted()),
+        Span::styled(label.to_string(), theme.accent_style()),
+    ])
 }
 
 fn classify(role: &str, text: &str) -> LineKind {
@@ -104,7 +142,7 @@ impl TranscriptView {
         let id = self.next_id;
         self.next_id = self.next_id.wrapping_add(1);
         let mut entry = TranscriptEntry::new(role, text).with_id(id);
-        if matches!(entry.kind, LineKind::Collapsible) {
+        if matches!(entry.kind, LineKind::Collapsible | LineKind::ToolCall) {
             entry.kind = LineKind::Plain;
         }
         entry.collapsed = false;
@@ -169,6 +207,20 @@ impl TranscriptView {
             .collect()
     }
 
+    pub fn toggle_last_fold(&mut self) -> bool {
+        let Some(entry) = self
+            .entries
+            .iter_mut()
+            .rev()
+            .find(|e| is_foldable(e.kind, &e.text))
+        else {
+            return false;
+        };
+        entry.collapsed = !entry.collapsed;
+        self.invalidate();
+        true
+    }
+
     fn collapse_sig(&self) -> u64 {
         self.entries
             .iter()
@@ -182,23 +234,26 @@ impl TranscriptView {
         theme: &Theme,
         width: u16,
         streaming_idx: Option<usize>,
+        thinking: Option<&str>,
     ) -> Vec<Line<'static>> {
         let mut out = Vec::new();
         if self.entries.is_empty() {
-            out.push(Line::from(Span::styled(
-                i18n::t(Msg::EmptyTranscript),
-                theme.muted(),
-            )));
+            if let Some(label) = thinking {
+                out.push(thinking_transcript_line(theme, label));
+            } else {
+                out.push(Line::from(Span::styled(
+                    i18n::t(Msg::EmptyTranscript),
+                    theme.muted(),
+                )));
+            }
             return out;
         }
         let content_w = width.saturating_sub(2).max(8) as usize;
 
         for (i, entry) in self.entries.iter().enumerate() {
             let streaming = streaming_idx == Some(i);
-            if matches!(
-                entry.kind,
-                LineKind::Collapsible | LineKind::ToolCall | LineKind::CodeBlock
-            ) {
+            let foldable = is_foldable(entry.kind, &entry.text);
+            if foldable {
                 let badge = if entry.collapsed { "..." } else { "▼" };
                 out.push(Line::from(Span::styled(
                     format!("  {badge}"),
@@ -206,14 +261,8 @@ impl TranscriptView {
                 )));
             }
 
-            let body_text = if entry.collapsed
-                && matches!(
-                    entry.kind,
-                    LineKind::Collapsible | LineKind::ToolCall | LineKind::CodeBlock
-                ) {
-                let first = entry.text.lines().next().unwrap_or("");
-                let n = entry.text.lines().count();
-                format!("{first}  ... ({n} lines)")
+            let body_text = if entry.collapsed && foldable {
+                collapsed_body(entry.kind, &entry.text)
             } else {
                 entry.text.clone()
             };
@@ -231,7 +280,9 @@ impl TranscriptView {
                 | LineKind::CodeBlock
                 | LineKind::Plain
                 | LineKind::UserInput
-                | LineKind::Collapsible => markdown::render(theme, &body_text, body_style),
+                | LineKind::Collapsible => {
+                    markdown::render_width(theme, &body_text, body_style, content_w)
+                }
             };
 
             let prefix = match entry.role {
@@ -256,6 +307,10 @@ impl TranscriptView {
             }
             out.push(Line::from(Span::raw("")));
         }
+        if let Some(label) = thinking {
+            out.push(thinking_transcript_line(theme, label));
+            out.push(Line::from(Span::raw("")));
+        }
         out
     }
 
@@ -264,13 +319,21 @@ impl TranscriptView {
         theme: &Theme,
         width: u16,
         streaming_idx: Option<usize>,
+        thinking: Option<&str>,
     ) -> &[Line<'static>] {
+        let think_sig = thinking
+            .map(|s| {
+                s.bytes()
+                    .fold(0u64, |a, b| a.wrapping_mul(167).wrapping_add(b as u64))
+            })
+            .unwrap_or(0);
         let sig = self.collapse_sig()
             ^ streaming_idx.unwrap_or(usize::MAX) as u64
-            ^ (self.entries.last().map(|e| e.text.len()).unwrap_or(0) as u64);
+            ^ (self.entries.last().map(|e| e.text.len()).unwrap_or(0) as u64)
+            ^ think_sig;
         let key = (self.entries.len(), width, sig, self.next_id);
         if self.cache_key != key || self.cached_lines.is_empty() {
-            self.cached_lines = self.build_lines(theme, width, streaming_idx);
+            self.cached_lines = self.build_lines(theme, width, streaming_idx, thinking);
             self.cache_key = key;
         }
         &self.cached_lines
@@ -294,11 +357,14 @@ impl TranscriptView {
         area: Rect,
         theme: &Theme,
         streaming_idx: Option<usize>,
+        thinking: Option<&str>,
     ) {
         if area.width < 4 || area.height < 1 {
             return;
         }
-        let lines = self.lines_cached(theme, area.width, streaming_idx).to_vec();
+        let lines = self
+            .lines_cached(theme, area.width, streaming_idx, thinking)
+            .to_vec();
         let total = lines.len() as u16;
         let view_h = area.height.max(1);
         self.clamp_offset(total, view_h);
@@ -449,6 +515,55 @@ mod tests {
         assert_eq!(u.kind, LineKind::UserInput);
         let t = TranscriptEntry::new("assistant", "-> grep(x)");
         assert_eq!(t.kind, LineKind::ToolCall);
+        assert!(!t.collapsed);
+    }
+
+    #[test]
+    fn one_line_tool_call_stays_plain() {
+        let mut v = TranscriptView::new();
+        v.push("tool", "-> list_dir({\"path\":\".\"})");
+        let entry = v.entries.last().unwrap();
+        assert_eq!(entry.kind, LineKind::ToolCall);
+        assert!(!entry.collapsed);
+        let theme = Theme::default();
+        let lines = v.build_lines(&theme, 80, None, None);
+        let flat: String = lines
+            .iter()
+            .flat_map(|l| l.spans.iter().map(|s| s.content.as_ref()))
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert!(flat.contains("-> list_dir({\"path\":\".\"})"), "{flat}");
+        assert!(!flat.contains("... ("), "{flat}");
+        assert!(!flat.contains("1 lines"), "{flat}");
+    }
+
+    #[test]
+    fn long_tool_block_folds_and_toggles() {
+        let mut v = TranscriptView::new();
+        let body = (0..12)
+            .map(|i| format!("line {i}"))
+            .collect::<Vec<_>>()
+            .join("\n");
+        v.push("tool", format!("diff src/a.rs\n{body}"));
+        assert!(v.entries.last().unwrap().collapsed);
+        let theme = Theme::default();
+        let folded: String = v
+            .build_lines(&theme, 80, None, None)
+            .iter()
+            .flat_map(|l| l.spans.iter().map(|s| s.content.as_ref()))
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert!(folded.contains("line 6"), "{folded}");
+        assert!(!folded.contains("line 11"), "{folded}");
+        assert!(v.toggle_last_fold());
+        assert!(!v.entries.last().unwrap().collapsed);
+        let open: String = v
+            .build_lines(&theme, 80, None, None)
+            .iter()
+            .flat_map(|l| l.spans.iter().map(|s| s.content.as_ref()))
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert!(open.contains("line 11"), "{open}");
     }
 
     #[test]
@@ -463,7 +578,7 @@ mod tests {
         assert!(!entry.collapsed);
         assert_eq!(entry.kind, LineKind::Plain);
         let theme = Theme::default();
-        let lines = v.build_lines(&theme, 80, None);
+        let lines = v.build_lines(&theme, 80, None, None);
         let flat: String = lines
             .iter()
             .flat_map(|l| l.spans.iter().map(|s| s.content.as_ref()))
@@ -480,7 +595,7 @@ mod tests {
             v.push("assistant", format!("line {i}"));
         }
         let theme = Theme::default();
-        let lines = v.build_lines(&theme, 40, None);
+        let lines = v.build_lines(&theme, 40, None, None);
         let total = lines.len() as u16;
         v.stick_bottom = true;
         v.clamp_offset(total, 10);
@@ -502,7 +617,7 @@ mod tests {
         let mut v = TranscriptView::new();
         v.push("assistant", "hello **world** and `code`");
         let theme = Theme::default();
-        let lines = v.build_lines(&theme, 40, None);
+        let lines = v.build_lines(&theme, 40, None, None);
         let world = lines
             .iter()
             .flat_map(|l| l.spans.iter())
@@ -518,5 +633,20 @@ mod tests {
             .find(|s| s.content.contains("code"))
             .expect("code span");
         assert_eq!(code.style.bg, Some(theme.bg_raised));
+    }
+
+    #[test]
+    fn thinking_line_appears_at_bottom() {
+        let mut v = TranscriptView::new();
+        v.push("you", "hello");
+        let theme = Theme::default();
+        let lines = v.build_lines(&theme, 40, None, Some("⠋ Думает."));
+        let flat: String = lines
+            .iter()
+            .flat_map(|l| l.spans.iter().map(|s| s.content.as_ref()))
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert!(flat.contains("hello"), "{flat}");
+        assert!(flat.contains("⠋ Думает."), "{flat}");
     }
 }

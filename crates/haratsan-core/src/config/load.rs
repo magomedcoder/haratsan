@@ -1,7 +1,8 @@
 use super::llm::default_providers;
 use super::{
-    AgentConfig, AnalysisConfig, Config, DocumentsConfig, GitConfig, LlmConfig, LlmProviderConfig,
-    McpConfig, PermissionsConfig, RunConfig, SecurityConfig, SshConfig, WebConfig,
+    AgentConfig, AnalysisConfig, Config, DocumentsConfig, GitConfig, KeybindsConfig, LlmConfig,
+    LlmProviderConfig, McpConfig, PermissionsConfig, RunConfig, SecurityConfig, SshConfig,
+    WebConfig,
 };
 use crate::i18n::{self, Msg};
 use anyhow::{Context, Result};
@@ -27,6 +28,7 @@ pub(crate) struct RawConfig {
     run: Option<RawRunOverlay>,
     mcp: Option<McpConfig>,
     permissions: Option<PermissionsConfig>,
+    keybinds: Option<KeybindsConfig>,
 }
 
 fn home_override_slot() -> &'static Mutex<Option<PathBuf>> {
@@ -231,6 +233,7 @@ fn config_from_raw(raw: RawConfig) -> Config {
         web: WebConfig::default(),
         ssh: SshConfig::default(),
         permissions: raw.permissions.unwrap_or_default(),
+        keybinds: raw.keybinds.unwrap_or_default(),
     }
 }
 

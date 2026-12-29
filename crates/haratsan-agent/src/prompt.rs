@@ -228,7 +228,7 @@ fn system_prompt_ru(
     };
 
     format!(
-        r#"Ты - консольный ИИ-агент haratsan ({mode}).
+        r#"Ты - консольный ИИ-агент Haratsan ({mode}).
 
 {policy}
 

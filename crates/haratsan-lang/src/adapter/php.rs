@@ -141,8 +141,14 @@ impl LanguageAdapter for PhpAdapter {
             || text.contains("PHPUnit")
     }
 
-    fn suggest_path(&self, _profile: &ProjectProfile, symbol: &Symbol, _kind: TestKind) -> PathBuf {
-        PathBuf::from("tests").join(format!("{}Test.php", capitalize(&symbol.name)))
+    fn suggest_path(&self, _profile: &ProjectProfile, symbol: &Symbol, kind: TestKind) -> PathBuf {
+        let suffix = match kind {
+            TestKind::Contract => "ContractTest.php",
+            TestKind::Ui => "UiTest.php",
+            TestKind::Integration => "IntegrationTest.php",
+            _ => "Test.php",
+        };
+        PathBuf::from("tests").join(format!("{}{suffix}", capitalize(&symbol.name)))
     }
 
     fn path_allowed(&self, _profile: &ProjectProfile, _kind: TestKind, path: &Path) -> bool {

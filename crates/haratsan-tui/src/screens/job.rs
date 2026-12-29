@@ -1,6 +1,6 @@
 use haratsan_agent::{
-    ActivityMsg, AgentOutcome, PermissionMode, PermissionPolicy, RunOneShotOpts, open_context,
-    run_one_shot,
+    ActivityMsg, AgentOutcome, ConfirmAsk, ConfirmReply, PermissionMode, PermissionPolicy,
+    RunOneShotOpts, open_context, run_one_shot,
 };
 use haratsan_core::model::AgentMode;
 use std::collections::VecDeque;
@@ -12,9 +12,8 @@ use std::thread;
 use std::time::Instant;
 
 pub struct PermReq {
-    pub tool: String,
-    pub preview: String,
-    pub reply: SyncSender<bool>,
+    pub ask: ConfirmAsk,
+    pub reply: SyncSender<ConfirmReply>,
 }
 
 pub struct Job {
@@ -89,24 +88,30 @@ pub fn spawn_agent_job(args: SpawnAgentArgs) -> Job {
                     }
                 }
             }
-            if !ctx.yes && !dry_run && !matches!(perm_mode, Some(PermissionMode::AutoYes)) {
+            if !dry_run && !matches!(perm_mode, Some(PermissionMode::DryRun)) {
                 let perm_tx = perm_tx;
-                ctx.permissions = PermissionPolicy::for_tui(false, false).with_confirm(Arc::new(
-                    move |tool: &str, preview: &str| {
-                        let (reply_tx, reply_rx) = mpsc::sync_channel(0);
-                        if perm_tx
-                            .send(PermReq {
-                                tool: tool.to_string(),
-                                preview: preview.to_string(),
-                                reply: reply_tx,
-                            })
-                            .is_err()
-                        {
-                            return false;
-                        }
-                        reply_rx.recv().unwrap_or(false)
-                    },
-                ));
+                ctx.permissions =
+                    PermissionPolicy::from_config(&ctx.config, ctx.yes, dry_run, true)
+                        .with_project_root(&ctx.profile.root)
+                        .with_session_id(&session_id)
+                        .with_confirm(Arc::new(move |ask: &ConfirmAsk| {
+                            let (reply_tx, reply_rx) = mpsc::sync_channel(0);
+                            if perm_tx
+                                .send(PermReq {
+                                    ask: ask.clone(),
+                                    reply: reply_tx,
+                                })
+                                .is_err()
+                            {
+                                return ConfirmReply::Deny;
+                            }
+                            reply_rx.recv().unwrap_or(ConfirmReply::Deny)
+                        }));
+                if ctx.yes || matches!(perm_mode, Some(PermissionMode::AutoYes)) {
+                    ctx.permissions.set_mode(PermissionMode::AutoYes);
+                } else if let Some(pm) = perm_mode {
+                    ctx.permissions.set_mode(pm);
+                }
             }
             let on_delta = {
                 let buf = Arc::clone(&stream_job);

@@ -15,6 +15,13 @@ pub fn set_active(v: bool) {
     }
 }
 
+pub fn reset_sigpipe() {
+    #[cfg(unix)]
+    unsafe {
+        libc::signal(libc::SIGPIPE, libc::SIG_DFL);
+    }
+}
+
 fn capture_stderr() {
     #[cfg(unix)]
     unix_stderr::capture();

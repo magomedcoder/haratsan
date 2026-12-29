@@ -181,8 +181,16 @@ impl LanguageAdapter for CppAdapter {
             || text.contains("TEST_CASE(")
     }
 
-    fn suggest_path(&self, _profile: &ProjectProfile, symbol: &Symbol, _kind: TestKind) -> PathBuf {
-        PathBuf::from("tests").join(format!("test_{}.cpp", symbol.name))
+    fn suggest_path(&self, _profile: &ProjectProfile, symbol: &Symbol, kind: TestKind) -> PathBuf {
+        match kind {
+            TestKind::Contract => {
+                PathBuf::from("tests").join(format!("test_{}_contract.cpp", symbol.name))
+            }
+            TestKind::Integration => {
+                PathBuf::from("tests").join(format!("test_{}_integration.cpp", symbol.name))
+            }
+            _ => PathBuf::from("tests").join(format!("test_{}.cpp", symbol.name)),
+        }
     }
 
     fn path_allowed(&self, _profile: &ProjectProfile, _kind: TestKind, path: &Path) -> bool {

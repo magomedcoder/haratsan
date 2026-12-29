@@ -36,6 +36,10 @@ enabled = false
 # [permissions]
 # tool_allowlist = []
 # tool_denylist = []
+
+# [keybinds]
+# command_palette = "ctrl+p"
+# history_prev = "ctrl+n"
 ```
 
 Неизвестные ключи ломают загрузку (`deny_unknown_fields`).
@@ -51,6 +55,7 @@ enabled = false
 | `[run].android_opt_in`     | Android instrumented tests                                                         |
 | `[mcp]`                    | MCP-серверы (HTTP `url` или stdio `command`/`args`)                                |
 | `[permissions]`            | Опциональные allow/deny списки tools                                               |
+| `[keybinds]`               | Переопределение клавиш TUI, например `command_palette = "ctrl+p"`                  |
 
 ## Built-in (не в toml)
 

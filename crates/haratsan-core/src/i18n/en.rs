@@ -89,6 +89,7 @@ Keys
   Ctrl+Shift+Tab   previous tab
   Ctrl+R           search prompt history
   Ctrl+X Ctrl+E    external editor
+  Ctrl+G           expand or collapse the last folded block
   ↑↓ / PgUp PgDn   scroll transcript
   y / Enter        allow tool
   n / Esc          deny tool
@@ -98,7 +99,8 @@ Prompt editing
   Ctrl+Home / End  buffer start / end
   Ctrl+W / U / K   kill word / line<- / line->
   Ctrl+Y           yank
-  Ctrl+P / N       prompt history
+  Ctrl+P           command palette
+  Ctrl+N           prompt history
   Ctrl+<- / ->       word jump
   Ctrl+V           paste (bracketed paste / clipboard)
   Shift+Insert     paste
@@ -219,6 +221,7 @@ Commands"
 /scan /plan /tests /run /grep /symbol /refs /search /index /map /list_files
 /show_file /convert /wiki /security /model /init
 /manual /diff /branch /recent /session /prune /propose_plan /audit /clear /exit
+/undo /redo
 
 ## Analysis (auto-context + tools)
 project_map + symbol summary inject into the agent prompt when index=true.
@@ -245,7 +248,9 @@ y/N for write/shell; plan approve/reject via /propose_plan
         Msg::DiffUnavailable => "(git diff unavailable)",
         Msg::DiffClean => "(clean working tree)",
         Msg::DiffTitle => "diff",
-        Msg::DiffOverlayChrome => " {title}Esc closePgUp/Dn ",
+        Msg::DiffOverlayChrome => {
+            " {title}  1turn 2working 3branch 4committed  u/v  space  r reject  a apply  Esc "
+        }
         Msg::BranchNone => "(no git branches)",
         Msg::BranchItemTag => "branch",
         Msg::BranchOverlayTitle => " branch switcherEnter checkoutEsc ",
@@ -268,6 +273,7 @@ Commands:
   /permissions [auto|prompt|readonly]
   /compact
   /undo
+  /redo
   /rewind [turn-id]
   /doctor
   /ui init|doctor
@@ -431,7 +437,7 @@ Commands:
         Msg::ModelNotSetBadge => "model?",
         Msg::ModelBusyReject => "cannot switch model while a job is running",
         Msg::WikiHelpUsage => {
-            "/wiki sync <url|path> | /wiki analyze | /wiki run <url|path> | /wiki status"
+            "/wiki sync <url|path> | /wiki analyze | /wiki run <url|path> | /wiki status | /wiki drift | /wiki update"
         }
         Msg::WikiStatusLine => {
             "wiki status: kind={kind} pages={pages} scenarios={scenarios} url={url} path={path}"
@@ -448,7 +454,7 @@ Commands:
             "wiki analyze ok: versions={versions} scenarios={scenarios} hubs={hubs} edges={edges}"
         }
         Msg::WikiAnalyzeFailed => "wiki analyze failed: {err}",
-        Msg::WikiUnknownSub => "/wiki {sub}: use sync|analyze|run|status",
+        Msg::WikiUnknownSub => "/wiki {sub}: use sync|analyze|run|status|drift|update",
         Msg::WikiExtraPlanItems => "; plan_items={n}",
         Msg::WikiExtraAnalyzeError => "; analyze error: {err}",
         Msg::WikiExtraScenarios => "; scenarios={n}",
@@ -908,7 +914,7 @@ Commands:
         }
         Msg::TestsOverlayTitle => " tests pipeline ",
         Msg::TestsOverlayFooter => {
-            " g generate  t run tests  f fix failed  e eval  a full pipeline  Esc "
+            " ↑↓  Enter pipeline  r reproduce  g generate  t re-run  f repair  Q quarantine  u unquarantine  e eval  Esc "
         }
         Msg::TestsStageScan => "scan",
         Msg::TestsStagePlan => "plan",
@@ -936,11 +942,11 @@ Commands:
             "Mode tests. Full pipeline: scan_project -> build_plan -> write_test -> run_tests -> repair_test as needed -> brief eval of coverage. No production edits."
         }
         Msg::SecurityOverlayFooterList => {
-            " ↑↓ select  Enter explain  p patch draft  a apply  f fail-on  Esc "
+            " ↑↓ select  Enter explain  p patch  v review  a apply  s sarif  f fail-on  Esc "
         }
-        Msg::SecurityOverlayFooterExplain => " p patch draft  a apply  Esc back  EscEsc close ",
+        Msg::SecurityOverlayFooterExplain => " p patch  v review  a apply  Esc back  EscEsc close ",
         Msg::SecurityOverlayFooterDiff => {
-            " a apply patch  Esc back to list  (review-first; default dry-run) "
+            " v review  a apply patch  Esc back to list  (review-first; default dry-run) "
         }
         Msg::SecurityFailOnLine => "CI fail-on: {level}  findings≥threshold: {n}",
         Msg::SecurityWouldFailCi => "CI gate: FAIL (would exit 2 at fail-on {level})",
@@ -951,7 +957,7 @@ Commands:
         Msg::SecurityPatchDraftFailed => "patch draft failed: {err}",
         Msg::WikiOverlayTitle => " wiki pipeline ",
         Msg::WikiOverlayFooter => {
-            " r refresh  a analyze  p plan from wiki  Enter open /wiki help  Esc "
+            " r refresh  a analyze  p plan  d drift  u update  Enter /wiki help  Esc "
         }
         Msg::WikiStageSync => "sync",
         Msg::WikiStageAnalyze => "analyze",
@@ -1102,5 +1108,28 @@ Commands:
         Msg::VoiceHeard => "hearing",
         Msg::ArgDevices => "choose input and output devices",
         Msg::ArgVoiceStatus => "show whether voice is on, hearing, devices, and models",
+        Msg::SlashRedo => "redo last undone agent edits",
+        Msg::RedoDone => "redid turn(s): {turns}; wrote {written}; removed {removed}",
+        Msg::RedoNothing => "nothing to redo",
+        Msg::DiffFiles => " files ",
+        Msg::DiffReadonlyScope => "reject/apply works on turn and working scopes",
+        Msg::DiffRejected => "rejected selected lines",
+        Msg::DiffApplied => "kept selected lines",
+        Msg::PaletteTitle => " command palette  slash + keybinds  Esc ",
+        Msg::PermArgv => "argv: {argv}",
+        Msg::PermCwd => "cwd: {cwd}",
+        Msg::PermUnparseable => "unparseable shell - confirm required",
+        Msg::PermAllowSession => "session",
+        Msg::PermAllowProject => "project",
+        Msg::PermDenySession => "deny session",
+        Msg::PermDenyProject => "deny project",
+        Msg::CheckpointOverlayTitle => " checkpoints ",
+        Msg::CheckpointOverlayFooter => " ↑↓ select  Enter restore  Esc ",
+        Msg::CompactFooter => "done: {done}  left: {remaining}",
+        Msg::ReviewWorking => "review...",
+        Msg::ReviewFailed => "review failed: {err}",
+        Msg::WikiDriftHeader => "wiki drift",
+        Msg::WikiUpdateWorking => "wiki update...",
+        Msg::ToolFoldMore => "... {n} more lines",
     }
 }

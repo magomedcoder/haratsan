@@ -1,9 +1,11 @@
 mod branch;
 mod chat_sessions;
+mod checkpoints;
 mod devices;
 mod diff;
 mod manual;
 mod model;
+mod palette;
 mod plan;
 mod security;
 mod session_list;
@@ -12,10 +14,12 @@ mod wiki;
 
 pub use branch::BranchOverlay;
 pub use chat_sessions::ChatSessionsOverlay;
+pub use checkpoints::CheckpointOverlay;
 pub use devices::DevicesOverlay;
 pub use diff::DiffOverlay;
 pub use manual::ManualOverlay;
 pub use model::ModelOverlay;
+pub use palette::PaletteOverlay;
 pub use plan::{PlanDecision, PlanOverlay};
 pub use security::SecurityOverlay;
 pub use session_list::SessionListOverlay;
@@ -41,6 +45,8 @@ pub enum Overlay {
     Tests(TestsOverlay),
     Wiki(WikiOverlay),
     Devices(DevicesOverlay),
+    Palette(PaletteOverlay),
+    Checkpoints(CheckpointOverlay),
 }
 
 #[derive(Debug, Clone)]
@@ -59,6 +65,11 @@ pub enum OverlayAction {
     WikiPlan,
     WikiHelp,
     SelectVoiceDevice { input: bool, name: String },
+    RunSlash(String),
+    RunKeybind(String),
+    RestoreCheckpoint(u64),
+    WikiDrift,
+    WikiUpdate,
 }
 
 impl Overlay {
@@ -75,6 +86,8 @@ impl Overlay {
             Overlay::Tests(o) => o.draw(frame, area, theme),
             Overlay::Wiki(o) => o.draw(frame, area, theme),
             Overlay::Devices(o) => o.draw(frame, area, theme),
+            Overlay::Palette(o) => o.draw(frame, area, theme),
+            Overlay::Checkpoints(o) => o.draw(frame, area, theme),
         }
     }
 
@@ -91,6 +104,8 @@ impl Overlay {
             Overlay::Tests(o) => o.handle_key(key),
             Overlay::Wiki(o) => o.handle_key(key),
             Overlay::Devices(o) => o.handle_key(key),
+            Overlay::Palette(o) => o.handle_key(key),
+            Overlay::Checkpoints(o) => o.handle_key(key),
         }
     }
 
@@ -106,7 +121,8 @@ impl Overlay {
             | Overlay::Plan(_)
             | Overlay::Security(_)
             | Overlay::Tests(_)
-            | Overlay::Wiki(_) => {
+            | Overlay::Wiki(_)
+            | Overlay::Checkpoints(_) => {
                 let _ = self.handle_key(KeyEvent::new(code, KeyModifiers::NONE));
                 true
             }

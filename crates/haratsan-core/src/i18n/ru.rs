@@ -89,6 +89,7 @@ Haratsan - справка
   Ctrl+Shift+Tab   предыдущая вкладка
   Ctrl+R           поиск по истории ввода
   Ctrl+X Ctrl+E    внешний редактор
+  Ctrl+G           развернуть или свернуть последний блок
   ↑↓ / PgUp PgDn   прокрутка диалога
   y / Enter        разрешить tool
   n / Esc          отклонить tool
@@ -98,7 +99,8 @@ Haratsan - справка
   Ctrl+Home / End  начало / конец текста
   Ctrl+W / U / K   удалить слово / до начала / до конца
   Ctrl+Y           вставить удалённое
-  Ctrl+P / N       история ввода
+  Ctrl+P           палитра команд
+  Ctrl+N           история ввода
   Ctrl+<- / ->       по словам
   Ctrl+V           вставка (bracketed paste / буфер)
   Shift+Insert     вставка
@@ -219,6 +221,7 @@ Haratsan - справка
 /scan /plan /tests /run /grep /symbol /refs /search /index /map /list_files
 /show_file /convert /wiki /security /model /init
 /manual /diff /branch /recent /session /prune /propose_plan /audit /clear /exit
+/undo /redo
 
 ## Анализ (авто-контекст + tools)
 project_map и сводка символов попадают в системный промпт при index=true.
@@ -245,7 +248,9 @@ y/N для write/shell; approve/reject плана через /propose_plan
         Msg::DiffUnavailable => "(git diff недоступен)",
         Msg::DiffClean => "(чистое дерево)",
         Msg::DiffTitle => "diff",
-        Msg::DiffOverlayChrome => " {title}Esc закрытьPgUp/Dn ",
+        Msg::DiffOverlayChrome => {
+            " {title}  1ход 2working 3ветка 4commit  u/v  space  r отклонить  a применить  Esc "
+        }
         Msg::BranchNone => "(нет git веток)",
         Msg::BranchItemTag => "ветка",
         Msg::BranchOverlayTitle => " веткиEnter checkoutEsc ",
@@ -268,6 +273,7 @@ y/N для write/shell; approve/reject плана через /propose_plan
   /permissions [auto|prompt|readonly]
   /compact
   /undo
+  /redo
   /rewind [turn-id]
   /doctor
   /ui init|doctor
@@ -435,7 +441,7 @@ y/N для write/shell; approve/reject плана через /propose_plan
         Msg::ModelNotSetBadge => "model?",
         Msg::ModelBusyReject => "нельзя сменить model пока идёт задача",
         Msg::WikiHelpUsage => {
-            "/wiki sync <url|path> | /wiki analyze | /wiki run <url|path> | /wiki status"
+            "/wiki sync <url|path> | /wiki analyze | /wiki run <url|path> | /wiki status | /wiki drift | /wiki update"
         }
         Msg::WikiStatusLine => {
             "wiki статус: kind={kind} pages={pages} scenarios={scenarios} url={url} path={path}"
@@ -452,7 +458,7 @@ y/N для write/shell; approve/reject плана через /propose_plan
             "wiki analyze ок: versions={versions} scenarios={scenarios} hubs={hubs} edges={edges}"
         }
         Msg::WikiAnalyzeFailed => "wiki analyze ошибка: {err}",
-        Msg::WikiUnknownSub => "/wiki {sub}: используйте sync|analyze|run|status",
+        Msg::WikiUnknownSub => "/wiki {sub}: используйте sync|analyze|run|status|drift|update",
         Msg::WikiExtraPlanItems => "; plan_items={n}",
         Msg::WikiExtraAnalyzeError => "; analyze ошибка: {err}",
         Msg::WikiExtraScenarios => "; scenarios={n}",
@@ -906,7 +912,7 @@ y/N для write/shell; approve/reject плана через /propose_plan
         }
         Msg::TestsOverlayTitle => " конвейер тестов ",
         Msg::TestsOverlayFooter => {
-            " g generate  t прогон  f починить  e eval  a полный конвейер  Esc "
+            " ↑↓  Enter конвейер  r repro  g generate  t повтор  f repair  Q карантин  u снять  e eval  Esc "
         }
         Msg::TestsStageScan => "scan",
         Msg::TestsStagePlan => "plan",
@@ -934,11 +940,13 @@ y/N для write/shell; approve/reject плана через /propose_plan
             "Режим tests. Полный конвейер: scan_project -> build_plan -> write_test -> run_tests -> repair_test при необходимости -> краткий eval покрытия. Без правок продакшена."
         }
         Msg::SecurityOverlayFooterList => {
-            " ↑↓ выбор  Enter explain  p черновик  a применить  f fail-on  Esc "
+            " ↑↓ выбор  Enter explain  p патч  v review  a применить  s sarif  f fail-on  Esc "
         }
-        Msg::SecurityOverlayFooterExplain => " p черновик  a применить  Esc назад  EscEsc закрыть ",
+        Msg::SecurityOverlayFooterExplain => {
+            " p патч  v review  a применить  Esc назад  EscEsc закрыть "
+        }
         Msg::SecurityOverlayFooterDiff => {
-            " a применить патч  Esc к списку  (сначала review; по умолчанию dry-run) "
+            " v review  a применить патч  Esc к списку  (сначала review; по умолчанию dry-run) "
         }
         Msg::SecurityFailOnLine => "CI fail-on: {level}  findings≥порога: {n}",
         Msg::SecurityWouldFailCi => "CI gate: FAIL (был бы код 2 при fail-on {level})",
@@ -949,7 +957,7 @@ y/N для write/shell; approve/reject плана через /propose_plan
         Msg::SecurityPatchDraftFailed => "черновик патча: {err}",
         Msg::WikiOverlayTitle => " wiki-конвейер ",
         Msg::WikiOverlayFooter => {
-            " r обновить  a analyze  p план из wiki  Enter справка /wiki  Esc "
+            " r обновить  a analyze  p план  d drift  u update  Enter /wiki  Esc "
         }
         Msg::WikiStageSync => "sync",
         Msg::WikiStageAnalyze => "analyze",
@@ -1100,5 +1108,28 @@ y/N для write/shell; approve/reject плана через /propose_plan
         Msg::VoiceHeard => "слышит",
         Msg::ArgDevices => "выбрать устройства ввода и вывода",
         Msg::ArgVoiceStatus => "показать, включён ли голос, слышит ли, устройства и модели",
+        Msg::SlashRedo => "вернуть последние отменённые правки агента",
+        Msg::RedoDone => "возвращено ходов: {turns}; записано {written}; удалено {removed}",
+        Msg::RedoNothing => "нечего возвращать",
+        Msg::DiffFiles => " файлы ",
+        Msg::DiffReadonlyScope => "отклонение и применение доступны для turn и working",
+        Msg::DiffRejected => "выбранные строки отклонены",
+        Msg::DiffApplied => "оставлены выбранные строки",
+        Msg::PaletteTitle => " палитра  slash + клавиши  Esc ",
+        Msg::PermArgv => "argv: {argv}",
+        Msg::PermCwd => "cwd: {cwd}",
+        Msg::PermUnparseable => "shell не разобран - нужно подтверждение",
+        Msg::PermAllowSession => "сессия",
+        Msg::PermAllowProject => "проект",
+        Msg::PermDenySession => "запрет сессии",
+        Msg::PermDenyProject => "запрет проекта",
+        Msg::CheckpointOverlayTitle => " checkpoints ",
+        Msg::CheckpointOverlayFooter => " ↑↓ выбор  Enter восстановить  Esc ",
+        Msg::CompactFooter => "сделано: {done}  осталось: {remaining}",
+        Msg::ReviewWorking => "review...",
+        Msg::ReviewFailed => "review не удался: {err}",
+        Msg::WikiDriftHeader => "wiki drift",
+        Msg::WikiUpdateWorking => "wiki update...",
+        Msg::ToolFoldMore => "... ещё {n}",
     }
 }

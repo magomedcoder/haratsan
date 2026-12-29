@@ -11,6 +11,7 @@ mod patch;
 mod redact;
 mod report;
 mod rules;
+mod sarif;
 mod scanners;
 mod walk;
 
@@ -22,6 +23,7 @@ pub use model::{
 pub use patch::{draft_patch, explain};
 pub use report::{exit_code, render_text};
 pub use rules::RULE_PACK_VERSION;
+pub use sarif::{render_github, render_sarif};
 
 use anyhow::Result;
 use haratsan_core::config::SecurityConfig;
