@@ -84,7 +84,7 @@
 ./scripts/check.sh
 ```
 
-Те же шаги, что `.github/workflows/ci.yml` (`fmt`, `clippy -D warnings`, `test`). На Linux для сборки нужны `pkg-config` и `libasound2-dev`. Подробнее: [Contributing](../../CONTRIBUTING.md).
+Тот же тестовый gate, что `.github/workflows/check.yml` (`fmt`, `clippy -D warnings`, `test`). На Linux для сборки нужны `pkg-config` и `libasound2-dev`. На `main` `check.yml` затем вызывает `.github/workflows/build.yml`: `cargo build --release` для всех release-целей и проверка, что каждый бинарник лежит в `target/<triple>/release/`. Тег `v*` запускает `.github/workflows/release.yml`, который вызывает тот же `build.yml` и публикует ассеты GitHub Release. Подробнее: [Contributing](../../CONTRIBUTING.md).
 
 ## Связанные гайды
 

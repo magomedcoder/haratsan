@@ -84,7 +84,7 @@ From a source checkout, before push/PR:
 ./scripts/check.sh
 ```
 
-Same steps as `.github/workflows/ci.yml` (`fmt`, `clippy -D warnings`, `test`). On Linux the build needs `pkg-config` and `libasound2-dev`. Details: [Contributing](../CONTRIBUTING.md).
+Same test gate as `.github/workflows/check.yml` (`fmt`, `clippy -D warnings`, `test`). On Linux the build needs `pkg-config` and `libasound2-dev`. On `main`, `check.yml` then calls `.github/workflows/build.yml`: `cargo build --release` for every release target, with a check that each binary is under `target/<triple>/release/`. Tag `v*` runs `.github/workflows/release.yml`, which calls the same `build.yml` and publishes GitHub Release assets. Details: [Contributing](../CONTRIBUTING.md).
 
 ## Related guides
 

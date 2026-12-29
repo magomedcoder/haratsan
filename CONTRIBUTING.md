@@ -16,7 +16,7 @@ Hi there! We're thrilled that you'd like to contribute to this project.
 
    This runs `cargo fmt --check`, `cargo clippy -D warnings`, and `cargo test --workspace`.
 6. Push to your fork.
-7. Create a Pull Request.
+7. Create a Pull Request targeting the `dev` branch only.
 
 ## License
 

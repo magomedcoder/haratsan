@@ -1,0 +1,134 @@
+name: build
+
+on:
+  workflow_call:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: ${{ matrix.target }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+            asset: x86_64-linux-gnu
+            archive: tar.gz
+          - os: ubuntu-22.04-arm
+            target: aarch64-unknown-linux-gnu
+            asset: aarch64-linux-gnu
+            archive: tar.gz
+          - os: ubuntu-22.04
+            target: x86_64-unknown-linux-musl
+            asset: x86_64-linux-musl
+            archive: tar.gz
+            musl: true
+          - os: ubuntu-22.04-arm
+            target: aarch64-unknown-linux-musl
+            asset: aarch64-linux-musl
+            archive: tar.gz
+            musl: true
+          - os: macos-15-intel
+            target: x86_64-apple-darwin
+            asset: x86_64-apple-darwin
+            archive: tar.gz
+          - os: macos-15
+            target: aarch64-apple-darwin
+            asset: aarch64-apple-darwin
+            archive: tar.gz
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            asset: x86_64-pc-windows-msvc
+            archive: zip
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - name: version
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            echo "HARATSAN_VERSION=${GITHUB_REF_NAME}" >> "$GITHUB_ENV"
+          else
+            echo "HARATSAN_VERSION=${GITHUB_SHA:0:12}" >> "$GITHUB_ENV"
+          fi
+      - name: Linux ALSA
+        if: runner.os == 'Linux' && !matrix.musl
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libasound2-dev
+      - name: musl tools
+        if: matrix.musl
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y musl-tools
+          triple="$(echo '${{ matrix.target }}' | tr 'a-z-' 'A-Z_')"
+          echo "CARGO_TARGET_${triple}_LINKER=musl-gcc" >> "$GITHUB_ENV"
+          # Fully static so the binary runs on glibc hosts without ld-musl.
+          echo "RUSTFLAGS=-C target-feature=+crt-static -C link-self-contained=yes" >> "$GITHUB_ENV"
+      - name: build
+        run: cargo build --release -p haratsan --target ${ain, { matrix.target }}
+      - name: verify release build
+        shell: bash
+        run: |
+          set -euo pipefail
+          target="${{ matrix.target }}"
+          ext=""
+          case "$target" in
+            *windows*) ext=".exe" ;;
+          esac
+          bin="target/${target}/release/haratsan${ext}"
+          test -f "$bin"
+          case "$bin" in
+            */release/*) ;;
+            *)
+              echo "expected cargo --release output, got $bin" >&2
+              exit 1
+              ;;
+          esac
+          debug="target/${target}/debug/haratsan${ext}"
+          if [ -e "$debug" ] && [ "$bin" -ef "$debug" ]; then
+            echo "release binary resolved to the debug build" >&2
+            exit 1
+          fi
+          echo "build mode: release"
+          echo "target: ${target}"
+          ls -l "$bin"
+      - name: package unix
+        if: matrix.archive == 'tar.gz'
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="${HARATSAN_VERSION}"
+          target="${{ matrix.target }}"
+          asset="${{ matrix.asset }}"
+          src="target/${target}/release/haratsan"
+          test -f "$src"
+          strip "$src" || true
+          mkdir -p dist/pkg
+          cp "$src" dist/pkg/haratsan
+          chmod +x dist/pkg/haratsan
+          tar -C dist/pkg -czf "dist/haratsan-${version}-${asset}.tar.gz" haratsan
+      - name: package windows
+        if: matrix.archive == 'zip'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $version = $env:HARATSAN_VERSION
+          $target = "${{ matrix.target }}"
+          $asset = "${{ matrix.asset }}"
+          $src = "target\$target\release\haratsan.exe"
+          if (-not (Test-Path $src)) { throw "missing $src" }
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Compress-Archive -Path $src -DestinationPath "dist\haratsan-$version-$asset.zip" -Force
+      - uses: actions/upload-artifact@v4
+        with:
+          name: haratsan-${{ matrix.asset }}
+          path: dist/haratsan-*
+          if-no-files-found: error
