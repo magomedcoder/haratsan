@@ -1,13 +1,12 @@
 use std::ffi::CStr;
+use std::os::raw::c_int;
 use std::ptr::NonNull;
 
 use serde::Deserialize;
 
 use crate::error::{Error, Result};
-use crate::models::Model;
+use crate::model::Model;
 use crate::sys::*;
-
-use super::DecodingState;
 
 #[derive(Deserialize)]
 struct TextResult {
@@ -15,6 +14,23 @@ struct TextResult {
     text: String,
     #[serde(default)]
     partial: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum DecodingState {
+    Finalized,
+    Running,
+    Failed,
+}
+
+impl DecodingState {
+    pub(crate) fn from_c_int(value: c_int) -> Self {
+        match value {
+            1 => Self::Finalized,
+            0 => Self::Running,
+            _ => Self::Failed,
+        }
+    }
 }
 
 pub(crate) struct Recognizer(NonNull<VoskRecognizer>);

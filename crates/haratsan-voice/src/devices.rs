@@ -14,14 +14,6 @@ fn read_sidecar(name: &str) -> String {
         .unwrap_or_default()
 }
 
-fn read_device(name: &str, legacy: &str) -> String {
-    if sidecar(name).is_file() {
-        read_sidecar(name)
-    } else {
-        read_sidecar(legacy)
-    }
-}
-
 fn persist_sidecar(name: &str, value: &str) -> Result<PathBuf> {
     let home = haratsan_home();
     std::fs::create_dir_all(&home).with_context(|| i18n::io_ctx(Msg::IoCreate, &home))?;
@@ -34,11 +26,11 @@ fn persist_sidecar(name: &str, value: &str) -> Result<PathBuf> {
 }
 
 pub fn load_input_device() -> String {
-    read_device("voice-input", "assistant-input")
+    read_sidecar("voice-input")
 }
 
 pub fn load_output_device() -> String {
-    read_device("voice-output", "assistant-output")
+    read_sidecar("voice-output")
 }
 
 pub fn persist_input_device(name: &str) -> Result<PathBuf> {

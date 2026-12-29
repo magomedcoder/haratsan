@@ -16,35 +16,19 @@ struct ModelListEntry {
 
 #[derive(Debug, Clone, Copy)]
 pub enum FetchProgress {
-    Bytes {
-        downloaded: u64,
-        total: Option<u64>,
-    },
+    Bytes { downloaded: u64, total: Option<u64> },
     Extract,
 }
 
-fn model_dirs() -> Vec<PathBuf> {
-    let mut dirs = Vec::new();
-    if let Ok(exe) = std::env::current_exe()
-        && let Some(parent) = exe.parent()
-    {
-        dirs.push(parent.join("models"));
-        dirs.push(parent.to_path_buf());
-    }
-    if let Some(home) = dirs::home_dir() {
-        dirs.push(cache_dir());
-        dirs.push(home.join(".haratsan").join("models"));
-        dirs.push(home.join(".haratsan"));
-        #[cfg(windows)]
-        if let Some(local) = dirs::data_local_dir() {
-            dirs.push(local.join("haratsan"));
-            dirs.push(local.join("vosk"));
-        }
-        dirs.push(home.join(".cache").join("haratsan"));
-    }
-    dirs.push(PathBuf::from("/usr/share/haratsan"));
-    dirs.push(PathBuf::from("/usr/share/vosk"));
-    dirs
+fn home_dir() -> PathBuf {
+    std::env::var_os("HOME")
+        .or_else(|| std::env::var_os("USERPROFILE"))
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from("."))
+}
+
+fn cache_dir() -> PathBuf {
+    home_dir().join(".cache").join("vosk")
 }
 
 fn looks_like_tts_model(path: &Path) -> bool {
@@ -52,31 +36,8 @@ fn looks_like_tts_model(path: &Path) -> bool {
 }
 
 pub fn find_local_model(name: &str) -> Option<PathBuf> {
-    model_dirs().into_iter().find_map(|directory| {
-        let candidate = directory.join(name);
-        looks_like_tts_model(&candidate).then_some(candidate)
-    })
-}
-
-pub fn find_local_lang(lang: &str) -> Option<PathBuf> {
-    find_local_by_lang(lang).or_else(|| {
-        if lang.starts_with("ru") {
-            find_local_model("vosk-model-tts-ru-0.9-multi")
-        } else {
-            None
-        }
-    })
-}
-
-fn cache_dir() -> PathBuf {
-    dirs::home_dir()
-        .unwrap_or_else(|| PathBuf::from("."))
-        .join(".cache")
-        .join("vosk")
-}
-
-pub fn ensure_model(model_name: &str) -> Result<PathBuf> {
-    ensure_model_with(model_name, |_| {})
+    let candidate = cache_dir().join(name);
+    looks_like_tts_model(&candidate).then_some(candidate)
 }
 
 pub fn ensure_model_with(
@@ -107,27 +68,6 @@ fn fetch_model_list() -> Result<Vec<ModelListEntry>> {
         .into_string()
         .map_err(|e| Error::Http(e.to_string()))?;
     Ok(serde_json::from_str(&body)?)
-}
-
-fn find_local_by_lang(lang: &str) -> Option<PathBuf> {
-    let needle = format!("-{lang}");
-    for directory in model_dirs() {
-        let Ok(entries) = fs::read_dir(&directory) else {
-            continue;
-        };
-        for entry in entries.flatten() {
-            let path = entry.path();
-            let name = entry.file_name();
-            let name = name.to_string_lossy();
-            if looks_like_tts_model(&path)
-                && name.contains("tts")
-                && name.to_ascii_lowercase().contains(&needle)
-            {
-                return Some(path);
-            }
-        }
-    }
-    None
 }
 
 fn download_model(

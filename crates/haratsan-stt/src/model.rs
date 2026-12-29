@@ -5,11 +5,9 @@ use crate::error::{Error, Result};
 use crate::path::path_to_cstring;
 use crate::sys::{VoskModel, vosk_model_free, vosk_model_new};
 
-/// Акустическая / языковая модель для распознавания.
 pub(crate) struct Model(pub(crate) NonNull<VoskModel>);
 
 impl Model {
-    /// Загрузить модель из `model_path`.
     pub(crate) fn new(model_path: impl AsRef<Path>) -> Result<Self> {
         crate::sys::ensure_native_lib()?;
         let path = model_path.as_ref();

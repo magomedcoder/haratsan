@@ -4,7 +4,6 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 description = "Офлайн-распознавание речи (speech-to-text)"
-readme = "README.md"
 keywords = ["speech", "speech-to-text", "stt"]
 categories = ["multimedia::audio"]
 

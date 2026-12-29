@@ -10,12 +10,12 @@ use libloading::{Library, Symbol};
 use crate::error::{Error, Result};
 
 #[repr(C)]
-pub struct VoskModel {
+pub(crate) struct VoskModel {
     _unused: [u8; 0],
 }
 
 #[repr(C)]
-pub struct VoskRecognizer {
+pub(crate) struct VoskRecognizer {
     _unused: [u8; 0],
 }
 
@@ -59,9 +59,7 @@ fn search_dirs() -> Vec<PathBuf> {
         dirs.push(parent.join("lib"));
     }
     if let Some(home) = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE")) {
-        let home = PathBuf::from(home);
-        dirs.push(home.join(".haratsan").join("lib"));
-        dirs.push(home.join(".haratsan"));
+        dirs.push(PathBuf::from(home).join(".haratsan").join("lib"));
     }
     dirs.push(PathBuf::from("/usr/local/lib"));
     dirs.push(PathBuf::from("/usr/lib"));
@@ -147,27 +145,30 @@ pub fn ensure_native_lib() -> Result<()> {
     loaded().map(|_| ())
 }
 
-pub unsafe fn vosk_model_new(model_path: *const c_char) -> *mut VoskModel {
+pub(crate) unsafe fn vosk_model_new(model_path: *const c_char) -> *mut VoskModel {
     match loaded() {
         Ok(lib) => unsafe { (lib.vosk_model_new)(model_path) },
         Err(_) => std::ptr::null_mut(),
     }
 }
 
-pub unsafe fn vosk_model_free(model: *mut VoskModel) {
+pub(crate) unsafe fn vosk_model_free(model: *mut VoskModel) {
     if let Ok(lib) = loaded() {
         unsafe { (lib.vosk_model_free)(model) }
     }
 }
 
-pub unsafe fn vosk_recognizer_new(model: *mut VoskModel, sample_rate: f32) -> *mut VoskRecognizer {
+pub(crate) unsafe fn vosk_recognizer_new(
+    model: *mut VoskModel,
+    sample_rate: f32,
+) -> *mut VoskRecognizer {
     match loaded() {
         Ok(lib) => unsafe { (lib.vosk_recognizer_new)(model, sample_rate) },
         Err(_) => std::ptr::null_mut(),
     }
 }
 
-pub unsafe fn vosk_recognizer_accept_waveform_s(
+pub(crate) unsafe fn vosk_recognizer_accept_waveform_s(
     recognizer: *mut VoskRecognizer,
     data: *const c_short,
     length: c_int,
@@ -178,34 +179,38 @@ pub unsafe fn vosk_recognizer_accept_waveform_s(
     }
 }
 
-pub unsafe fn vosk_recognizer_result(recognizer: *mut VoskRecognizer) -> *const c_char {
+pub(crate) unsafe fn vosk_recognizer_result(recognizer: *mut VoskRecognizer) -> *const c_char {
     match loaded() {
         Ok(lib) => unsafe { (lib.vosk_recognizer_result)(recognizer) },
         Err(_) => std::ptr::null(),
     }
 }
 
-pub unsafe fn vosk_recognizer_partial_result(recognizer: *mut VoskRecognizer) -> *const c_char {
+pub(crate) unsafe fn vosk_recognizer_partial_result(
+    recognizer: *mut VoskRecognizer,
+) -> *const c_char {
     match loaded() {
         Ok(lib) => unsafe { (lib.vosk_recognizer_partial_result)(recognizer) },
         Err(_) => std::ptr::null(),
     }
 }
 
-pub unsafe fn vosk_recognizer_final_result(recognizer: *mut VoskRecognizer) -> *const c_char {
+pub(crate) unsafe fn vosk_recognizer_final_result(
+    recognizer: *mut VoskRecognizer,
+) -> *const c_char {
     match loaded() {
         Ok(lib) => unsafe { (lib.vosk_recognizer_final_result)(recognizer) },
         Err(_) => std::ptr::null(),
     }
 }
 
-pub unsafe fn vosk_recognizer_free(recognizer: *mut VoskRecognizer) {
+pub(crate) unsafe fn vosk_recognizer_free(recognizer: *mut VoskRecognizer) {
     if let Ok(lib) = loaded() {
         unsafe { (lib.vosk_recognizer_free)(recognizer) }
     }
 }
 
-pub unsafe fn vosk_set_log_level(log_level: c_int) {
+pub(crate) unsafe fn vosk_set_log_level(log_level: c_int) {
     if let Ok(lib) = loaded() {
         unsafe { (lib.vosk_set_log_level)(log_level) }
     }

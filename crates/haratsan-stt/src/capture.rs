@@ -8,8 +8,8 @@ use cpal::{Device, SampleFormat, StreamConfig};
 
 use crate::error::{Error, Result};
 use crate::log::silence_native_log;
-use crate::models::Model;
-use crate::recognition::{DecodingState, Recognizer};
+use crate::model::Model;
+use crate::recognizer::{DecodingState, Recognizer};
 use crate::sys::ensure_native_lib;
 
 const TARGET_RATE: u32 = 16_000;

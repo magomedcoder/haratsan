@@ -18,10 +18,7 @@ struct ModelListEntry {
 
 #[derive(Debug, Clone, Copy)]
 pub enum FetchProgress {
-    Bytes {
-        downloaded: u64,
-        total: Option<u64>,
-    },
+    Bytes { downloaded: u64, total: Option<u64> },
     Extract,
 }
 
@@ -57,24 +54,6 @@ fn cache_dir() -> PathBuf {
     home_dir().join(".cache").join("vosk")
 }
 
-fn model_dirs() -> Vec<PathBuf> {
-    let mut dirs = Vec::new();
-    if let Ok(exe) = std::env::current_exe()
-        && let Some(parent) = exe.parent()
-    {
-        dirs.push(parent.join("models"));
-        dirs.push(parent.to_path_buf());
-    }
-    let home = home_dir();
-    dirs.push(cache_dir());
-    dirs.push(home.join(".haratsan").join("models"));
-    dirs.push(home.join(".haratsan"));
-    dirs.push(home.join(".cache").join("haratsan"));
-    dirs.push(PathBuf::from("/usr/share/haratsan"));
-    dirs.push(PathBuf::from("/usr/share/vosk"));
-    dirs
-}
-
 fn looks_like_stt_model(path: &Path) -> bool {
     path.is_dir()
         && !path.join("model.onnx").is_file()
@@ -82,14 +61,8 @@ fn looks_like_stt_model(path: &Path) -> bool {
 }
 
 pub fn find_local_model(name: &str) -> Option<PathBuf> {
-    model_dirs().into_iter().find_map(|directory| {
-        let candidate = directory.join(name);
-        looks_like_stt_model(&candidate).then_some(candidate)
-    })
-}
-
-pub fn ensure_model(model_name: &str) -> Result<PathBuf> {
-    ensure_model_with(model_name, |_| {})
+    let candidate = cache_dir().join(name);
+    looks_like_stt_model(&candidate).then_some(candidate)
 }
 
 pub fn ensure_model_with(
@@ -140,10 +113,6 @@ fn download_model(
     archive.extract(parent)?;
     let _ = fs::remove_file(&zip_path);
     Ok(())
-}
-
-pub fn ensure_native_lib_installed() -> Result<PathBuf> {
-    ensure_native_lib_installed_with(|_| {})
 }
 
 pub fn ensure_native_lib_installed_with(

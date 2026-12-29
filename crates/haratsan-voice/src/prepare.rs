@@ -1,5 +1,6 @@
-use crate::models::{preferred_stt_model, preferred_stt_model_name, resolve_tts_model};
-use haratsan_core::i18n;
+use crate::models::{
+    preferred_stt_model, preferred_stt_model_name, preferred_tts_model_name, resolve_tts_model,
+};
 
 pub struct PrepareReport {
     pub notes: Vec<String>,
@@ -20,17 +21,9 @@ pub enum PrepareProgress {
     },
 }
 
-fn tts_model_name() -> Option<&'static str> {
-    if i18n::locale().as_str().starts_with("ru") {
-        Some("vosk-model-tts-ru-0.9-multi")
-    } else {
-        None
-    }
-}
-
 pub fn runtime_ready() -> bool {
     let stt = haratsan_stt::ensure_native_lib().is_ok() && preferred_stt_model().is_some();
-    let tts = tts_model_name().is_none() || resolve_tts_model().is_some();
+    let tts = preferred_tts_model_name().is_none() || resolve_tts_model().is_some();
     stt && tts
 }
 
@@ -89,7 +82,7 @@ pub fn prepare_runtime(progress: impl Fn(PrepareProgress)) -> PrepareReport {
     }
 
     if resolve_tts_model().is_none()
-        && let Some(name) = tts_model_name()
+        && let Some(name) = preferred_tts_model_name()
     {
         progress(PrepareProgress::Stage {
             item: name.to_string(),
