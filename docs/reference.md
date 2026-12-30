@@ -29,17 +29,19 @@ Order: `--locale` -> `LC_*`/`LANG` -> default `en` -> else `locale` in toml if n
 
 ### Home (`~/.haratsan/`)
 
-| Path                 | Role                                       |
-| -------------------- | ------------------------------------------ |
-| `haratsan.toml`      | Config                                     |
-| `model` / `provider` | Active ids                                 |
-| `sessions/<id>/`     | Named chats                                |
-| `workflows/`         | Workflow files                             |
-| `logs/tui.log`       | TUI errors                                 |
-| `lib/`               | `libvosk` for STT and ONNX Runtime for TTS |
-| `projects/<hash>/`   | Per-project cache and run state            |
+| Path                          | Role                            |
+| ----------------------------- | ------------------------------- |
+| `haratsan.toml`               | Config                          |
+| `model` / `provider`          | Active ids                      |
+| `sessions/<id>/`              | Named chats                     |
+| `daemon.json` / `daemon.sock` | Background daemon endpoint      |
+| `workflows/`                  | Workflow files                  |
+| `logs/tui.log`                | TUI errors                      |
+| `logs/daemon.log`             | Daemon log                      |
+| `lib/`                        | `libvosk` for STT               |
+| `projects/<hash>/`            | Per-project cache and run state |
 
-STT/TTS models live in `~/.cache/vosk/`.
+STT models live in `~/.cache/vosk/`.
 
 ### Project cache (`~/.haratsan/projects/<hash>/`)
 

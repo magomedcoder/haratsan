@@ -34,9 +34,9 @@ haratsan-build = { path = "crates/haratsan-build" }
 haratsan-review = { path = "crates/haratsan-review" }
 haratsan-workflows = { path = "crates/haratsan-workflows" }
 haratsan-commands = { path = "crates/haratsan-commands" }
+haratsan-server = { path = "crates/haratsan-server" }
 haratsan-stt = { path = "crates/haratsan-stt" }
-haratsan-tts = { path = "crates/haratsan-tts" }
-haratsan-voice = { path = "crates/haratsan-voice" }
+haratsan-mic = { path = "crates/haratsan-mic" }
 
 anyhow = "1"
 url = "2"

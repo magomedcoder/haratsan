@@ -15,16 +15,20 @@
 - `Ctrl+P` opens the command palette with slash commands and keybinds. History is `Ctrl+N`. Keybinds can be overridden in `[keybinds]`.
 - Chat Markdown draws Mermaid fitted to the pane and renders math.
 - Piping output into `head` stops cleanly.
-- Local voice in the TUI: speech-to-text and text-to-speech in the same `haratsan` process.
-- `/voice on` and `/voice status` download `libvosk` and ONNX Runtime 1.31 into `~/.haratsan/lib` and speech models into `~/.cache/vosk` when they are missing. On first launch the TUI shows download progress.
-- `/voice` listens and speaks for the same `coding` / `tests` agent: speech and typing share one loop (slash, `!shell`, tools, session history).
-- The chat keeps the full agent reply; speech is a short plain version. Numbers are spoken as words.
-- While a reply is playing, listening waits; while the agent is busy, a spoken phrase steers the current turn, like `Enter`.
+- Local microphone in the TUI: speech-to-text in the same `haratsan` process.
+- `/mic on` and `/mic status` download `libvosk` into `~/.haratsan/lib` and the STT model into `~/.cache/vosk` when they are missing. On first launch the TUI shows download progress.
+- `/mic` listens for the same `coding` / `tests` agent: speech and typing share one loop (slash, `!shell`, tools, session history). The agent reply stays in the chat.
+- While the agent is busy, a spoken phrase steers the current turn, like `Enter`.
 - Writes and shell still use the TUI `y` / `n` prompt.
-- `/voice on` starts listening, `/voice off` stops it; `/voice` and `/voice status` show hearing, devices, and models.
-- `/voice devices` picks the microphone and speakers.
-- `/doctor` checks the microphone, speakers, libraries, and STT/TTS models.
+- `/mic on` starts listening, `/mic off` stops it; `/mic` and `/mic status` show hearing, the microphone, and the STT model.
+- `/mic devices` picks the microphone.
+- `/doctor` checks the microphone, `libvosk`, and the STT model.
 - Project cache and run state live in `~/.haratsan/projects/<hash>/`: index, session pointer, checkpoints, audit, tests, docs, wiki, and SSH sessions.
+- `haratsan daemon` keeps the agent and session in the background on a local unix socket and loopback HTTP.
+- `--server` connects TUI or `--plain` to the daemon; `--standalone` keeps one process. If the daemon is already running, launch attaches to it.
+- HTTP/JSON API on the daemon: open a session, send a prompt, stream events, steer, cancel, and answer permissions.
+- Several clients can open one session and watch the same agent turn.
+- `haratsan acp` lets an editor run Haratsan as an external agent over Agent Client Protocol.
 
 ## v0.2.2 - 23 December 2026
 

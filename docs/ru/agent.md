@@ -10,10 +10,13 @@ haratsan -w /путь/к/проекту --mode coding
 haratsan -w /путь/к/проекту --mode tests
 haratsan -w /путь/к/проекту --dry-run
 haratsan -w /путь/к/проекту --session <id>
+haratsan daemon
+haratsan -w /путь/к/проекту --server
 ```
 
 Полный список флагов: [usage.md](usage.md).  
-`--plain` открывает классический REPL вместо TUI (запасной режим).
+`--plain` открывает классический REPL вместо TUI (запасной режим).  
+`haratsan daemon` держит агента в фоне. TUI, HTTP-клиенты и `haratsan acp` могут подключиться к той же сессии.
 
 ## Режим агента: `coding` vs `tests`
 
@@ -24,12 +27,12 @@ haratsan -w /путь/к/проекту --session <id>
 
 В TUI: `/mode` показывает текущий; `/mode coding|tests` переключает. Для конвейера тестов - `/test_dashboard`.
 
-## Голос
+## Микрофон
 
-`/voice on` включает слух и озвучку в TUI.
-`/voice off` выключает их. `/voice` и `/voice status` показывают текущее состояние.
-`/voice status` показывает, слышит ли режим, микрофон, динамики, `libvosk`, ONNX Runtime и модели STT/TTS.
-Подкоманды: `on` / `off` / `status` / `devices`. `/voice devices` открывает TUI-выбор микрофона и динамиков.
+`/mic on` включает слух с микрофона в TUI.
+`/mic off` выключает его. `/mic` и `/mic status` показывают текущее состояние.
+`/mic status` показывает, слышит ли режим, микрофон, `libvosk` и STT-модель.
+Подкоманды: `on` / `off` / `status` / `devices`. `/mic devices` открывает TUI-выбор микрофона.
 
 ## Цикл агента (write-first)
 
@@ -131,7 +134,7 @@ UI target берётся из `playwright.config` `use.baseURL` (обязате�
 
 ### Doctor
 
-В TUI: `/doctor`. Проверяет LLM, toolchain, UI, опционально android/docker, security rules, documents, STT/TTS, затем host inventory. TUI показывает полный отчёт.
+В TUI: `/doctor`. Проверяет LLM, toolchain, UI, опционально android/docker, security rules, documents, STT, затем host inventory. TUI показывает полный отчёт.
 
 ### Артефакты
 

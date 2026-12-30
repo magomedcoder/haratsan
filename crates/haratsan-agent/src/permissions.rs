@@ -8,7 +8,7 @@ use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ConfirmAsk {
     pub tool: String,
     pub preview: String,
@@ -18,7 +18,8 @@ pub struct ConfirmAsk {
     pub unparseable: bool,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum ConfirmReply {
     Deny,
     AllowOnce,
@@ -39,7 +40,8 @@ impl ConfirmReply {
 
 pub type ConfirmFn = Arc<dyn Fn(&ConfirmAsk) -> ConfirmReply + Send + Sync>;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum PermissionMode {
     AutoYes,
     Prompt,

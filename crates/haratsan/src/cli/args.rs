@@ -33,6 +33,12 @@ pub struct Cli {
     #[arg(long)]
     pub plain: bool,
 
+    #[arg(long, value_name = "URL", num_args = 0..=1, default_missing_value = "")]
+    pub server: Option<String>,
+
+    #[arg(long)]
+    pub standalone: bool,
+
     #[command(subcommand)]
     pub command: Option<Commands>,
 }
@@ -50,4 +56,15 @@ pub enum Commands {
         #[arg(long)]
         force: bool,
     },
+
+    Daemon {
+        #[arg(long)]
+        foreground: bool,
+        #[arg(long)]
+        stop: bool,
+        #[arg(long)]
+        status: bool,
+    },
+
+    Acp,
 }

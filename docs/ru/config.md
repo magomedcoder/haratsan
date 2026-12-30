@@ -70,7 +70,7 @@ enabled = false
 
 ## Когда нужен LLM
 
-**Нужен:** TUI / `--plain` промпты; `/test_dashboard` generate·run·repair; `/wiki` analyze; LLM security-патчи; `/voice` голосовые ответы.  
+**Нужен:** TUI / `--plain` промпты; `/test_dashboard` generate·run·repair; `/wiki` analyze; LLM security-патчи; `/mic` речь в агента.  
 **Не нужен:** `/test_scan` / `/test_plan`, `/security` scan без LLM-патча, `/test_ui init`, `/model`, `/providers`, части `/doctor`.
 
 См. [agent.md](agent.md) [README](../../README-ru.md).

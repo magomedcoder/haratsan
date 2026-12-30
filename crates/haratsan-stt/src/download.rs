@@ -55,9 +55,7 @@ fn cache_dir() -> PathBuf {
 }
 
 fn looks_like_stt_model(path: &Path) -> bool {
-    path.is_dir()
-        && !path.join("model.onnx").is_file()
-        && (path.join("am").is_dir() || path.join("conf").is_dir())
+    path.is_dir() && (path.join("am").is_dir() || path.join("conf").is_dir())
 }
 
 pub fn find_local_model(name: &str) -> Option<PathBuf> {

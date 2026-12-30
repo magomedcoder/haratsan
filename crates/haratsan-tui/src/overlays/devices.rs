@@ -7,15 +7,8 @@ use ratatui::Frame;
 use ratatui::layout::Rect;
 use ratatui::widgets::Clear;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum DeviceKind {
-    Input,
-    Output,
-}
-
 #[derive(Debug, Clone)]
 pub struct DeviceChoice {
-    pub kind: DeviceKind,
     pub name: String,
 }
 
@@ -24,55 +17,32 @@ pub struct DevicesOverlay {
     pub items: Vec<DeviceChoice>,
     pub selected: usize,
     current_input: String,
-    current_output: String,
 }
 
 impl DevicesOverlay {
     pub fn open() -> Self {
-        let current_input = haratsan_voice::load_input_device();
-        let current_output = haratsan_voice::load_output_device();
+        let current_input = haratsan_mic::load_input_device();
         let mut items = vec![DeviceChoice {
-            kind: DeviceKind::Input,
             name: String::new(),
         }];
         if let Ok(devs) = haratsan_stt::list_input_devices() {
             for name in devs {
-                items.push(DeviceChoice {
-                    kind: DeviceKind::Input,
-                    name,
-                });
-            }
-        }
-        items.push(DeviceChoice {
-            kind: DeviceKind::Output,
-            name: String::new(),
-        });
-        if let Ok(devs) = haratsan_tts::list_output_devices() {
-            for name in devs {
-                items.push(DeviceChoice {
-                    kind: DeviceKind::Output,
-                    name,
-                });
+                items.push(DeviceChoice { name });
             }
         }
         let selected = items
             .iter()
-            .position(|item| match item.kind {
-                DeviceKind::Input => item.name == current_input,
-                DeviceKind::Output => false,
-            })
+            .position(|item| item.name == current_input)
             .unwrap_or(0);
         Self {
             items,
             selected,
             current_input,
-            current_output,
         }
     }
 
     pub fn refresh_current(&mut self) {
-        self.current_input = haratsan_voice::load_input_device();
-        self.current_output = haratsan_voice::load_output_device();
+        self.current_input = haratsan_mic::load_input_device();
     }
 
     pub fn draw(&self, frame: &mut Frame<'_>, area: Rect, theme: &Theme) {
@@ -81,21 +51,13 @@ impl DevicesOverlay {
             .items
             .iter()
             .map(|item| {
-                let kind = match item.kind {
-                    DeviceKind::Input => i18n::t(Msg::VoiceDeviceIn),
-                    DeviceKind::Output => i18n::t(Msg::VoiceDeviceOut),
-                };
                 let label = if item.name.is_empty() {
-                    format!("{kind}: {}", i18n::t(Msg::VoiceDeviceDefault))
+                    i18n::t(Msg::MicDeviceDefault).to_string()
                 } else {
-                    format!("{kind}: {}", item.name)
+                    item.name.clone()
                 };
-                let current = match item.kind {
-                    DeviceKind::Input => item.name == self.current_input,
-                    DeviceKind::Output => item.name == self.current_output,
-                };
-                let desc = if current {
-                    i18n::t(Msg::VoiceDeviceCurrent).to_string()
+                let desc = if item.name == self.current_input {
+                    i18n::t(Msg::MicDeviceCurrent).to_string()
                 } else {
                     String::new()
                 };
@@ -107,7 +69,7 @@ impl DevicesOverlay {
             area,
             theme,
             &Popup {
-                title: i18n::t(Msg::VoiceDevicesTitle),
+                title: i18n::t(Msg::MicDevicesTitle),
                 items: &items,
                 selected: self.selected.min(items.len().saturating_sub(1)),
                 show_descriptions: true,
@@ -130,8 +92,7 @@ impl DevicesOverlay {
             }
             KeyCode::Enter => {
                 if let Some(item) = self.items.get(self.selected) {
-                    OverlayAction::SelectVoiceDevice {
-                        input: item.kind == DeviceKind::Input,
+                    OverlayAction::SelectMicDevice {
                         name: item.name.clone(),
                     }
                 } else {

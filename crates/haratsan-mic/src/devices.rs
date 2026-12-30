@@ -26,19 +26,11 @@ fn persist_sidecar(name: &str, value: &str) -> Result<PathBuf> {
 }
 
 pub fn load_input_device() -> String {
-    read_sidecar("voice-input")
-}
-
-pub fn load_output_device() -> String {
-    read_sidecar("voice-output")
+    read_sidecar("mic-input")
 }
 
 pub fn persist_input_device(name: &str) -> Result<PathBuf> {
-    persist_sidecar("voice-input", name)
-}
-
-pub fn persist_output_device(name: &str) -> Result<PathBuf> {
-    persist_sidecar("voice-output", name)
+    persist_sidecar("mic-input", name)
 }
 
 #[cfg(test)]
@@ -50,9 +42,7 @@ mod tests {
         let home = tempfile::tempdir().unwrap();
         crate::with_test_home(home.path(), || {
             persist_input_device("mic-a").unwrap();
-            persist_output_device("spk-b").unwrap();
             assert_eq!(load_input_device(), "mic-a");
-            assert_eq!(load_output_device(), "spk-b");
             persist_input_device("").unwrap();
             assert!(load_input_device().is_empty());
         });

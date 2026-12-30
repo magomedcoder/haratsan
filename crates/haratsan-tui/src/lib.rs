@@ -49,6 +49,7 @@ pub struct TuiOptions {
     pub dry_run: bool,
     pub session_id: Option<String>,
     pub mode: Option<haratsan_core::model::AgentMode>,
+    pub server: Option<haratsan_server::Client>,
 }
 
 pub struct TerminalUiGuard;

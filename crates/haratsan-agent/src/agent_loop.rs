@@ -6,6 +6,7 @@ use crate::tools::{ToolKind, ToolRegistry};
 use anyhow::{Result, bail};
 use haratsan_core::i18n::{self, Msg};
 use haratsan_providers::{ChatMessage, Usage};
+use serde::{Deserialize, Serialize};
 use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 use tracing::{info, warn};
@@ -13,7 +14,8 @@ use tracing::{info, warn};
 pub type OnDelta = std::sync::Arc<dyn Fn(&str) + Send + Sync>;
 pub type OnActivity = std::sync::Arc<dyn Fn(ActivityMsg) + Send + Sync>;
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
 pub enum ActivityMsg {
     ModelTurn {
         label: String,
@@ -62,7 +64,7 @@ impl std::fmt::Debug for AgentOptions {
     }
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AgentOutcome {
     pub final_text: String,
     pub usage: Usage,

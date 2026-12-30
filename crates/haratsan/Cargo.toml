@@ -20,6 +20,7 @@ serde_json = { workspace = true }
 haratsan-agent = { workspace = true }
 haratsan-commands = { workspace = true }
 haratsan-core = { workspace = true }
+haratsan-server = { workspace = true }
 haratsan-tui = { workspace = true }
 tracing = { workspace = true }
 tracing-subscriber = { workspace = true }

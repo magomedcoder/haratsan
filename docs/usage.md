@@ -14,10 +14,15 @@ haratsan -w /path/to/project --dry-run
 haratsan -w /path/to/project --session <id>
 haratsan -w /path/to/project --model <ID>
 haratsan -w /path/to/project --plain # classic chat REPL
+haratsan daemon
+haratsan -w /path/to/project --server
+haratsan -w /path/to/project --standalone
+haratsan acp
 ```
 
 `-w PATH` is the project root or any file inside it (manifest discovery).  
-Without a subcommand, Haratsan opens the TUI. `--plain` needs `-w PATH`.
+Without a subcommand, Haratsan opens the TUI. `--plain` needs `-w PATH`.  
+If a daemon is already running, TUI and `--plain` connect to it. `--standalone` keeps one process. `--server` starts the daemon if needed; `--server URL` connects to that daemon.
 
 ## Global options
 
@@ -31,6 +36,8 @@ Without a subcommand, Haratsan opens the TUI. `--plain` needs `-w PATH`.
 | `--dry-run`            | No write side effects where supported           |
 | `--session <ID>`       | Open named chat session in TUI                  |
 | `--plain`              | Plain REPL instead of TUI (escape hatch)        |
+| `--server [URL]`       | Connect TUI / `--plain` to the daemon           |
+| `--standalone`         | One process: TUI and agent together             |
 | `-h`, `--help`         | Help                                            |
 | `-V`, `--version`      | Version                                         |
 
@@ -119,7 +126,7 @@ There is **no** `/theme` - one fixed palette.
 | ---------------------------- | -------------------------------------------------------------------------------- |
 | `/help`                      | Commands and keybinds                                                            |
 | `/mode` [`coding`\|`tests`]  | Show or switch agent mode; `/mode coding` returns to production edits            |
-| `/voice`                     | Listening status, or `on` \| `off` \| `status` \| `devices`                      |
+| `/mic`                       | Microphone status, or `on` \| `off` \| `status` \| `devices`                     |
 | `/plan_mode`                 | Plan mode (`on` \| `off` \| `toggle` \| `approve` \| `reject`)                   |
 | `/permissions`               | Write approvals (`auto` \| `prompt` \| `readonly` \| `dry-run` \| `show`)        |
 | `/pending`                   | Queued prompts while busy (`list` \| `clear` \| `delete`)                        |
@@ -236,6 +243,256 @@ Bins on `PATH`. Converted output under `~/.haratsan/projects/<hash>/docs/convert
 | `/session` [`new`\|`<id>`]              | Switch chat in the **current** tab (blocked while a job runs - use `/tab`)                                                        |
 | `/prune`                                | Delete stored sessions                                                                                                            |
 | `/model`                                | Select LLM model                                                                                                                  |
+
+## Daemon, HTTP API, ACP
+
+```bash
+haratsan daemon
+haratsan daemon --status
+haratsan daemon --stop
+haratsan daemon --foreground
+```
+
+The daemon keeps the agent and session without an open TUI. It listens on a local unix socket and `127.0.0.1`. State: `~/.haratsan/daemon.json`, `~/.haratsan/daemon.sock`.
+
+`daemon.json` looks like:
+
+```json
+{
+  "pid": 12345,
+  "http": "http://127.0.0.1:35343",
+  "socket": "/home/user/.haratsan/daemon.sock"
+}
+```
+
+Use `http` as the base URL. POST bodies are JSON (`Content-Type: application/json`). Success replies are JSON. Errors are plain text.
+
+```bash
+URL=$(python3 -c 'import json,os; print(json.load(open(os.path.expanduser("~/.haratsan/daemon.json")))["http"])')
+```
+
+HTTP/JSON on the daemon loopback URL:
+
+| Method         | Path                           | Role                                  |
+| -------------- | ------------------------------ | ------------------------------------- |
+| `GET` / `POST` | `/v1/sessions`                 | List or open a session                |
+| `GET`          | `/v1/sessions/<id>`            | Session messages and busy flag        |
+| `GET`          | `/v1/sessions/<id>/events`     | SSE stream of the live turn           |
+| `POST`         | `/v1/sessions/<id>/prompt`     | Send a task                           |
+| `POST`         | `/v1/sessions/<id>/steer`      | Steer the current turn                |
+| `POST`         | `/v1/sessions/<id>/cancel`     | Cancel the current turn               |
+| `POST`         | `/v1/sessions/<id>/permission` | Answer a write/shell confirm          |
+| `POST`         | `/v1/askpass`                  | Answer a password / passphrase prompt |
+
+### List sessions
+
+`GET /v1/sessions` has no body. Reply: array of session metadata.
+
+```bash
+curl -sS "$URL/v1/sessions"
+```
+
+```json
+[
+  {
+    "id": "18f5f472f86d360956b34b35a78e617e",
+    "workspace": "/path/to/project",
+    "branch": "dev",
+    "created_at": 1767081600,
+    "updated_at": 1767081900,
+    "title": "Explain README"
+  }
+]
+```
+
+### Open a session
+
+`POST /v1/sessions`. `workspace` is required. Omit `session_id` to open or create the workspace chat. Pass `session_id` to attach to an existing chat.
+
+```bash
+curl -sS -X POST "$URL/v1/sessions" \
+  -H 'content-type: application/json' \
+  -d '{"workspace":"/path/to/project"}'
+```
+
+```json
+{ "workspace": "/path/to/project" }
+```
+
+Attach to a known id:
+
+```json
+{
+  "workspace": "/path/to/project",
+  "session_id": "18f5f472f86d360956b34b35a78e617e"
+}
+```
+
+Reply (`200`):
+
+```json
+{
+  "meta": {
+    "id": "18f5f472f86d360956b34b35a78e617e",
+    "workspace": "/path/to/project",
+    "branch": "dev",
+    "created_at": 1767081600,
+    "updated_at": 1767081900,
+    "title": ""
+  },
+  "messages": [
+    { "role": "user", "content": "Explain README.md" },
+    { "role": "assistant", "content": "README describes the coding agent." }
+  ],
+  "busy": false,
+  "seq": 0
+}
+```
+
+`seq` is the last live-event number. Use it as `after` when you subscribe.
+
+### Read a session
+
+`GET /v1/sessions/<id>` has no body. Reply is the same `SessionView` as open.
+
+```bash
+SID=18f5f472f86d360956b34b35a78e617e
+curl -sS "$URL/v1/sessions/$SID"
+```
+
+### Stream live events
+
+`GET /v1/sessions/<id>/events?after=<seq>` is Server-Sent Events. Each event is one `data:` JSON object. `after` skips events with `seq` less than or equal to that value. Default `after=0`.
+
+```bash
+curl -sS -N "$URL/v1/sessions/$SID/events?after=0"
+```
+
+```
+data: {"type":"started","seq":1,"prompt":"Explain README.md"}
+
+data: {"type":"user","seq":2,"text":"Explain README.md"}
+
+data: {"type":"delta","seq":3,"text":"","reset":true}
+
+data: {"type":"activity","seq":4,"msg":{"kind":"model_turn","label":"turn 1: model call"}}
+
+data: {"type":"delta","seq":5,"text":"README describes","reset":false}
+
+data: {"type":"outcome","seq":6,"outcome":{"final_text":"README describes the coding agent.","usage":{"prompt_tokens":120,"completion_tokens":18},"turns":1,"tool_calls":0,"cancelled":false}}
+```
+
+Event `type` values: `started`, `user`, `delta`, `activity`, `permission`, `permission_resolved`, `askpass`, `askpass_resolved`, `outcome`, `error`.
+
+A write/shell confirm arrives as:
+
+```json
+{
+  "type": "permission",
+  "seq": 7,
+  "id": "p1",
+  "ask": {
+    "tool": "run_shell",
+    "preview": "cargo test",
+    "argv": ["bash", "-lc", "cargo test"],
+    "cwd": "/path/to/project",
+    "diff": "",
+    "unparseable": false
+  }
+}
+```
+
+A password prompt arrives as:
+
+```json
+{ "type": "askpass", "seq": 8, "id": "a1", "prompt": "Password:" }
+```
+
+### Send a task
+
+`POST /v1/sessions/<id>/prompt`. Only `prompt` is required. Reply is `202` `{"ok":true}`: the turn runs in the daemon. Read progress from `/events`. A busy session returns `409`.
+
+| Field       | Default         | Meaning                                        |
+| ----------- | --------------- | ---------------------------------------------- |
+| `prompt`    | required        | User task                                      |
+| `model`     | current model   | Model id                                       |
+| `mode`      | `coding`        | `coding` or `tests`                            |
+| `plan_mode` | `false`         | Plan mode for this turn                        |
+| `perm_mode` | session default | `auto_yes`, `prompt`, `dry_run`, `deny_writes` |
+| `dry_run`   | `false`         | No write side effects where supported          |
+
+```bash
+curl -sS -X POST "$URL/v1/sessions/$SID/prompt" \
+  -H 'content-type: application/json' \
+  -d '{"prompt":"Explain README.md","mode":"coding","perm_mode":"prompt"}'
+```
+
+```json
+{
+  "prompt": "Explain README.md",
+  "model": "qwen2.5-coder",
+  "mode": "coding",
+  "plan_mode": false,
+  "perm_mode": "prompt",
+  "dry_run": false
+}
+```
+
+### Steer, cancel, permission, askpass
+
+Steer (`200` `{"ok":true}`). The session must be busy.
+
+```bash
+curl -sS -X POST "$URL/v1/sessions/$SID/steer" \
+  -H 'content-type: application/json' \
+  -d '{"text":"Keep the answer to three sentences."}'
+```
+
+```json
+{ "text": "Keep the answer to three sentences." }
+```
+
+Cancel (`200` `{"ok":true}`):
+
+```bash
+curl -sS -X POST "$URL/v1/sessions/$SID/cancel" \
+  -H 'content-type: application/json' \
+  -d '{}'
+```
+
+Permission (`200` `{"ok":true}`). `id` comes from the `permission` event. `reply` is `deny`, `allow_once`, `allow_session`, `allow_project`, `deny_session`, or `deny_project`.
+
+```bash
+curl -sS -X POST "$URL/v1/sessions/$SID/permission" \
+  -H 'content-type: application/json' \
+  -d '{"id":"p1","reply":"allow_once"}'
+```
+
+```json
+{ "id": "p1", "reply": "allow_once" }
+```
+
+Askpass (`200` `{"ok":true}`). `id` comes from the `askpass` event. `answer` is the secret, or `null` to cancel the prompt.
+
+```bash
+curl -sS -X POST "$URL/v1/askpass" \
+  -H 'content-type: application/json' \
+  -d '{"id":"a1","answer":"secret"}'
+```
+
+```json
+{ "id": "a1", "answer": "secret" }
+```
+
+Unix socket (same paths):
+
+```bash
+curl -sS --unix-socket "$HOME/.haratsan/daemon.sock" http://localhost/v1/sessions
+```
+
+A second TUI, `--plain`, HTTP client, or editor can open the same session id and watch the same turn.
+
+`haratsan acp` speaks Agent Client Protocol on stdin/stdout. Point the editor at that command. ACP starts the daemon if needed, so the editor and TUI can share a session.
 
 ## version / update
 

@@ -70,7 +70,7 @@ Unknown keys fail loading (`deny_unknown_fields`).
 
 ## When LLM is required
 
-**Needed:** TUI / `--plain` prompts; `/test_dashboard` generate·run·repair; `/wiki` analyze; LLM security patches; `/voice` spoken answers.  
+**Needed:** TUI / `--plain` prompts; `/test_dashboard` generate·run·repair; `/wiki` analyze; LLM security patches; `/mic` speech input.  
 **Not needed:** `/test_scan` / `/test_plan`, `/security` scan without LLM patch, `/test_ui init`, `/model`, `/providers`, parts of `/doctor`.
 
 See [agent.md](agent.md) [README](../README.md).

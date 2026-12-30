@@ -29,17 +29,19 @@
 
 ### Home (`~/.haratsan/`)
 
-| Путь                 | Роль                                     |
-| -------------------- | ---------------------------------------- |
-| `haratsan.toml`      | Конфиг                                   |
-| `model` / `provider` | Активные id                              |
-| `sessions/<id>/`     | Named-чаты                               |
-| `workflows/`         | Workflow-файлы                           |
-| `logs/tui.log`       | Ошибки TUI                               |
-| `lib/`               | `libvosk` для STT и ONNX Runtime для TTS |
-| `projects/<hash>/`   | Кэш и состояние конкретного проекта      |
+| Путь                          | Роль                                |
+| ----------------------------- | ----------------------------------- |
+| `haratsan.toml`               | Конфиг                              |
+| `model` / `provider`          | Активные id                         |
+| `sessions/<id>/`              | Named-чаты                          |
+| `daemon.json` / `daemon.sock` | Адрес фонового daemon               |
+| `workflows/`                  | Workflow-файлы                      |
+| `logs/tui.log`                | Ошибки TUI                          |
+| `logs/daemon.log`             | Лог daemon                          |
+| `lib/`                        | `libvosk` для STT                   |
+| `projects/<hash>/`            | Кэш и состояние конкретного проекта |
 
-Модели STT/TTS лежат в `~/.cache/vosk/`.
+Модели STT лежат в `~/.cache/vosk/`.
 
 ### Кэш проекта (`~/.haratsan/projects/<hash>/`)
 

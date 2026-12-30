@@ -10,10 +10,13 @@ haratsan -w /path/to/project --mode coding
 haratsan -w /path/to/project --mode tests
 haratsan -w /path/to/project --dry-run
 haratsan -w /path/to/project --session <id>
+haratsan daemon
+haratsan -w /path/to/project --server
 ```
 
 Full launch flags: [usage.md](usage.md).  
-`--plain` opens a classic REPL instead of the TUI (escape hatch).
+`--plain` opens a classic REPL instead of the TUI (escape hatch).  
+`haratsan daemon` keeps the agent in the background. TUI, HTTP clients, and `haratsan acp` can attach to the same session.
 
 ## Agent mode: `coding` vs `tests`
 
@@ -24,12 +27,12 @@ Full launch flags: [usage.md](usage.md).
 
 In TUI: `/mode` shows current; `/mode coding|tests` switches. For the tests pipeline use `/test_dashboard`.
 
-## Voice
+## Microphone
 
-`/voice on` starts listening and speaking in the TUI.
-`/voice off` stops it. `/voice` and `/voice status` show the current state.
-`/voice status` reports hearing, microphone, speakers, `libvosk`, ONNX Runtime, and STT/TTS models.
-Subcommands: `on` / `off` / `status` / `devices`. `/voice devices` opens the TUI picker for the microphone and speakers.
+`/mic on` starts microphone listening in the TUI.
+`/mic off` stops it. `/mic` and `/mic status` show the current state.
+`/mic status` reports hearing, microphone, `libvosk`, and the STT model.
+Subcommands: `on` / `off` / `status` / `devices`. `/mic devices` opens the TUI picker for the microphone.
 
 ## Agent loop (write-first)
 
@@ -131,7 +134,7 @@ Cache under `~/.haratsan/projects/<hash>/wiki/`. See [usage.md](usage.md).
 
 ### Doctor
 
-In TUI: `/doctor`. Checks LLM, toolchain, UI, optional android/docker, security rules, documents, STT/TTS, then host inventory. The TUI prints the full report.
+In TUI: `/doctor`. Checks LLM, toolchain, UI, optional android/docker, security rules, documents, STT, then host inventory. The TUI prints the full report.
 
 ### Artifacts
 

@@ -26,6 +26,18 @@ pub fn run() -> StdExitCode {
     let cli = parse_cli();
     haratsan_core::i18n::init_from_env(cli.locale.as_deref());
     let for_tui = cli.command.is_none() && !cli.plain;
+    let acp = matches!(cli.command, Some(Commands::Acp));
+    if acp {
+        init_tracing(cli.debug, false);
+        install_ctrlc();
+        return match haratsan_server::run_acp() {
+            Ok(()) => haratsan_core::error::ExitCode::OK.into(),
+            Err(err) => {
+                eprintln!("{err:#}");
+                exit_from_error(&err).into()
+            }
+        };
+    }
     init_tracing(cli.debug, for_tui);
     install_ctrlc();
     match run_cli(cli) {
@@ -53,10 +65,24 @@ fn run_cli(cli: Cli) -> Result<ExitCode> {
         .transpose()
         .map_err(anyhow::Error::msg)?;
     let Some(command) = cli.command else {
-        return commands::tui::cmd_tui(cli.path, cli.dry_run, cli.session, cli.plain, mode);
+        return commands::tui::cmd_tui(
+            cli.path,
+            cli.dry_run,
+            cli.session,
+            cli.plain,
+            mode,
+            cli.server,
+            cli.standalone,
+        );
     };
     match command {
         Commands::Version { cached } => commands::version::cmd_version(cached),
         Commands::Update { check, force } => commands::update::cmd_update(check, force),
+        Commands::Daemon {
+            foreground,
+            stop,
+            status,
+        } => commands::daemon::cmd_daemon(foreground, stop, status),
+        Commands::Acp => commands::acp::cmd_acp(),
     }
 }

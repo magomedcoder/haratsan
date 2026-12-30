@@ -452,7 +452,7 @@ pub fn handle(ctx: &mut AgentContext, cmd: &str) -> Result<Option<String>> {
         ))),
         "init" => Ok(Some(run_init(ctx)?)),
         "doctor" => Ok(Some(run_doctor(ctx)?)),
-        "voice" => Ok(Some(i18n::t(Msg::VoiceNeedTui).into())),
+        "mic" => Ok(Some(i18n::t(Msg::MicNeedTui).into())),
         "test_ui" => Ok(Some(run_ui(ctx, parts.next())?)),
         "providers" => Ok(Some(run_providers()?)),
         "workspace" => {
@@ -758,7 +758,7 @@ fn list_workflows(_ctx: &AgentContext) -> Result<String> {
 fn run_doctor(ctx: &AgentContext) -> Result<String> {
     let report = haratsan_pipeline::doctor::run_doctor(&ctx.profile.root)?;
     let mut out = report.render_text();
-    for (name, ok, detail) in haratsan_voice::doctor_lines() {
+    for (name, ok, detail) in haratsan_mic::doctor_lines() {
         out.push_str(&format!(
             "- {} {}: {}\n",
             if ok {

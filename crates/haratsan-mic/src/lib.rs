@@ -1,18 +1,13 @@
 mod devices;
+mod mic;
 mod models;
 mod prepare;
-mod speech;
 mod status;
-mod voice;
 
-pub use devices::{
-    load_input_device, load_output_device, persist_input_device, persist_output_device,
-};
-pub use models::{models_dir, resolve_stt_model, resolve_tts_model};
+pub use devices::{load_input_device, persist_input_device};
+pub use mic::{MicEvent, MicHandle, MicSnapshot, MicState, doctor_lines};
 pub use prepare::{PrepareProgress, PrepareReport, prepare_runtime, runtime_ready};
-pub use speech::plain_speech;
 pub use status::{StatusView, status_report};
-pub use voice::{VoiceEvent, VoiceHandle, VoiceSnapshot, VoiceState, doctor_lines};
 
 #[cfg(test)]
 pub(crate) fn with_test_home<T>(home: &std::path::Path, f: impl FnOnce() -> T) -> T {

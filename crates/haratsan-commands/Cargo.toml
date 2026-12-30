@@ -15,4 +15,4 @@ haratsan-lang = { workspace = true }
 haratsan-pipeline = { workspace = true }
 haratsan-providers = { workspace = true }
 haratsan-workflows = { workspace = true }
-haratsan-voice = { workspace = true }
+haratsan-mic = { workspace = true }

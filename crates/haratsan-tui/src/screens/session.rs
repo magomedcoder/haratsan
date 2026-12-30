@@ -1,4 +1,6 @@
-use super::job::{Job, PermReq, SpawnAgentArgs, spawn_agent_job};
+use super::job::{
+    Job, PermReq, SpawnAgentArgs, SpawnRemoteArgs, spawn_agent_job, spawn_remote_job,
+};
 use super::slash_table::{
     SLASH_CMDS, slash_arg_needs_more, slash_arg_query, slash_args, slash_args_filtered,
     slash_cmd_name, slash_desc,
@@ -62,12 +64,11 @@ fn thinking_line(tick: u64, label: &str) -> String {
     format!("{} {label}{}", spinner_char(tick), thinking_dots(tick))
 }
 
-fn voice_state_label(state: haratsan_voice::VoiceState) -> &'static str {
+fn mic_state_label(state: haratsan_mic::MicState) -> &'static str {
     match state {
-        haratsan_voice::VoiceState::Idle => i18n::t(Msg::VoiceBadgeOn),
-        haratsan_voice::VoiceState::Listen => i18n::t(Msg::VoiceStateListen),
-        haratsan_voice::VoiceState::Think => i18n::t(Msg::VoiceStateThink),
-        haratsan_voice::VoiceState::Speak => i18n::t(Msg::VoiceStateSpeak),
+        haratsan_mic::MicState::Idle => i18n::t(Msg::MicBadgeOn),
+        haratsan_mic::MicState::Listen => i18n::t(Msg::MicStateListen),
+        haratsan_mic::MicState::Think => i18n::t(Msg::MicStateThink),
     }
 }
 
@@ -106,17 +107,17 @@ pub enum SessionAction {
     NewSessionTab,
 }
 
-enum VoicePrepareMsg {
-    Progress(haratsan_voice::PrepareProgress),
-    Done(haratsan_voice::PrepareReport),
+enum MicPrepareMsg {
+    Progress(haratsan_mic::PrepareProgress),
+    Done(haratsan_mic::PrepareReport),
 }
 
-fn voice_prepare_line(progress: &haratsan_voice::PrepareProgress) -> String {
+fn mic_prepare_line(progress: &haratsan_mic::PrepareProgress) -> String {
     match progress {
-        haratsan_voice::PrepareProgress::Stage { item } => {
-            i18n::tr(Msg::VoicePreparing, &[("item", item)])
+        haratsan_mic::PrepareProgress::Stage { item } => {
+            i18n::tr(Msg::MicPreparing, &[("item", item)])
         }
-        haratsan_voice::PrepareProgress::Download {
+        haratsan_mic::PrepareProgress::Download {
             item,
             downloaded,
             total,
@@ -125,7 +126,7 @@ fn voice_prepare_line(progress: &haratsan_voice::PrepareProgress) -> String {
             if let Some(total) = total.filter(|n| *n > 0) {
                 let pct = ((*downloaded as f64 / total as f64) * 100.0).min(100.0) as u32;
                 i18n::tr(
-                    Msg::VoiceDownloadLine,
+                    Msg::MicDownloadLine,
                     &[
                         ("item", item),
                         ("done", &done),
@@ -135,13 +136,13 @@ fn voice_prepare_line(progress: &haratsan_voice::PrepareProgress) -> String {
                 )
             } else {
                 i18n::tr(
-                    Msg::VoiceDownloadLineUnknown,
+                    Msg::MicDownloadLineUnknown,
                     &[("item", item), ("done", &done)],
                 )
             }
         }
-        haratsan_voice::PrepareProgress::Extract { item } => {
-            i18n::tr(Msg::VoiceExtractLine, &[("item", item)])
+        haratsan_mic::PrepareProgress::Extract { item } => {
+            i18n::tr(Msg::MicExtractLine, &[("item", item)])
         }
     }
 }
@@ -190,13 +191,16 @@ pub struct SessionScreen {
     compact_note: Option<(String, String)>,
     last_findings: Vec<(String, String)>,
     find: Option<FindState>,
-    voice: Option<haratsan_voice::VoiceHandle>,
-    voice_partial: String,
-    voice_prepare_rx: Option<Receiver<VoicePrepareMsg>>,
-    voice_prepare_launch: bool,
-    voice_prepare_line: String,
-    voice_action: SessionAction,
+    mic: Option<haratsan_mic::MicHandle>,
+    mic_partial: String,
+    mic_prepare_rx: Option<Receiver<MicPrepareMsg>>,
+    mic_prepare_launch: bool,
+    mic_prepare_line: String,
+    mic_action: SessionAction,
     keybinds: Keybinds,
+    server: Option<haratsan_server::Client>,
+    remote_rx: Option<Receiver<haratsan_server::ServerEvent>>,
+    remote_askpass: Option<(String, String)>,
 }
 
 #[derive(Debug, Clone)]
@@ -219,7 +223,13 @@ impl SessionScreen {
         self.mode
     }
 
-    pub fn open(path: PathBuf, dry_run: bool, session_id: Option<String>, mode: AgentMode) -> Self {
+    pub fn open(
+        path: PathBuf,
+        dry_run: bool,
+        session_id: Option<String>,
+        mode: AgentMode,
+        server: Option<haratsan_server::Client>,
+    ) -> Self {
         let mut screen = Self {
             path: path.clone(),
             session_id: String::new(),
@@ -264,13 +274,16 @@ impl SessionScreen {
             compact_note: None,
             last_findings: Vec::new(),
             find: None,
-            voice: None,
-            voice_partial: String::new(),
-            voice_prepare_rx: None,
-            voice_prepare_launch: false,
-            voice_prepare_line: String::new(),
-            voice_action: SessionAction::None,
+            mic: None,
+            mic_partial: String::new(),
+            mic_prepare_rx: None,
+            mic_prepare_launch: false,
+            mic_prepare_line: String::new(),
+            mic_action: SessionAction::None,
             keybinds: Keybinds::load(),
+            server: server.clone(),
+            remote_rx: None,
+            remote_askpass: None,
         };
         match open_context(&path, dry_run, false, true, None, Some(mode)) {
             Ok(ctx) => {
@@ -350,6 +363,7 @@ impl SessionScreen {
                 screen.status_error = true;
             }
         }
+        screen.attach_remote();
         screen.spawn_update_check();
         screen
     }
@@ -360,7 +374,7 @@ impl SessionScreen {
             || self.shell_rx.is_some()
             || self.btw_rx.is_some()
             || self.review_rx.is_some()
-            || self.voice_prepare_rx.is_some()
+            || self.mic_prepare_rx.is_some()
     }
 
     pub fn session_id(&self) -> &str {
@@ -389,6 +403,9 @@ impl SessionScreen {
     pub fn cancel_job(&mut self) {
         if let Some(job) = &self.job {
             job.cancel.store(true, Ordering::SeqCst);
+            if let Some((client, sid)) = &job.remote {
+                let _ = client.cancel(sid);
+            }
         }
     }
 
@@ -483,17 +500,17 @@ impl SessionScreen {
     }
 
     fn stt_caption_lines(&self, width: u16) -> Vec<String> {
-        if !self.voice_prepare_line.is_empty() {
-            return wrap_display(&self.voice_prepare_line, width.saturating_sub(1) as usize);
+        if !self.mic_prepare_line.is_empty() {
+            return wrap_display(&self.mic_prepare_line, width.saturating_sub(1) as usize);
         }
-        if self.voice.is_none() {
+        if self.mic.is_none() {
             return Vec::new();
         }
-        let partial = self.voice_partial.trim();
+        let partial = self.mic_partial.trim();
         if partial.is_empty() {
             return Vec::new();
         }
-        let text = format!("{}  {partial}", i18n::t(Msg::VoiceHeard));
+        let text = format!("{}  {partial}", i18n::t(Msg::MicHeard));
         let mut lines = wrap_display(&text, width.saturating_sub(1) as usize);
         if lines.len() > 2 {
             lines.split_off(lines.len() - 2)
@@ -502,21 +519,18 @@ impl SessionScreen {
         }
     }
 
-    fn voice_bar_label(&self) -> Option<String> {
-        if self.voice_prepare_rx.is_some() && self.voice.is_none() {
-            if self.voice_prepare_line.is_empty() {
-                return Some(i18n::tr(Msg::VoicePreparing, &[("item", "...")]));
+    fn mic_bar_label(&self) -> Option<String> {
+        if self.mic_prepare_rx.is_some() && self.mic.is_none() {
+            if self.mic_prepare_line.is_empty() {
+                return Some(i18n::tr(Msg::MicPreparing, &[("item", "...")]));
             }
-            return Some(self.voice_prepare_line.clone());
+            return Some(self.mic_prepare_line.clone());
         }
-        let snap = self.voice.as_ref()?.snapshot();
-        if matches!(snap.state, haratsan_voice::VoiceState::Speak) {
-            return Some(voice_state_label(snap.state).to_string());
-        }
+        let snap = self.mic.as_ref()?.snapshot();
         if self.job.is_some() {
-            return Some(voice_state_label(haratsan_voice::VoiceState::Think).to_string());
+            return Some(mic_state_label(haratsan_mic::MicState::Think).to_string());
         }
-        Some(voice_state_label(snap.state).to_string())
+        Some(mic_state_label(snap.state).to_string())
     }
 
     pub fn handle_paste(&mut self, s: &str) {
@@ -570,9 +584,89 @@ impl SessionScreen {
         }
     }
 
+    fn attach_remote(&mut self) {
+        let Some(client) = self.server.clone() else {
+            return;
+        };
+        if self.session_id.is_empty() {
+            return;
+        }
+        let _ = client.open_session(&self.path, Some(&self.session_id));
+        let after = client.session(&self.session_id).map(|v| v.seq).unwrap_or(0);
+        self.remote_rx = client.subscribe(&self.session_id, after).ok();
+        if client
+            .session(&self.session_id)
+            .map(|v| v.busy)
+            .unwrap_or(false)
+            && self.job.is_none()
+        {
+            self.job = Some(spawn_remote_job(SpawnRemoteArgs {
+                client,
+                session_id: self.session_id.clone(),
+                after,
+                prompt: None,
+            }));
+            self.status = i18n::t(Msg::SessionRunning).into();
+        }
+    }
+
+    fn poll_remote(&mut self) {
+        if self.job.is_some() {
+            if self.pending_askpass.is_none() && self.remote_askpass.is_none() {
+                if let Some(job) = &self.job {
+                    if let Ok(ask) = job.askpass_rx.try_recv() {
+                        self.remote_askpass = Some((ask.id, ask.prompt.clone()));
+                        self.askpass_secret = askpass_is_secret(&ask.prompt);
+                        self.prompt.hide_input = self.askpass_secret;
+                        self.prompt.clear();
+                        self.status = ask.prompt;
+                    }
+                }
+            }
+            return;
+        }
+        let Some(rx) = &self.remote_rx else {
+            return;
+        };
+        let mut started = false;
+        while let Ok(ev) = rx.try_recv() {
+            match ev {
+                haratsan_server::ServerEvent::Started { .. } => started = true,
+                haratsan_server::ServerEvent::User { text, .. } => {
+                    self.transcript.push("you", text);
+                }
+                haratsan_server::ServerEvent::Askpass { id, prompt, .. }
+                    if self.remote_askpass.is_none() && self.pending_askpass.is_none() =>
+                {
+                    self.remote_askpass = Some((id, prompt.clone()));
+                    self.askpass_secret = askpass_is_secret(&prompt);
+                    self.prompt.hide_input = self.askpass_secret;
+                    self.prompt.clear();
+                    self.status = prompt;
+                }
+                _ => {}
+            }
+        }
+        if started {
+            if let Some(client) = self.server.clone() {
+                let after = client.session(&self.session_id).map(|v| v.seq).unwrap_or(0);
+                self.job = Some(spawn_remote_job(SpawnRemoteArgs {
+                    client,
+                    session_id: self.session_id.clone(),
+                    after: after.saturating_sub(8),
+                    prompt: None,
+                }));
+                self.streaming_idx = None;
+                self.activity_thinking = true;
+                self.status = i18n::t(Msg::SessionRunning).into();
+            }
+        }
+    }
+
     pub fn tick(&mut self) -> SessionAction {
         self.tick_n = self.tick_n.wrapping_add(1);
         self.health.tick();
+        self.poll_remote();
         let wiki_done = match &self.wiki_rx {
             Some(rx) => match rx.try_recv() {
                 Ok(msg) => Some(Some(msg)),
@@ -675,11 +769,11 @@ impl SessionScreen {
             }
         }
 
-        self.poll_voice_prepare();
-        self.poll_voice();
+        self.poll_mic_prepare();
+        self.poll_mic();
 
         let Some(job) = &self.job else {
-            return std::mem::replace(&mut self.voice_action, SessionAction::None);
+            return std::mem::replace(&mut self.mic_action, SessionAction::None);
         };
 
         while let Ok(msg) = job.activity_rx.try_recv() {
@@ -760,9 +854,6 @@ impl SessionScreen {
                 } else {
                     self.transcript.push("assistant", text.clone());
                 }
-                if !outcome.cancelled {
-                    self.speak_voice_reply(&text);
-                }
                 let tok = outcome.usage.total();
                 self.last_usage = outcome.usage;
                 let status = if outcome.cancelled {
@@ -829,7 +920,7 @@ impl SessionScreen {
                 self.status_error = true;
             }
         }
-        std::mem::replace(&mut self.voice_action, SessionAction::None)
+        std::mem::replace(&mut self.mic_action, SessionAction::None)
     }
 
     fn finish_askpass(&mut self, req: AskpassRequest, answer: Option<String>) {
@@ -844,6 +935,31 @@ impl SessionScreen {
     }
 
     pub fn handle_key(&mut self, key: KeyEvent) -> SessionAction {
+        if let Some((id, _)) = self.remote_askpass.take() {
+            match key.code {
+                KeyCode::Esc => {
+                    if let Some(client) = &self.server {
+                        let _ = client.askpass(&id, None);
+                    }
+                    self.askpass_secret = false;
+                    self.prompt.hide_input = false;
+                    return SessionAction::None;
+                }
+                KeyCode::Enter => {
+                    let text = self.prompt.text.clone();
+                    self.prompt.clear();
+                    if let Some(client) = &self.server {
+                        let _ = client.askpass(&id, Some(text));
+                    }
+                    self.askpass_secret = false;
+                    self.prompt.hide_input = false;
+                    return SessionAction::None;
+                }
+                _ => {
+                    self.remote_askpass = Some((id, self.status.clone()));
+                }
+            }
+        }
         if let Some(req) = self.pending_askpass.take() {
             match key.code {
                 KeyCode::Esc => {
@@ -1356,34 +1472,21 @@ impl SessionScreen {
                 self.restore_checkpoint(id, false);
                 SessionAction::None
             }
-            OverlayAction::SelectVoiceDevice { input, name } => {
-                let persist = if input {
-                    haratsan_voice::persist_input_device(&name)
-                } else {
-                    haratsan_voice::persist_output_device(&name)
-                };
-                match persist {
+            OverlayAction::SelectMicDevice { name } => {
+                match haratsan_mic::persist_input_device(&name) {
                     Ok(_) => {
                         if let Some(Overlay::Devices(overlay)) = &mut self.overlay {
                             overlay.refresh_current();
                         }
-                        let kind = if input {
-                            i18n::t(Msg::VoiceDeviceIn)
-                        } else {
-                            i18n::t(Msg::VoiceDeviceOut)
-                        };
                         let shown = if name.trim().is_empty() {
-                            i18n::t(Msg::VoiceDeviceDefault).to_string()
+                            i18n::t(Msg::MicDeviceDefault).to_string()
                         } else {
                             name
                         };
-                        self.push_system(i18n::tr(
-                            Msg::VoiceDeviceSelected,
-                            &[("kind", kind), ("name", &shown)],
-                        ));
-                        if self.voice.is_some() {
-                            self.halt_voice();
-                            self.launch_voice();
+                        self.push_system(i18n::tr(Msg::MicDeviceSelected, &[("name", &shown)]));
+                        if self.mic.is_some() {
+                            self.halt_mic();
+                            self.launch_mic();
                         }
                     }
                     Err(err) => {
@@ -1665,8 +1768,8 @@ impl SessionScreen {
             "help" => {
                 self.push_system(Self::help_text());
             }
-            "voice" => {
-                self.handle_voice(parts.next());
+            "mic" => {
+                self.handle_mic(parts.next());
             }
             "btw" => {
                 let question = cmd.strip_prefix("btw").unwrap_or("").trim();
@@ -2583,6 +2686,7 @@ impl SessionScreen {
                 self.prompt.clear();
                 self.transcript.clear();
                 self.hydrate_from_session(&session);
+                self.attach_remote();
                 self.status = format!(
                     "{}{}",
                     &meta.id[..meta.id.len().min(8)],
@@ -2669,16 +2773,34 @@ impl SessionScreen {
             self.enqueue_pending(prompt);
             return;
         }
-        self.job = Some(spawn_agent_job(SpawnAgentArgs {
-            path: self.path.clone(),
-            model: self.model.clone(),
-            mode: self.mode,
-            plan_mode: self.plan_mode,
-            perm_mode: self.perm_mode,
-            dry_run: self.dry_run,
-            session_id: self.session_id.clone(),
-            prompt,
-        }));
+        if let Some(client) = self.server.clone() {
+            let after = client.session(&self.session_id).map(|v| v.seq).unwrap_or(0);
+            let req = haratsan_server::PromptReq {
+                prompt: prompt.clone(),
+                model: Some(self.model.clone()),
+                mode: Some(self.mode),
+                plan_mode: self.plan_mode,
+                perm_mode: self.perm_mode,
+                dry_run: self.dry_run,
+            };
+            self.job = Some(spawn_remote_job(SpawnRemoteArgs {
+                client,
+                session_id: self.session_id.clone(),
+                after,
+                prompt: Some(req),
+            }));
+        } else {
+            self.job = Some(spawn_agent_job(SpawnAgentArgs {
+                path: self.path.clone(),
+                model: self.model.clone(),
+                mode: self.mode,
+                plan_mode: self.plan_mode,
+                perm_mode: self.perm_mode,
+                dry_run: self.dry_run,
+                session_id: self.session_id.clone(),
+                prompt,
+            }));
+        }
         self.streaming_idx = None;
         self.activity_label.clear();
         self.activity_thinking = true;
@@ -2694,100 +2816,100 @@ impl SessionScreen {
         self.transcript.push_expanded("system", text);
     }
 
-    fn handle_voice(&mut self, arg: Option<&str>) {
+    fn handle_mic(&mut self, arg: Option<&str>) {
         match arg {
             None | Some("status") => {
-                if !haratsan_voice::runtime_ready() {
-                    self.ensure_voice_runtime(false);
+                if !haratsan_mic::runtime_ready() {
+                    self.ensure_mic_runtime(false);
                 }
-                self.push_voice_status();
+                self.push_mic_status();
             }
             Some("on") => {
-                if self.voice.is_some() {
-                    self.push_system(i18n::t(Msg::VoiceOn).into());
+                if self.mic.is_some() {
+                    self.push_system(i18n::t(Msg::MicOn).into());
                 } else {
-                    self.start_voice();
+                    self.start_mic();
                 }
             }
             Some("off") => {
-                if self.voice.is_some() {
-                    self.stop_voice();
-                } else if self.voice_prepare_launch {
-                    self.cancel_voice_prepare();
+                if self.mic.is_some() {
+                    self.stop_mic();
+                } else if self.mic_prepare_launch {
+                    self.cancel_mic_prepare();
                 } else {
-                    self.push_system(i18n::t(Msg::VoiceOff).into());
+                    self.push_system(i18n::t(Msg::MicOff).into());
                 }
             }
             Some("devices") => {
                 self.overlay = Some(Overlay::Devices(DevicesOverlay::open()));
             }
-            Some(_) => self.push_system(i18n::t(Msg::SlashVoice).into()),
+            Some(_) => self.push_system(i18n::t(Msg::SlashMic).into()),
         }
     }
 
-    fn push_voice_status(&mut self) {
-        let snap = self.voice.as_ref().map(|voice| voice.snapshot());
-        self.push_system(haratsan_voice::status_report(haratsan_voice::StatusView {
-            enabled: self.voice.is_some(),
-            preparing: self.voice_prepare_rx.is_some(),
+    fn push_mic_status(&mut self) {
+        let snap = self.mic.as_ref().map(|mic| mic.snapshot());
+        self.push_system(haratsan_mic::status_report(haratsan_mic::StatusView {
+            enabled: self.mic.is_some(),
+            preparing: self.mic_prepare_rx.is_some(),
             snapshot: snap.as_ref(),
         }));
     }
 
-    fn start_voice(&mut self) {
-        if haratsan_voice::runtime_ready() {
-            self.launch_voice();
-            if self.voice.is_some() {
-                self.push_system(i18n::t(Msg::VoiceOn).into());
+    fn start_mic(&mut self) {
+        if haratsan_mic::runtime_ready() {
+            self.launch_mic();
+            if self.mic.is_some() {
+                self.push_system(i18n::t(Msg::MicOn).into());
             }
             return;
         }
-        self.ensure_voice_runtime(true);
+        self.ensure_mic_runtime(true);
     }
 
-    fn ensure_voice_runtime(&mut self, launch: bool) {
-        if self.voice_prepare_rx.is_some() {
+    fn ensure_mic_runtime(&mut self, launch: bool) {
+        if self.mic_prepare_rx.is_some() {
             if launch {
-                self.voice_prepare_launch = true;
+                self.mic_prepare_launch = true;
             }
-            self.status = i18n::tr(Msg::VoicePreparing, &[("item", "...")]);
+            self.status = i18n::tr(Msg::MicPreparing, &[("item", "...")]);
             self.status_error = false;
             return;
         }
         let (tx, rx) = mpsc::channel();
-        self.voice_prepare_rx = Some(rx);
-        self.voice_prepare_launch = launch;
-        self.voice_prepare_line = i18n::t(Msg::VoicePrepareStart).to_string();
-        self.status = self.voice_prepare_line.clone();
+        self.mic_prepare_rx = Some(rx);
+        self.mic_prepare_launch = launch;
+        self.mic_prepare_line = i18n::t(Msg::MicPrepareStart).to_string();
+        self.status = self.mic_prepare_line.clone();
         self.status_error = false;
-        self.push_system(self.voice_prepare_line.clone());
+        self.push_system(self.mic_prepare_line.clone());
         thread::spawn(move || {
-            let report = haratsan_voice::prepare_runtime(|progress| {
-                let _ = tx.send(VoicePrepareMsg::Progress(progress));
+            let report = haratsan_mic::prepare_runtime(|progress| {
+                let _ = tx.send(MicPrepareMsg::Progress(progress));
             });
-            let _ = tx.send(VoicePrepareMsg::Done(report));
+            let _ = tx.send(MicPrepareMsg::Done(report));
         });
     }
 
-    fn cancel_voice_prepare(&mut self) {
-        self.voice_prepare_launch = false;
-        self.voice_prepare_line.clear();
-        self.push_system(i18n::t(Msg::VoiceOff).into());
+    fn cancel_mic_prepare(&mut self) {
+        self.mic_prepare_launch = false;
+        self.mic_prepare_line.clear();
+        self.push_system(i18n::t(Msg::MicOff).into());
         if self.job.is_none() {
             self.status = i18n::t(Msg::StatusIdle).into();
             self.status_error = false;
         }
     }
 
-    fn poll_voice_prepare(&mut self) {
-        let mut finished: Option<haratsan_voice::PrepareReport> = None;
+    fn poll_mic_prepare(&mut self) {
+        let mut finished: Option<haratsan_mic::PrepareReport> = None;
         let mut disconnected = false;
         let mut progress_items = Vec::new();
-        if let Some(rx) = &self.voice_prepare_rx {
+        if let Some(rx) = &self.mic_prepare_rx {
             loop {
                 match rx.try_recv() {
-                    Ok(VoicePrepareMsg::Progress(progress)) => progress_items.push(progress),
-                    Ok(VoicePrepareMsg::Done(report)) => {
+                    Ok(MicPrepareMsg::Progress(progress)) => progress_items.push(progress),
+                    Ok(MicPrepareMsg::Done(report)) => {
                         finished = Some(report);
                         break;
                     }
@@ -2802,21 +2924,21 @@ impl SessionScreen {
             return;
         }
         for progress in progress_items {
-            let line = voice_prepare_line(&progress);
-            if matches!(progress, haratsan_voice::PrepareProgress::Stage { .. }) {
+            let line = mic_prepare_line(&progress);
+            if matches!(progress, haratsan_mic::PrepareProgress::Stage { .. }) {
                 self.push_system(line.clone());
             }
-            self.voice_prepare_line = line.clone();
+            self.mic_prepare_line = line.clone();
             self.status = line;
             self.status_error = false;
         }
         if disconnected {
-            self.voice_prepare_rx = None;
-            self.voice_prepare_line.clear();
-            if self.voice_prepare_launch {
-                self.voice_prepare_launch = false;
+            self.mic_prepare_rx = None;
+            self.mic_prepare_line.clear();
+            if self.mic_prepare_launch {
+                self.mic_prepare_launch = false;
                 self.push_system(i18n::tr(
-                    Msg::VoicePrepareFailed,
+                    Msg::MicPrepareFailed,
                     &[("err", i18n::t(Msg::SessionThreadExit))],
                 ));
                 self.status_error = true;
@@ -2826,94 +2948,94 @@ impl SessionScreen {
         let Some(report) = finished else {
             return;
         };
-        self.voice_prepare_rx = None;
-        let launch = self.voice_prepare_launch;
-        self.voice_prepare_launch = false;
-        self.voice_prepare_line.clear();
+        self.mic_prepare_rx = None;
+        let launch = self.mic_prepare_launch;
+        self.mic_prepare_launch = false;
+        self.mic_prepare_line.clear();
         for note in report.notes {
             self.push_system(note);
         }
         if !launch {
-            self.push_voice_status();
-            if self.job.is_none() && self.voice.is_none() {
+            self.push_mic_status();
+            if self.job.is_none() && self.mic.is_none() {
                 self.status = i18n::t(Msg::StatusIdle).into();
                 self.status_error = false;
             }
             return;
         }
-        self.push_system(i18n::t(Msg::VoicePrepareDone).into());
-        self.launch_voice();
-        if self.voice.is_some() {
-            self.push_system(i18n::t(Msg::VoiceOn).into());
+        self.push_system(i18n::t(Msg::MicPrepareDone).into());
+        self.launch_mic();
+        if self.mic.is_some() {
+            self.push_system(i18n::t(Msg::MicOn).into());
         }
     }
 
-    fn launch_voice(&mut self) {
-        if !haratsan_voice::runtime_ready() {
+    fn launch_mic(&mut self) {
+        if !haratsan_mic::runtime_ready() {
             self.push_system(i18n::tr(
-                Msg::VoicePrepareFailed,
-                &[("err", i18n::t(Msg::VoiceRuntimeMissing))],
+                Msg::MicPrepareFailed,
+                &[("err", i18n::t(Msg::MicRuntimeMissing))],
             ));
             self.status_error = true;
             return;
         }
-        self.voice = Some(haratsan_voice::VoiceHandle::start());
+        self.mic = Some(haratsan_mic::MicHandle::start());
         if self.job.is_none() {
             self.status = i18n::t(Msg::StatusIdle).into();
             self.status_error = false;
         }
     }
 
-    fn halt_voice(&mut self) {
-        self.voice_prepare_launch = false;
-        if let Some(mut voice) = self.voice.take() {
-            voice.stop();
+    fn halt_mic(&mut self) {
+        self.mic_prepare_launch = false;
+        if let Some(mut mic) = self.mic.take() {
+            mic.stop();
         }
-        self.voice_partial.clear();
+        self.mic_partial.clear();
     }
 
-    fn stop_voice(&mut self) {
-        self.halt_voice();
-        self.push_system(i18n::t(Msg::VoiceOff).into());
+    fn stop_mic(&mut self) {
+        self.halt_mic();
+        self.push_system(i18n::t(Msg::MicOff).into());
         if self.job.is_none() {
             self.status = i18n::t(Msg::StatusIdle).into();
             self.status_error = false;
         }
     }
 
-    fn poll_voice(&mut self) {
-        let events = match &self.voice {
-            Some(voice) => voice.poll(),
+    fn poll_mic(&mut self) {
+        let events = match &self.mic {
+            Some(mic) => mic.poll(),
             None => return,
         };
         for event in events {
             match event {
-                haratsan_voice::VoiceEvent::Partial(text) => {
-                    self.voice_partial = text;
+                haratsan_mic::MicEvent::Partial(text) => {
+                    self.mic_partial = text;
                 }
-                haratsan_voice::VoiceEvent::Heard(text) => {
-                    self.voice_partial.clear();
+                haratsan_mic::MicEvent::Heard(text) => {
+                    self.mic_partial.clear();
                     let action = self.dispatch_spoken(text);
                     if !matches!(action, SessionAction::None) {
-                        self.voice_action = action;
+                        self.mic_action = action;
                     }
                 }
-                haratsan_voice::VoiceEvent::Status { state, detail: _ } => {
-                    if !matches!(state, haratsan_voice::VoiceState::Listen) {
-                        self.voice_partial.clear();
+                haratsan_mic::MicEvent::Status { state } => {
+                    if !matches!(state, haratsan_mic::MicState::Listen) {
+                        self.mic_partial.clear();
                     }
                 }
-                haratsan_voice::VoiceEvent::Error(err) => {
+                haratsan_mic::MicEvent::Error(err) => {
                     self.status = err.clone();
                     self.status_error = true;
                     self.push_system(err);
                     let listening = self
-                        .voice
+                        .mic
                         .as_ref()
-                        .is_some_and(|voice| voice.snapshot().listening);
+                        .is_some_and(|mic| mic.snapshot().listening);
                     if !listening {
-                        self.halt_voice();
-                        self.push_system(i18n::t(Msg::VoiceOff).into());
+                        self.halt_mic();
+                        self.push_system(i18n::t(Msg::MicOff).into());
                     }
                 }
             }
@@ -2970,12 +3092,6 @@ impl SessionScreen {
             }
         }
         prompt
-    }
-
-    fn speak_voice_reply(&self, text: &str) {
-        if let Some(voice) = &self.voice {
-            voice.speak(text);
-        }
     }
 
     fn spawn_update_check(&mut self) {
@@ -3473,7 +3589,7 @@ impl SessionScreen {
 
         if caption_h > 0 {
             let caption = self.stt_caption_lines(area.width);
-            let preparing = !self.voice_prepare_line.is_empty();
+            let preparing = !self.mic_prepare_line.is_empty();
             let lines: Vec<Line> = caption
                 .into_iter()
                 .enumerate()
@@ -3481,7 +3597,7 @@ impl SessionScreen {
                     if preparing {
                         Line::from(Span::styled(format!(" {line}"), theme.accent_style()))
                     } else if i == 0 {
-                        let label = i18n::t(Msg::VoiceHeard);
+                        let label = i18n::t(Msg::MicHeard);
                         if let Some(rest) = line.strip_prefix(label) {
                             Line::from(vec![
                                 Span::styled(format!(" {label}"), theme.accent_style()),
@@ -3648,8 +3764,8 @@ impl SessionScreen {
         }
         let ctx = i18n::tr(Msg::CtxGauge, &[("used", &used.to_string())]);
         let mut right = Vec::new();
-        if let Some(voice) = self.voice_bar_label() {
-            right.push(Span::styled(voice, theme.accent_style()));
+        if let Some(mic) = self.mic_bar_label() {
+            right.push(Span::styled(mic, theme.accent_style()));
             right.push(Span::styled("   ", theme.faint()));
         }
         right.push(Span::styled(ctx, theme.faint()));

@@ -38,6 +38,7 @@ pub struct App {
     bell: bool,
     last_title: String,
     askpass_rx: Option<Receiver<AskpassRequest>>,
+    server: Option<haratsan_server::Client>,
 }
 
 impl App {
@@ -63,6 +64,7 @@ impl App {
             bell: false,
             last_title: "haratsan".into(),
             askpass_rx,
+            server: opts.server.clone(),
         };
         if haratsan_core::config::locale_needs_pick() {
             app.screen = Screen::Language(LanguageScreen::new(opts.path.clone()));
@@ -124,6 +126,7 @@ impl App {
                 self.dry_run,
                 sid,
                 self.mode,
+                self.server.clone(),
             ))
         };
         self.sync_tab_meta(idx, &screen);
@@ -145,7 +148,13 @@ impl App {
         let mut recents = Recents::load();
         recents.push(&path);
         let _ = recents.save();
-        let session = SessionScreen::open(path, self.dry_run, self.session_id.clone(), self.mode);
+        let session = SessionScreen::open(
+            path,
+            self.dry_run,
+            self.session_id.clone(),
+            self.mode,
+            self.server.clone(),
+        );
         self.project = Some(session.root().to_path_buf());
         let session_id = session.session_id().to_string();
         let title = session.tab_title();
@@ -266,10 +275,10 @@ impl App {
             }
         }
 
-        let mut voice_action = SessionAction::None;
-        let mut voice_editor = None;
+        let mut mic_action = SessionAction::None;
+        let mut mic_editor = None;
         if let Screen::Session(session) = &mut self.screen {
-            voice_action = session.tick();
+            mic_action = session.tick();
             if let Some(i) = self.tabs.get_mut(self.tab_idx) {
                 i.pending = session.is_busy() || session.pending_count() > 0;
                 i.title = session.tab_title();
@@ -281,14 +290,14 @@ impl App {
             if session.wants_external_editor() {
                 self.external_editor = Some(session.composer_text());
             }
-            if matches!(voice_action, SessionAction::ExternalEditor) {
-                voice_editor = Some(session.composer_text());
+            if matches!(mic_action, SessionAction::ExternalEditor) {
+                mic_editor = Some(session.composer_text());
             }
         }
-        if let Some(text) = voice_editor {
+        if let Some(text) = mic_editor {
             self.external_editor = Some(text);
         }
-        match voice_action {
+        match mic_action {
             SessionAction::None | SessionAction::ExternalEditor => {}
             SessionAction::Quit => {
                 self.cancel_active_job();

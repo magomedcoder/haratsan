@@ -64,7 +64,7 @@ pub enum OverlayAction {
     WikiAnalyze,
     WikiPlan,
     WikiHelp,
-    SelectVoiceDevice { input: bool, name: String },
+    SelectMicDevice { name: String },
     RunSlash(String),
     RunKeybind(String),
     RestoreCheckpoint(u64),
