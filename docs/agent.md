@@ -28,7 +28,7 @@ In TUI: `/mode` shows current; `/mode coding|tests` switches. For the tests pipe
 
 `/voice on` starts listening and speaking in the TUI.
 `/voice off` stops it. `/voice` and `/voice status` show the current state.
-`/voice status` reports hearing, microphone, speakers, `libvosk`, and STT/TTS models.
+`/voice status` reports hearing, microphone, speakers, `libvosk`, ONNX Runtime, and STT/TTS models.
 Subcommands: `on` / `off` / `status` / `devices`. `/voice devices` opens the TUI picker for the microphone and speakers.
 
 ## Agent loop (write-first)

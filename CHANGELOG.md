@@ -16,7 +16,7 @@
 - Chat Markdown draws Mermaid fitted to the pane and renders math.
 - Piping output into `head` stops cleanly.
 - Local voice in the TUI: speech-to-text and text-to-speech in the same `haratsan` process.
-- `/voice on` and `/voice status` download `libvosk` into `~/.haratsan/lib` and speech models into `~/.cache/vosk` when they are missing. On first launch the TUI shows download progress.
+- `/voice on` and `/voice status` download `libvosk` and ONNX Runtime 1.31 into `~/.haratsan/lib` and speech models into `~/.cache/vosk` when they are missing. On first launch the TUI shows download progress.
 - `/voice` listens and speaks for the same `coding` / `tests` agent: speech and typing share one loop (slash, `!shell`, tools, session history).
 - The chat keeps the full agent reply; speech is a short plain version. Numbers are spoken as words.
 - While a reply is playing, listening waits; while the agent is busy, a spoken phrase steers the current turn, like `Enter`.

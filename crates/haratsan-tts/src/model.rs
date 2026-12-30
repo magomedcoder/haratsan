@@ -21,7 +21,12 @@ impl Model {
     }
 
     fn load(model_path: PathBuf) -> Result<Self> {
-        let env = ort::init().with_name("haratsan-tts").build()?;
+        crate::runtime::ensure_runtime_lib()?;
+        let runtime = crate::runtime::runtime_lib_path()?;
+        let env = ort::init_from(&runtime)
+            .map_err(|e| Error::RuntimeLib(e.to_string()))?
+            .with_name("haratsan-tts")
+            .build()?;
 
         let onnx_path = model_path.join("model.onnx");
         if !onnx_path.exists() {

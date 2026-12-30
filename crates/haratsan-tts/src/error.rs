@@ -22,6 +22,9 @@ pub enum Error {
     #[error("ошибка HTTP: {0}")]
     Http(String),
 
+    #[error("ONNX Runtime недоступен: {0}")]
+    RuntimeLib(String),
+
     #[error("ошибка zip: {0}")]
     Zip(#[from] zip::result::ZipError),
 

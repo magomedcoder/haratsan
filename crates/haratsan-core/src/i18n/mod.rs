@@ -908,6 +908,7 @@ pub enum Msg {
     VoiceStatusMic,
     VoiceStatusOut,
     VoiceStatusLib,
+    VoiceStatusOrt,
     VoiceStatusStt,
     VoiceStatusTts,
     VoiceStatusError,

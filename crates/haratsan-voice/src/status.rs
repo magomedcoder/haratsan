@@ -84,6 +84,18 @@ pub fn status_report(view: StatusView<'_>) -> String {
             i18n::t(Msg::DoctorFail)
         )),
     }
+    match haratsan_tts::ensure_runtime_lib() {
+        Ok(()) => lines.push(format!(
+            "{}: {} libonnxruntime",
+            i18n::t(Msg::VoiceStatusOrt),
+            i18n::t(Msg::DoctorOk)
+        )),
+        Err(err) => lines.push(format!(
+            "{}: {} {err}",
+            i18n::t(Msg::VoiceStatusOrt),
+            i18n::t(Msg::DoctorFail)
+        )),
+    }
     match resolve_stt_model() {
         Some(path) => lines.push(format!(
             "{}: {} {}",

@@ -28,7 +28,7 @@ haratsan -w /путь/к/проекту --session <id>
 
 `/voice on` включает слух и озвучку в TUI.
 `/voice off` выключает их. `/voice` и `/voice status` показывают текущее состояние.
-`/voice status` показывает, слышит ли режим, микрофон, динамики, `libvosk` и модели STT/TTS.
+`/voice status` показывает, слышит ли режим, микрофон, динамики, `libvosk`, ONNX Runtime и модели STT/TTS.
 Подкоманды: `on` / `off` / `status` / `devices`. `/voice devices` открывает TUI-выбор микрофона и динамиков.
 
 ## Цикл агента (write-first)

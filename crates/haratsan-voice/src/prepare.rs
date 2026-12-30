@@ -23,8 +23,10 @@ pub enum PrepareProgress {
 
 pub fn runtime_ready() -> bool {
     let stt = haratsan_stt::ensure_native_lib().is_ok() && preferred_stt_model().is_some();
+    let tts_runtime =
+        preferred_tts_model_name().is_none() || haratsan_tts::ensure_runtime_lib().is_ok();
     let tts = preferred_tts_model_name().is_none() || resolve_tts_model().is_some();
-    stt && tts
+    stt && tts_runtime && tts
 }
 
 fn map_stt(item: &str, tick: haratsan_stt::FetchProgress) -> PrepareProgress {
@@ -78,6 +80,18 @@ pub fn prepare_runtime(progress: impl Fn(PrepareProgress)) -> PrepareReport {
         }) {
             Ok(path) => notes.push(format!("stt: {}", path.display())),
             Err(err) => notes.push(format!("stt: {err}")),
+        }
+    }
+
+    if preferred_tts_model_name().is_some() && haratsan_tts::ensure_runtime_lib().is_err() {
+        progress(PrepareProgress::Stage {
+            item: "libonnxruntime".into(),
+        });
+        match haratsan_tts::ensure_runtime_lib_installed_with(|tick| {
+            progress(map_tts("libonnxruntime", tick));
+        }) {
+            Ok(path) => notes.push(format!("libonnxruntime: {}", path.display())),
+            Err(err) => notes.push(format!("libonnxruntime: {err}")),
         }
     }
 

@@ -289,6 +289,10 @@ pub fn doctor_lines() -> Vec<(String, bool, String)> {
         Ok(()) => checks.push(("stt.lib".into(), true, "libvosk".into())),
         Err(err) => checks.push(("stt.lib".into(), false, err.to_string())),
     }
+    match haratsan_tts::ensure_runtime_lib() {
+        Ok(()) => checks.push(("tts.runtime".into(), true, "libonnxruntime".into())),
+        Err(err) => checks.push(("tts.runtime".into(), false, err.to_string())),
+    }
     match haratsan_stt::default_input_device_name() {
         Ok(name) => checks.push(("stt.mic".into(), true, name)),
         Err(err) => checks.push(("stt.mic".into(), false, err.to_string())),

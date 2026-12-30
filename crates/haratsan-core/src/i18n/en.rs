@@ -1075,7 +1075,9 @@ Commands:
         Msg::VoiceDeviceSelected => "voice {kind}: {name}",
         Msg::VoiceNeedTui => "listening runs in the TUI",
         Msg::VoicePreparing => "voice: downloading {item}",
-        Msg::VoicePrepareStart => "voice: first launch, downloading libvosk and models",
+        Msg::VoicePrepareStart => {
+            "voice: first launch, downloading libvosk, ONNX Runtime, and models"
+        }
         Msg::VoiceDownloadLine => "{item}: {done} / {total} ({pct}%)",
         Msg::VoiceDownloadLineUnknown => "{item}: {done}",
         Msg::VoiceExtractLine => "{item}: extracting",
@@ -1091,6 +1093,7 @@ Commands:
         Msg::VoiceStatusMic => "microphone",
         Msg::VoiceStatusOut => "speakers",
         Msg::VoiceStatusLib => "libvosk",
+        Msg::VoiceStatusOrt => "libonnxruntime",
         Msg::VoiceStatusStt => "STT model",
         Msg::VoiceStatusTts => "TTS model",
         Msg::VoiceStatusError => "error",
