@@ -69,10 +69,6 @@ pub fn file_diff(path: &str, old: &str, new: &str) -> FileDiff {
     }
 }
 
-pub fn read_text(path: &Path) -> String {
-    fs::read_to_string(path).unwrap_or_default()
-}
-
 pub fn parse_unified(text: &str) -> Vec<FileDiff> {
     let mut files = Vec::new();
     let mut path = String::new();

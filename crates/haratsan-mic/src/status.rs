@@ -59,18 +59,6 @@ pub fn status_report(view: StatusView<'_>) -> String {
     );
     lines.push(format!("{}: {mic}", i18n::t(Msg::MicStatusMic)));
 
-    match haratsan_stt::ensure_native_lib() {
-        Ok(()) => lines.push(format!(
-            "{}: {} libvosk",
-            i18n::t(Msg::MicStatusLib),
-            i18n::t(Msg::DoctorOk)
-        )),
-        Err(err) => lines.push(format!(
-            "{}: {} {err}",
-            i18n::t(Msg::MicStatusLib),
-            i18n::t(Msg::DoctorFail)
-        )),
-    }
     match preferred_stt_model() {
         Some(path) => lines.push(format!(
             "{}: {} {}",

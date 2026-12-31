@@ -39,7 +39,7 @@ pub fn default_cases() -> Vec<AnalysisEvalCase> {
 pub fn eval_analysis(root: &Path, cases: &[AnalysisEvalCase]) -> Result<AnalysisEvalReport> {
     let profile = discover(root)?;
     let symbols = index_symbols(&profile)?;
-    let g = graph::ensure_graph(root, &symbols, true)?;
+    let g = graph::ensure_graph(root, true)?;
 
     let mut hits = 0usize;
     let mut rr_sum = 0.0f64;

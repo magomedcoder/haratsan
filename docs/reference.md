@@ -38,10 +38,8 @@ Order: `--locale` -> `LC_*`/`LANG` -> default `en` -> else `locale` in toml if n
 | `workflows/`                  | Workflow files                  |
 | `logs/tui.log`                | TUI errors                      |
 | `logs/daemon.log`             | Daemon log                      |
-| `lib/`                        | `libvosk` for STT               |
 | `projects/<hash>/`            | Per-project cache and run state |
-
-STT models live in `~/.cache/vosk/`.
+| `stt/`                        | STT models                      |
 
 ### Project cache (`~/.haratsan/projects/<hash>/`)
 

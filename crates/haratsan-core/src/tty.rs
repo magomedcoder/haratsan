@@ -204,7 +204,6 @@ mod tests {
         assert!(is_error_line(
             "2026-12-24T00:00:00Z ERROR haratsan: request failed"
         ));
-        assert!(is_error_line("ERROR (VoskAPI:Failed)"));
         assert!(is_error_line("thread panicked at src/main.rs"));
     }
 
@@ -212,12 +211,6 @@ mod tests {
     fn drops_audio_diagnostics() {
         assert!(!is_error_line(
             "ALSA lib pcm_oss.c:397:(_snd_pcm_oss_open) Cannot open device /dev/dsp"
-        ));
-        assert!(!is_error_line(
-            "LOG (VoskAPI:ReadDataFiles():model.cc:213) Decoding params beam=10"
-        ));
-        assert!(!is_error_line(
-            "2026-12-24T00:00:00Z  INFO ort::logging: Session Options"
         ));
         assert!(!is_error_line(
             "2026-12-23T23:29:07.588201Z  INFO haratsan_providers::openai_compat: запрос к llm"
@@ -234,7 +227,7 @@ mod tests {
             let mut log = ErrorLog::open_in(home.path()).unwrap();
             writeln!(
                 log,
-                "2026-12-24T00:00:00Z  INFO ort::logging: Session Options"
+                "2026-12-23T23:29:07.588201Z  INFO haratsan_providers::openai_compat: запрос к llm"
             )
             .unwrap();
             writeln!(

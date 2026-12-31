@@ -225,7 +225,7 @@ impl IndexService {
                         .collect());
                 }
                 let llm = llm.ok_or_else(|| anyhow::anyhow!("llm required for semantic search"))?;
-                let json = semantic::semantic_search(workspace, query, llm, analysis, &[])?;
+                let json = semantic::semantic_search(workspace, query, llm, analysis)?;
                 Ok(parse_semantic_json(&json, limit))
             }
             SearchMode::Hybrid => {
@@ -234,8 +234,7 @@ impl IndexService {
                     lexical_hits.drain(..).map(lexical_to_hybrid).collect();
                 if analysis.embeddings {
                     if let Some(llm) = llm {
-                        if let Ok(json) =
-                            semantic::semantic_search(workspace, query, llm, analysis, &[])
+                        if let Ok(json) = semantic::semantic_search(workspace, query, llm, analysis)
                         {
                             for h in parse_semantic_json(&json, limit) {
                                 if out.iter().any(|o| {

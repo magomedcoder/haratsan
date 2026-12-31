@@ -265,7 +265,7 @@ Daemon держит агента и сессию без открытого TUI. 
 }
 ```
 
-Базовый URL берите из поля `http`. Тело POST — JSON (`Content-Type: application/json`). Успешный ответ — JSON. Ошибка — простой текст.
+Базовый URL берите из поля `http`. Тело POST - JSON (`Content-Type: application/json`). Успешный ответ - JSON. Ошибка - простой текст.
 
 ```bash
 URL=$(python3 -c 'import json,os; print(json.load(open(os.path.expanduser("~/.haratsan/daemon.json")))["http"])')
@@ -349,7 +349,7 @@ curl -sS -X POST "$URL/v1/sessions" \
 }
 ```
 
-`seq` — номер последнего живого события. Его передают в `after` при подписке.
+`seq` - номер последнего живого события. Его передают в `after` при подписке.
 
 ### Прочитать сессию
 
@@ -362,7 +362,7 @@ curl -sS "$URL/v1/sessions/$SID"
 
 ### Поток живых событий
 
-`GET /v1/sessions/<id>/events?after=<seq>` — Server-Sent Events. Каждое событие — один JSON в строке `data:`. `after` пропускает события с `seq` меньше или равным этому значению. По умолчанию `after=0`.
+`GET /v1/sessions/<id>/events?after=<seq>` - Server-Sent Events. Каждое событие - один JSON в строке `data:`. `after` пропускает события с `seq` меньше или равным этому значению. По умолчанию `after=0`.
 
 ```bash
 curl -sS -N "$URL/v1/sessions/$SID/events?after=0"
@@ -472,7 +472,7 @@ curl -sS -X POST "$URL/v1/sessions/$SID/permission" \
 { "id": "p1", "reply": "allow_once" }
 ```
 
-Askpass (`200` `{"ok":true}`). `id` берётся из события `askpass`. `answer` — секрет или `null`, чтобы отменить запрос.
+Askpass (`200` `{"ok":true}`). `id` берётся из события `askpass`. `answer` - секрет или `null`, чтобы отменить запрос.
 
 ```bash
 curl -sS -X POST "$URL/v1/askpass" \

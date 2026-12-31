@@ -1,5 +1,3 @@
-use crate::models::{preferred_stt_model, preferred_stt_model_name};
-
 pub struct PrepareReport {
     pub notes: Vec<String>,
 }
@@ -20,7 +18,7 @@ pub enum PrepareProgress {
 }
 
 pub fn runtime_ready() -> bool {
-    haratsan_stt::ensure_native_lib().is_ok() && preferred_stt_model().is_some()
+    haratsan_stt::runtime_ready()
 }
 
 fn map_stt(item: &str, tick: haratsan_stt::FetchProgress) -> PrepareProgress {
@@ -39,28 +37,29 @@ fn map_stt(item: &str, tick: haratsan_stt::FetchProgress) -> PrepareProgress {
 pub fn prepare_runtime(progress: impl Fn(PrepareProgress)) -> PrepareReport {
     let mut notes = Vec::new();
 
-    if haratsan_stt::ensure_native_lib().is_err() {
-        progress(PrepareProgress::Stage {
-            item: "libvosk".into(),
-        });
-        match haratsan_stt::ensure_native_lib_installed_with(|tick| {
-            progress(map_stt("libvosk", tick));
-        }) {
-            Ok(path) => notes.push(format!("libvosk: {}", path.display())),
-            Err(err) => notes.push(format!("libvosk: {err}")),
-        }
-    }
-
-    if preferred_stt_model().is_none() {
-        let name = preferred_stt_model_name();
+    if !haratsan_stt::asr_ready() {
+        let name = haratsan_stt::ASR_FILE;
         progress(PrepareProgress::Stage {
             item: name.to_string(),
         });
-        match haratsan_stt::ensure_model_with(name, |tick| {
+        match haratsan_stt::ensure_asr_with(|tick| {
             progress(map_stt(name, tick));
         }) {
             Ok(path) => notes.push(format!("stt: {}", path.display())),
             Err(err) => notes.push(format!("stt: {err}")),
+        }
+    }
+
+    if !haratsan_stt::vad_ready() {
+        let name = haratsan_stt::VAD_FILE;
+        progress(PrepareProgress::Stage {
+            item: name.to_string(),
+        });
+        match haratsan_stt::ensure_vad_with(|tick| {
+            progress(map_stt(name, tick));
+        }) {
+            Ok(path) => notes.push(format!("vad: {}", path.display())),
+            Err(err) => notes.push(format!("vad: {err}")),
         }
     }
 

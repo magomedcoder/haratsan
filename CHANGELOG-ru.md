@@ -1,5 +1,9 @@
 # Changelog
 
+## dev
+
+- Локальное распознавание речи `/mic` перешло с `vosk` на `tinyasr`. `/mic on` и `/mic status` скачивают `en-ru-uk.tzf` и `silero_vad.onnx` в `~/.haratsan/stt`, если их ещё нет. При первом запуске TUI показывает ход скачивания. `/doctor` проверяет микрофон и STT-модель.
+
 ## v0.3.0 - 30 декабря 2026
 
 - Slash-команды тестов: `/test_scan`, `/test_plan`, `/test_propose_plan`, `/test_dashboard`, `/test_run` и `/test_ui`.

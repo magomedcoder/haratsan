@@ -4,15 +4,9 @@ use crate::graph::ensure_graph_store;
 use anyhow::{Result, bail};
 use haratsan_core::config::{AnalysisConfig, LlmConfig};
 use haratsan_core::i18n::{self, Msg};
-use haratsan_core::model::Symbol;
 use std::path::Path;
 
-pub fn build_embeddings(
-    root: &Path,
-    _symbols: &[Symbol],
-    llm: &LlmConfig,
-    analysis: &AnalysisConfig,
-) -> Result<usize> {
+pub fn build_embeddings(root: &Path, llm: &LlmConfig, analysis: &AnalysisConfig) -> Result<usize> {
     if !analysis.embeddings {
         bail!("{}", i18n::t(Msg::ErrEmbeddingsDisabled));
     }
@@ -27,7 +21,6 @@ pub fn semantic_search(
     query: &str,
     llm: &LlmConfig,
     analysis: &AnalysisConfig,
-    symbols: &[Symbol],
 ) -> Result<String> {
     if !analysis.embeddings {
         bail!("{}", i18n::t(Msg::ErrSemanticSearchNeedsEmbeddings));
@@ -38,7 +31,7 @@ pub fn semantic_search(
 
     let mut index = EmbeddingIndex::load(root);
     if index.is_empty() {
-        let _ = build_embeddings(root, symbols, llm, analysis)?;
+        let _ = build_embeddings(root, llm, analysis)?;
         index = EmbeddingIndex::load(root);
     }
 

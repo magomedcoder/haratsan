@@ -907,7 +907,6 @@ pub enum Msg {
     MicStatusState,
     MicStatusListen,
     MicStatusMic,
-    MicStatusLib,
     MicStatusStt,
     MicStatusError,
     MicStateListen,

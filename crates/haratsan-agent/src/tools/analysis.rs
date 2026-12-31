@@ -239,7 +239,7 @@ impl Tool for FindReferences {
         let symbols = load_symbols(ctx)?;
         let mut hits = Vec::new();
         if ctx.config.analysis.graph {
-            let g = graph::ensure_graph(&ctx.profile.root, &symbols, true)?;
+            let g = graph::ensure_graph(&ctx.profile.root, true)?;
             hits.extend(graph::callers(&g, &name, 1));
         }
         if hits.is_empty() {
@@ -272,8 +272,7 @@ impl Tool for GraphLookup {
     }
     fn execute(&self, ctx: &AgentContext, args: &Value) -> Result<String> {
         let name = arg_str(args, "name")?;
-        let symbols = load_symbols(ctx)?;
-        let g = graph::ensure_graph(&ctx.profile.root, &symbols, ctx.config.analysis.graph)?;
+        let g = graph::ensure_graph(&ctx.profile.root, ctx.config.analysis.graph)?;
         let hits = graph::lookup(&g, &name);
         let (shown, trunc) = truncate_hits(&hits, 30);
         ctx.audit.record("graph_lookup", &name, "ok");
@@ -305,8 +304,7 @@ impl Tool for GraphCallers {
     fn execute(&self, ctx: &AgentContext, args: &Value) -> Result<String> {
         let name = arg_str(args, "name")?;
         let depth = args.get("depth").and_then(|v| v.as_u64()).unwrap_or(1) as usize;
-        let symbols = load_symbols(ctx)?;
-        let g = graph::ensure_graph(&ctx.profile.root, &symbols, ctx.config.analysis.graph)?;
+        let g = graph::ensure_graph(&ctx.profile.root, ctx.config.analysis.graph)?;
         let hits = graph::callers(&g, &name, depth.min(2));
         let (shown, trunc) = truncate_hits(&hits, 40);
         ctx.audit.record("graph_callers", &name, "ok");
@@ -338,8 +336,7 @@ impl Tool for GraphCallees {
     fn execute(&self, ctx: &AgentContext, args: &Value) -> Result<String> {
         let name = arg_str(args, "name")?;
         let depth = args.get("depth").and_then(|v| v.as_u64()).unwrap_or(1) as usize;
-        let symbols = load_symbols(ctx)?;
-        let g = graph::ensure_graph(&ctx.profile.root, &symbols, ctx.config.analysis.graph)?;
+        let g = graph::ensure_graph(&ctx.profile.root, ctx.config.analysis.graph)?;
         let hits = graph::callees(&g, &name, depth.min(2));
         let (shown, trunc) = truncate_hits(&hits, 40);
         ctx.audit.record("graph_callees", &name, "ok");
@@ -373,8 +370,7 @@ impl Tool for GraphPath {
         let from = arg_str(args, "from")?;
         let to = arg_str(args, "to")?;
         let limit = args.get("limit").and_then(|v| v.as_u64()).unwrap_or(64) as usize;
-        let symbols = load_symbols(ctx)?;
-        let g = graph::ensure_graph(&ctx.profile.root, &symbols, ctx.config.analysis.graph)?;
+        let g = graph::ensure_graph(&ctx.profile.root, ctx.config.analysis.graph)?;
         let path = graph::shortest_path(&g, &from, &to, limit);
         ctx.audit
             .record("graph_path", &format!("{from}->{to}"), "ok");
@@ -404,8 +400,7 @@ impl Tool for GraphNeighbors {
     }
     fn execute(&self, ctx: &AgentContext, args: &Value) -> Result<String> {
         let name = arg_str(args, "name")?;
-        let symbols = load_symbols(ctx)?;
-        let g = graph::ensure_graph(&ctx.profile.root, &symbols, ctx.config.analysis.graph)?;
+        let g = graph::ensure_graph(&ctx.profile.root, ctx.config.analysis.graph)?;
         let hits = graph::neighbors(&g, &name);
         let (shown, trunc) = truncate_hits(&hits, 40);
         ctx.audit.record("graph_neighbors", &name, "ok");
@@ -440,11 +435,9 @@ impl Tool for SemanticSearch {
             .get("rebuild")
             .and_then(|v| v.as_bool())
             .unwrap_or(false);
-        let symbols = load_symbols(ctx)?;
         if rebuild {
             let _ = semantic::build_embeddings(
                 &ctx.profile.root,
-                &symbols,
                 &ctx.config.llm,
                 &ctx.config.analysis,
             )?;
@@ -489,7 +482,6 @@ impl Tool for SemanticSearch {
                     &query,
                     &ctx.config.llm,
                     &ctx.config.analysis,
-                    &symbols,
                 )?;
                 ctx.audit.record("semantic_search", &query, "ok");
                 Ok(out)
@@ -678,7 +670,7 @@ impl Tool for PrepareEditContext {
         );
         let symbols = load_symbols(ctx)?;
         let g = if ctx.config.analysis.graph {
-            graph::ensure_graph(&ctx.profile.root, &symbols, true).ok()
+            graph::ensure_graph(&ctx.profile.root, true).ok()
         } else {
             None
         };
@@ -808,7 +800,7 @@ impl Tool for ChangedSymbols {
             .unwrap_or(false);
         let symbols = load_symbols(ctx)?;
         let hits = if want_impact {
-            let g = graph::ensure_graph(&ctx.profile.root, &symbols, ctx.config.analysis.graph)?;
+            let g = graph::ensure_graph(&ctx.profile.root, ctx.config.analysis.graph)?;
             changed::impact(&ctx.profile.root, &symbols, &g, base.as_deref())?
         } else {
             changed::changed_symbols(&ctx.profile.root, &symbols, base.as_deref())?

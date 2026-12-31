@@ -1,27 +1,20 @@
 use haratsan_core::i18n;
 use std::path::PathBuf;
 
-fn user_home() -> PathBuf {
-    std::env::var_os("HOME")
-        .or_else(|| std::env::var_os("USERPROFILE"))
-        .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from("."))
-}
-
 pub(crate) fn models_dir() -> PathBuf {
-    user_home().join(".cache").join("vosk")
+    haratsan_stt::stt_dir()
 }
 
-pub(crate) fn preferred_stt_model_name() -> &'static str {
+pub(crate) fn preferred_stt_lang() -> &'static str {
     if i18n::locale().as_str().starts_with("ru") {
-        "vosk-model-ru-0.42"
+        "ru"
     } else {
-        "vosk-model-en-us-0.22"
+        "en"
     }
 }
 
 pub(crate) fn preferred_stt_model() -> Option<PathBuf> {
-    haratsan_stt::find_local_model(preferred_stt_model_name())
+    haratsan_stt::runtime_ready().then(haratsan_stt::asr_path)
 }
 
 #[cfg(test)]
@@ -29,27 +22,35 @@ mod tests {
     use super::*;
 
     #[test]
-    fn finds_preferred_stt_under_vosk_cache() {
+    fn finds_stt_under_haratsan_home() {
         let home = tempfile::tempdir().unwrap();
         crate::with_test_home(home.path(), || {
-            let model = models_dir().join(preferred_stt_model_name());
-            std::fs::create_dir_all(model.join("am")).unwrap();
+            let dir = models_dir();
+            std::fs::create_dir_all(&dir).unwrap();
+            std::fs::write(dir.join(haratsan_stt::ASR_FILE), b"tzf").unwrap();
+            std::fs::write(dir.join(haratsan_stt::VAD_FILE), b"onnx").unwrap();
             let found = preferred_stt_model();
-            assert_eq!(found.as_deref(), Some(model.as_path()));
+            assert_eq!(
+                found.as_deref(),
+                Some(dir.join(haratsan_stt::ASR_FILE).as_path())
+            );
         });
     }
 
     #[test]
-    fn ignores_small_stt_model() {
+    fn ignores_incomplete_stt_files() {
         let home = tempfile::tempdir().unwrap();
         crate::with_test_home(home.path(), || {
-            let small = models_dir().join("vosk-model-small-ru-0.22");
-            std::fs::create_dir_all(small.join("am")).unwrap();
+            let dir = models_dir();
+            std::fs::create_dir_all(&dir).unwrap();
+            std::fs::write(dir.join(haratsan_stt::ASR_FILE), b"tzf").unwrap();
             assert!(preferred_stt_model().is_none());
-            let accurate = models_dir().join(preferred_stt_model_name());
-            std::fs::create_dir_all(accurate.join("am")).unwrap();
+            std::fs::write(dir.join(haratsan_stt::VAD_FILE), b"onnx").unwrap();
             let found = preferred_stt_model();
-            assert_eq!(found.as_deref(), Some(accurate.as_path()));
+            assert_eq!(
+                found.as_deref(),
+                Some(dir.join(haratsan_stt::ASR_FILE).as_path())
+            );
         });
     }
 }

@@ -1,5 +1,9 @@
 # Changelog
 
+## dev
+
+- Local `/mic` speech-to-text moved from `vosk` to `tinyasr`. `/mic on` and `/mic status` download `en-ru-uk.tzf` and `silero_vad.onnx` into `~/.haratsan/stt` when they are missing. On first launch the TUI shows download progress. `/doctor` checks the microphone and the STT model.
+
 ## v0.3.0 - 30 December 2026
 
 - Test slash commands are `/test_scan`, `/test_plan`, `/test_propose_plan`, `/test_dashboard`, `/test_run`, and `/test_ui`.

@@ -5,7 +5,6 @@ pub mod store;
 
 use anyhow::Result;
 use extract::GraphExtractor;
-use haratsan_core::model::Symbol;
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use store::GraphStore;
@@ -131,11 +130,7 @@ pub fn ensure_graph_store(root: &std::path::Path, enabled: bool) -> Result<Graph
     Ok(store)
 }
 
-pub fn ensure_graph(
-    root: &std::path::Path,
-    _symbols: &[Symbol],
-    enabled: bool,
-) -> Result<CodeGraph> {
+pub fn ensure_graph(root: &std::path::Path, enabled: bool) -> Result<CodeGraph> {
     if !enabled {
         return Ok(CodeGraph::default());
     }

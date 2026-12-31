@@ -2,45 +2,20 @@ use std::fs::{self, File};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 
-use serde::Deserialize;
+use flate2::read::GzDecoder;
 
 use crate::error::{Error, Result};
-use crate::sys::{ensure_native_lib, native_lib_dir};
 
-const VOSK_VERSION: &str = "0.3.45";
-const MODEL_PRE_URL: &str = "https://alphacephei.com/vosk/models/";
-const MODEL_LIST_URL: &str = "https://alphacephei.com/vosk/models/model-list.json";
-
-#[derive(Debug, Deserialize)]
-struct ModelListEntry {
-    name: String,
-}
+const HF_MODELS: &str = "https://huggingface.co/TelegramMessenger/TinyASR/resolve/main/models";
+pub const ASR_FILE: &str = "en-ru-uk.tzf";
+pub const VAD_FILE: &str = "silero_vad.onnx";
+const ASR_GZ: &str = "en-ru-uk.tzf.gz";
+const VAD_GZ: &str = "silero_vad.onnx.gz";
 
 #[derive(Debug, Clone, Copy)]
 pub enum FetchProgress {
     Bytes { downloaded: u64, total: Option<u64> },
     Extract,
-}
-
-fn archive_name() -> Result<String> {
-    let os = if cfg!(target_os = "windows") {
-        "win64"
-    } else if cfg!(target_os = "macos") {
-        return Err(Error::NativeLib(
-            "для macOS положите libvosk.dylib в ~/.haratsan/lib".into(),
-        ));
-    } else if cfg!(target_arch = "aarch64") {
-        "linux-aarch64"
-    } else if cfg!(target_arch = "x86") {
-        "linux-x86"
-    } else {
-        "linux-x86_64"
-    };
-    Ok(format!("vosk-{os}-{VOSK_VERSION}.zip"))
-}
-
-fn lib_present() -> bool {
-    ensure_native_lib().is_ok()
 }
 
 fn home_dir() -> PathBuf {
@@ -50,87 +25,83 @@ fn home_dir() -> PathBuf {
         .unwrap_or_else(|| PathBuf::from("."))
 }
 
-fn cache_dir() -> PathBuf {
-    home_dir().join(".cache").join("vosk")
+pub fn stt_dir() -> PathBuf {
+    home_dir().join(".haratsan").join("stt")
 }
 
-fn looks_like_stt_model(path: &Path) -> bool {
-    path.is_dir() && (path.join("am").is_dir() || path.join("conf").is_dir())
+pub fn asr_path() -> PathBuf {
+    stt_dir().join(ASR_FILE)
 }
 
-pub fn find_local_model(name: &str) -> Option<PathBuf> {
-    let candidate = cache_dir().join(name);
-    looks_like_stt_model(&candidate).then_some(candidate)
+pub(crate) fn vad_path() -> PathBuf {
+    stt_dir().join(VAD_FILE)
 }
 
-pub fn ensure_model_with(
-    model_name: &str,
-    mut progress: impl FnMut(FetchProgress),
-) -> Result<PathBuf> {
-    if let Some(path) = find_local_model(model_name) {
-        return Ok(path);
+fn file_ready(path: &Path) -> bool {
+    fs::metadata(path)
+        .map(|meta| meta.is_file() && meta.len() > 0)
+        .unwrap_or(false)
+}
+
+pub fn runtime_ready() -> bool {
+    asr_ready() && vad_ready()
+}
+
+pub fn asr_ready() -> bool {
+    file_ready(&asr_path())
+}
+
+pub fn vad_ready() -> bool {
+    file_ready(&vad_path())
+}
+
+pub fn ensure_asr_with(mut progress: impl FnMut(FetchProgress)) -> Result<PathBuf> {
+    fs::create_dir_all(stt_dir())?;
+    if !asr_ready() {
+        fetch_gz(ASR_GZ, &asr_path(), &mut progress)?;
     }
-    if !fetch_model_list()?.iter().any(|m| m.name == model_name) {
-        return Err(Error::ModelNotFound(model_name.to_string()));
-    }
-    let parent = cache_dir();
-    download_model(&parent, model_name, &mut progress)?;
-    let path = parent.join(model_name);
-    if looks_like_stt_model(&path) {
-        Ok(path)
+    if asr_ready() {
+        Ok(asr_path())
     } else {
-        Err(Error::ModelNotFound(model_name.to_string()))
+        Err(Error::ModelNotFound(ASR_FILE.into()))
     }
 }
 
-fn fetch_model_list() -> Result<Vec<ModelListEntry>> {
-    let body = ureq::get(MODEL_LIST_URL)
-        .timeout(std::time::Duration::from_secs(30))
-        .call()
-        .map_err(|e| Error::Http(e.to_string()))?
-        .into_string()
-        .map_err(|e| Error::Http(e.to_string()))?;
-    Ok(serde_json::from_str(&body)?)
+pub fn ensure_vad_with(mut progress: impl FnMut(FetchProgress)) -> Result<PathBuf> {
+    fs::create_dir_all(stt_dir())?;
+    if !vad_ready() {
+        fetch_gz(VAD_GZ, &vad_path(), &mut progress)?;
+    }
+    if vad_ready() {
+        Ok(vad_path())
+    } else {
+        Err(Error::ModelNotFound(VAD_FILE.into()))
+    }
 }
 
-fn download_model(
-    parent: &Path,
-    model_name: &str,
-    progress: &mut dyn FnMut(FetchProgress),
-) -> Result<()> {
-    fs::create_dir_all(parent)?;
-    let url = format!("{MODEL_PRE_URL}{model_name}.zip");
-    let zip_path = parent.join(format!("{model_name}.zip"));
-    download_file(&url, &zip_path, 3600, progress).map_err(|e| match e {
-        Error::NativeLib(msg) => Error::Http(msg),
-        other => other,
-    })?;
+fn fetch_gz(name: &str, dest: &Path, progress: &mut dyn FnMut(FetchProgress)) -> Result<()> {
+    let url = format!("{HF_MODELS}/{name}");
+    let gz_path = stt_dir().join(name);
+    download_file(&url, &gz_path, 3600, progress)?;
     progress(FetchProgress::Extract);
-    let zip_file = File::open(&zip_path)?;
-    let mut archive = zip::ZipArchive::new(zip_file)?;
-    archive.extract(parent)?;
-    let _ = fs::remove_file(&zip_path);
+    gunzip(&gz_path, dest)?;
+    let _ = fs::remove_file(&gz_path);
+    if file_ready(dest) {
+        Ok(())
+    } else {
+        Err(Error::ModelLoad(dest.to_path_buf()))
+    }
+}
+
+fn gunzip(src: &Path, dest: &Path) -> Result<()> {
+    let input = File::open(src)?;
+    let mut decoder = GzDecoder::new(input);
+    let tmp = dest.with_extension("tmp");
+    let mut out = File::create(&tmp)?;
+    std::io::copy(&mut decoder, &mut out)?;
+    out.flush()?;
+    fs::rename(&tmp, dest)?;
     Ok(())
-}
-
-pub fn ensure_native_lib_installed_with(
-    mut progress: impl FnMut(FetchProgress),
-) -> Result<PathBuf> {
-    if lib_present() {
-        return Ok(native_lib_dir());
-    }
-    let dir = native_lib_dir();
-    fs::create_dir_all(&dir)?;
-    let archive = archive_name()?;
-    let url =
-        format!("https://github.com/alphacep/vosk-api/releases/download/v{VOSK_VERSION}/{archive}");
-    let zip_path = dir.join(&archive);
-    download_file(&url, &zip_path, 180, &mut progress)?;
-    progress(FetchProgress::Extract);
-    extract_libs(&zip_path, &dir)?;
-    let _ = fs::remove_file(&zip_path);
-    ensure_native_lib()?;
-    Ok(dir)
 }
 
 fn download_file(
@@ -142,7 +113,7 @@ fn download_file(
     let response = ureq::get(url)
         .timeout(std::time::Duration::from_secs(timeout_secs))
         .call()
-        .map_err(|e| Error::NativeLib(e.to_string()))?;
+        .map_err(|e| Error::Http(e.to_string()))?;
     let total = response
         .header("Content-Length")
         .and_then(|v| v.parse::<u64>().ok());
@@ -168,40 +139,5 @@ fn download_file(
         }
     }
     progress(FetchProgress::Bytes { downloaded, total });
-    Ok(())
-}
-
-fn extract_libs(zip_path: &Path, dest: &Path) -> Result<()> {
-    let zip_file = File::open(zip_path)?;
-    let mut archive =
-        zip::ZipArchive::new(zip_file).map_err(|e| Error::NativeLib(e.to_string()))?;
-    for i in 0..archive.len() {
-        let mut file = archive
-            .by_index(i)
-            .map_err(|e| Error::NativeLib(e.to_string()))?;
-        let name = file
-            .enclosed_name()
-            .and_then(|p| p.file_name().map(|n| n.to_os_string()));
-        let Some(name) = name else {
-            continue;
-        };
-        let name = name.to_string_lossy();
-        if !(name.contains("vosk")
-            && (name.ends_with(".so")
-                || name.ends_with(".dll")
-                || name.ends_with(".dylib")
-                || name.contains(".so.")))
-        {
-            continue;
-        }
-        let out = dest.join(name.as_ref());
-        let mut target = File::create(&out)?;
-        std::io::copy(&mut file, &mut target)?;
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            let _ = fs::set_permissions(&out, fs::Permissions::from_mode(0o755));
-        }
-    }
     Ok(())
 }

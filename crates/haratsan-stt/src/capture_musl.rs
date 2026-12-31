@@ -24,7 +24,7 @@ pub struct Listener {
 }
 
 impl Listener {
-    pub fn start(_model_path: impl AsRef<std::path::Path>, _device: Option<&str>) -> Result<Self> {
+    pub fn start(_lang: &str, _device: Option<&str>) -> Result<Self> {
         Err(Error::MicUnavailable(NO_AUDIO.into()))
     }
 

@@ -31,7 +31,7 @@ In TUI: `/mode` shows current; `/mode coding|tests` switches. For the tests pipe
 
 `/mic on` starts microphone listening in the TUI.
 `/mic off` stops it. `/mic` and `/mic status` show the current state.
-`/mic status` reports hearing, microphone, `libvosk`, and the STT model.
+`/mic status` reports hearing, microphone, and the STT model.
 Subcommands: `on` / `off` / `status` / `devices`. `/mic devices` opens the TUI picker for the microphone.
 
 ## Agent loop (write-first)

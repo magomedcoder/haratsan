@@ -38,10 +38,8 @@
 | `workflows/`                  | Workflow-файлы                      |
 | `logs/tui.log`                | Ошибки TUI                          |
 | `logs/daemon.log`             | Лог daemon                          |
-| `lib/`                        | `libvosk` для STT                   |
 | `projects/<hash>/`            | Кэш и состояние конкретного проекта |
-
-Модели STT лежат в `~/.cache/vosk/`.
+| `stt/`                        | Модели STT                          |
 
 ### Кэш проекта (`~/.haratsan/projects/<hash>/`)
 

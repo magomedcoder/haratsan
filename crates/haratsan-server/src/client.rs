@@ -109,18 +109,6 @@ impl Client {
         Ok(rx)
     }
 
-    pub fn wait_outcome(&self, id: &str, after: u64) -> Result<haratsan_agent::AgentOutcome> {
-        let rx = self.subscribe(id, after)?;
-        loop {
-            match rx.recv_timeout(Duration::from_secs(3600)) {
-                Ok(ServerEvent::Outcome { outcome, .. }) => return Ok(outcome),
-                Ok(ServerEvent::Error { error, .. }) => bail!("{error}"),
-                Ok(_) => {}
-                Err(_) => bail!("daemon event stream closed"),
-            }
-        }
-    }
-
     fn json<T: serde::de::DeserializeOwned>(
         &self,
         method: &str,

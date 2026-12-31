@@ -1,5 +1,6 @@
 use crate::devices::load_input_device;
-use crate::models::preferred_stt_model;
+use crate::models::{preferred_stt_lang, preferred_stt_model};
+use haratsan_core::i18n::{self, Msg};
 use haratsan_stt::{ListenEvent, Listener};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
@@ -105,18 +106,17 @@ fn set_state(snapshot: &Mutex<MicSnapshot>, tx: &Sender<MicEvent>, state: MicSta
 fn run_loop(tx: Sender<MicEvent>, snapshot: Arc<Mutex<MicSnapshot>>, stop: Arc<AtomicBool>) {
     let input_device = load_input_device();
 
-    let listener = match preferred_stt_model() {
-        Some(path) => match Listener::start(&path, nonempty(&input_device)) {
+    let listener = if haratsan_stt::runtime_ready() {
+        match Listener::start(preferred_stt_lang(), nonempty(&input_device)) {
             Ok(listener) => Some(listener),
             Err(err) => {
                 fail_start(&snapshot, &tx, err.to_string());
                 None
             }
-        },
-        None => {
-            fail_start(&snapshot, &tx, "нет модели STT".into());
-            None
         }
+    } else {
+        fail_start(&snapshot, &tx, i18n::t(Msg::MicRuntimeMissing).into());
+        None
     };
     if listener.is_none() {
         return;
@@ -172,10 +172,6 @@ fn nonempty(value: &str) -> Option<&str> {
 
 pub fn doctor_lines() -> Vec<(String, bool, String)> {
     let mut checks = Vec::new();
-    match haratsan_stt::ensure_native_lib() {
-        Ok(()) => checks.push(("stt.lib".into(), true, "libvosk".into())),
-        Err(err) => checks.push(("stt.lib".into(), false, err.to_string())),
-    }
     match haratsan_stt::default_input_device_name() {
         Ok(name) => checks.push(("stt.mic".into(), true, name)),
         Err(err) => checks.push(("stt.mic".into(), false, err.to_string())),
@@ -185,7 +181,11 @@ pub fn doctor_lines() -> Vec<(String, bool, String)> {
         None => checks.push((
             "stt.model".into(),
             false,
-            format!("нет модели в {}", crate::models::models_dir().display()),
+            format!(
+                "{}: {}",
+                i18n::t(Msg::MicRuntimeMissing),
+                crate::models::models_dir().display()
+            ),
         )),
     }
     checks
