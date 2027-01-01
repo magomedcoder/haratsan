@@ -1,7 +1,7 @@
-use anyhow::{Context, Result};
+use anyhow::Result;
 use haratsan_core::model::TestKind;
 use serde::{Deserialize, Serialize};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "snake_case")]
@@ -92,15 +92,11 @@ impl TestsRunState {
     }
 }
 
-fn state_path(root: &Path) -> PathBuf {
-    haratsan_core::store::project_path(root, "tests_run.json")
-}
-
-pub fn load_tests_run(root: &Path) -> Result<TestsRunState> {
-    let path = state_path(root);
-    let text =
-        std::fs::read_to_string(&path).with_context(|| format!("read {}", path.display()))?;
-    Ok(serde_json::from_str(&text)?)
+fn load_tests_run(root: &Path) -> Result<TestsRunState> {
+    let Some(body) = haratsan_core::db::pipeline_state_get(root, "tests_run")? else {
+        anyhow::bail!("no tests run state");
+    };
+    Ok(serde_json::from_str(&body)?)
 }
 
 pub fn load_tests_run_opt(root: &Path) -> Option<TestsRunState> {
@@ -108,12 +104,7 @@ pub fn load_tests_run_opt(root: &Path) -> Option<TestsRunState> {
 }
 
 pub fn save_tests_run(root: &Path, state: &TestsRunState) -> Result<()> {
-    let path = state_path(root);
-    if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent)?;
-    }
-    std::fs::write(path, serde_json::to_string_pretty(state)?)?;
-    Ok(())
+    haratsan_core::db::pipeline_state_set(root, "tests_run", &serde_json::to_string(state)?)
 }
 
 pub fn update_tests_run(

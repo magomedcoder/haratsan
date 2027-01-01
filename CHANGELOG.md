@@ -1,7 +1,8 @@
 # Changelog
 
-## dev
+## 0.4.0.dev
 
+- Storage rewritten from JSON/JSONL to SQLite: chats, recents, permissions, audit, pipeline, SSH, and checkpoint metadata.
 - Local `/mic` speech-to-text moved from `vosk` to `tinyasr`. `/mic on` and `/mic status` download `en-ru-uk.tzf` and `silero_vad.onnx` into `~/.haratsan/stt` when they are missing. On first launch the TUI shows download progress. `/doctor` checks the microphone and the STT model.
 
 ## v0.3.0 - 30 December 2026

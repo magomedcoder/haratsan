@@ -148,7 +148,6 @@ pub struct PatchDraft {
 #[derive(Debug, Clone)]
 pub struct ScanOptions {
     pub deep: bool,
-    pub fetch_advisories: bool,
     pub severities: Vec<Severity>,
     pub disabled_rules: Vec<String>,
     pub max_files: usize,
@@ -158,7 +157,6 @@ impl Default for ScanOptions {
     fn default() -> Self {
         Self {
             deep: false,
-            fetch_advisories: false,
             severities: vec![
                 Severity::Critical,
                 Severity::High,
@@ -187,7 +185,6 @@ impl ScanOptions {
         }
         Self {
             deep: deep_override.unwrap_or(cfg.deep),
-            fetch_advisories: cfg.fetch_advisories,
             severities,
             disabled_rules: cfg.disabled_rules.clone(),
             max_files: cfg.max_files.max(100),

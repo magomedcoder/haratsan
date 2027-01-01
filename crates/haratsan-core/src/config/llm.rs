@@ -34,16 +34,11 @@ pub(crate) fn default_providers() -> Vec<LlmProviderConfig> {
     }]
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(deny_unknown_fields, default)]
+#[derive(Debug, Clone)]
 pub struct LlmConfig {
-    #[serde(skip, default = "default_max_tokens")]
     pub max_tokens: u32,
-    #[serde(skip)]
     pub providers: Vec<LlmProviderConfig>,
-    #[serde(skip)]
     pub model: String,
-    #[serde(skip)]
     pub active_provider_id: String,
 }
 

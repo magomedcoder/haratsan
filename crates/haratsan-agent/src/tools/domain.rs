@@ -2,14 +2,12 @@ use super::{Tool, ToolKind, arg_bool, arg_str, arg_str_opt, truncate};
 use crate::AgentContext;
 use anyhow::{Result, anyhow, bail};
 use haratsan_core::i18n::{self, Msg};
-use haratsan_core::model::{ItemStatus, TestKind};
+use haratsan_core::model::TestKind;
 use haratsan_lang::discover::discover;
 use haratsan_pipeline::generate::{generate_draft, generate_repair};
 use haratsan_pipeline::plan::{PlanOptions, build_plan_with};
 use haratsan_pipeline::plan_store::{load_plan, save_plan};
-use haratsan_pipeline::repair::{
-    LastRepairState, append_history, load_state, save_state, state_path,
-};
+use haratsan_pipeline::repair::{LastRepairState, clear_state, load_state, save_state};
 use haratsan_pipeline::tests_run::{TestsRunStage, update_tests_run};
 use haratsan_pipeline::validate::validate_draft;
 use serde_json::{Value, json};
@@ -242,12 +240,6 @@ impl Tool for RunTests {
         };
         if result.ok {
             let _ = haratsan_pipeline::failed::clear_path(&ctx.profile.root, &path);
-            let _ = append_history(
-                &ctx.profile.root,
-                &draft.symbol_name,
-                ItemStatus::Passed,
-                "",
-            );
         } else {
             let symbol = draft.symbol_name.clone();
             let _ = save_state(
@@ -260,7 +252,6 @@ impl Tool for RunTests {
                     kind,
                 },
             );
-            let _ = append_history(&ctx.profile.root, &symbol, ItemStatus::Unfixed, &err_blob);
             let _ = haratsan_pipeline::failed::record_failure(
                 &ctx.profile.root,
                 haratsan_pipeline::failed::FailedTest {
@@ -291,7 +282,7 @@ impl Tool for RunTests {
             st.note = if result.ok {
                 "run_tests passed".into()
             } else {
-                "run_tests failed; last_repair.json ready".into()
+                "run_tests failed; last repair state ready".into()
             };
         });
         ctx.audit
@@ -367,7 +358,7 @@ impl Tool for RepairTest {
         let (mut draft, error) = if let Ok(st) = load_state(&ctx.profile.root) {
             (st.draft, arg_str_opt(args, "error").unwrap_or(st.error))
         } else {
-            bail!("{}", i18n::t(Msg::ErrNoLastRepairJson));
+            bail!("{}", i18n::t(Msg::ErrNoLastRepair));
         };
 
         if ctx.dry_run {
@@ -391,20 +382,10 @@ impl Tool for RepairTest {
                 kind: item.kind,
             },
         )?;
-        append_history(
-            &ctx.profile.root,
-            &symbol,
-            if result.ok {
-                ItemStatus::Passed
-            } else {
-                ItemStatus::Unfixed
-            },
-            &err_blob,
-        )?;
         let path = draft.path.display().to_string();
         let _ = haratsan_pipeline::flaky::record_run(&ctx.profile.root, &path, result.ok);
         if result.ok {
-            let _ = std::fs::remove_file(state_path(&ctx.profile.root));
+            let _ = clear_state(&ctx.profile.root);
             let _ = haratsan_pipeline::failed::clear_path(&ctx.profile.root, &path);
         } else {
             let _ = haratsan_pipeline::failed::record_failure(

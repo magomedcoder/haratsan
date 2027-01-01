@@ -1,8 +1,9 @@
 use crate::session::AgentSession;
-use anyhow::{Context, Result, bail};
+use anyhow::{Result, bail};
+use haratsan_core::db::{self, MessageRow, SessionRow};
 use haratsan_core::i18n::{self, Msg};
+use haratsan_providers::{ChatMessage, Usage};
 use serde::{Deserialize, Serialize};
-use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -48,26 +49,6 @@ fn new_id() -> String {
     format!("{nanos:016x}{:016x}", h.finish())
 }
 
-fn sessions_root() -> PathBuf {
-    haratsan_core::config::haratsan_home().join("sessions")
-}
-
-fn session_dir(id: &str) -> PathBuf {
-    sessions_root().join(id)
-}
-
-fn meta_path(id: &str) -> PathBuf {
-    session_dir(id).join("meta.json")
-}
-
-fn body_path(id: &str) -> PathBuf {
-    session_dir(id).join("session.json")
-}
-
-fn workspace_pointer(workspace: &Path) -> PathBuf {
-    haratsan_core::store::project_path(workspace, "session_id")
-}
-
 fn git_branch(workspace: &Path) -> Option<String> {
     let out = Command::new("git")
         .args([
@@ -96,53 +77,84 @@ fn canonicalize_workspace(workspace: &Path) -> PathBuf {
         .unwrap_or_else(|_| workspace.to_path_buf())
 }
 
+fn meta_from_row(row: SessionRow) -> SessionMeta {
+    SessionMeta {
+        id: row.id,
+        workspace: row.workspace,
+        branch: row.branch,
+        created_at: row.created_at,
+        updated_at: row.updated_at,
+        title: row.title,
+    }
+}
+
+fn session_from_rows(row: &SessionRow, messages: Vec<MessageRow>) -> AgentSession {
+    AgentSession {
+        messages: messages.into_iter().map(message_from_row).collect(),
+        usage: Usage {
+            prompt_tokens: row.prompt_tokens as u32,
+            completion_tokens: row.completion_tokens as u32,
+        },
+        turns: row.turns,
+        tool_calls: row.tool_calls,
+    }
+}
+
+fn message_from_row(row: MessageRow) -> ChatMessage {
+    ChatMessage {
+        role: row.role,
+        content: row.content,
+        tool_calls: row
+            .tool_calls
+            .as_deref()
+            .and_then(|s| serde_json::from_str(s).ok()),
+        tool_call_id: row.tool_call_id,
+        name: row.name,
+    }
+}
+
+fn message_to_row(msg: &ChatMessage) -> MessageRow {
+    MessageRow {
+        role: msg.role.clone(),
+        content: msg.content.clone(),
+        tool_calls: msg
+            .tool_calls
+            .as_ref()
+            .and_then(|c| serde_json::to_string(c).ok()),
+        tool_call_id: msg.tool_call_id.clone(),
+        name: msg.name.clone(),
+    }
+}
+
+fn row_from(meta: &SessionMeta, session: &AgentSession) -> SessionRow {
+    SessionRow {
+        id: meta.id.clone(),
+        workspace: meta.workspace.clone(),
+        branch: meta.branch.clone(),
+        created_at: meta.created_at,
+        updated_at: meta.updated_at,
+        title: meta.title.clone(),
+        parent_id: None,
+        prompt_tokens: session.usage.prompt_tokens as u64,
+        completion_tokens: session.usage.completion_tokens as u64,
+        turns: session.turns,
+        tool_calls: session.tool_calls,
+    }
+}
+
 pub fn read_meta(id: &str) -> Result<SessionMeta> {
-    let p = meta_path(id);
-    let text = fs::read_to_string(&p).with_context(|| i18n::io_ctx(Msg::IoRead, &p))?;
-    Ok(serde_json::from_str(&text)?)
-}
-
-fn write_meta(meta: &SessionMeta) -> Result<()> {
-    let dir = session_dir(&meta.id);
-    fs::create_dir_all(&dir)?;
-    let p = meta_path(&meta.id);
-    fs::write(&p, serde_json::to_string_pretty(meta)?)
-        .with_context(|| i18n::io_ctx(Msg::IoWrite, &p))?;
-    Ok(())
-}
-
-fn load_body(id: &str) -> Result<AgentSession> {
-    let p = body_path(id);
-    let text = fs::read_to_string(&p).with_context(|| i18n::io_ctx(Msg::IoRead, &p))?;
-    Ok(serde_json::from_str(&text)?)
-}
-
-fn save_body(id: &str, session: &AgentSession) -> Result<()> {
-    let dir = session_dir(id);
-    fs::create_dir_all(&dir)?;
-    let p = body_path(id);
-    fs::write(&p, serde_json::to_string_pretty(session)?)
-        .with_context(|| i18n::io_ctx(Msg::IoWrite, &p))?;
-    Ok(())
+    let row = db::session_get(id)?
+        .ok_or_else(|| anyhow::anyhow!("{}", i18n::tr(Msg::SessionIdNoMatch, &[("prefix", id)])))?;
+    Ok(meta_from_row(row))
 }
 
 pub fn set_active(workspace: &Path, id: &str) -> Result<()> {
-    let p = workspace_pointer(workspace);
-    if let Some(parent) = p.parent() {
-        fs::create_dir_all(parent)?;
-    }
-    fs::write(&p, id).with_context(|| i18n::io_ctx(Msg::IoWrite, &p))?;
-    Ok(())
+    db::focus_set(workspace, id)
 }
 
 pub fn active_id(workspace: &Path) -> Option<String> {
-    let text = fs::read_to_string(workspace_pointer(workspace)).ok()?;
-    let id = text.trim().to_string();
-    if id.is_empty() || !meta_path(&id).is_file() {
-        None
-    } else {
-        Some(id)
-    }
+    let id = db::focus_get(workspace).ok().flatten()?;
+    db::session_get(&id).ok().flatten().map(|r| r.id)
 }
 
 pub fn create(workspace: &Path) -> Result<(SessionMeta, AgentSession)> {
@@ -157,9 +169,9 @@ pub fn create(workspace: &Path) -> Result<(SessionMeta, AgentSession)> {
         updated_at: now,
         title: String::new(),
     };
-    write_meta(&meta)?;
     let session = AgentSession::new();
-    save_body(&id, &session)?;
+    db::session_insert(&row_from(&meta, &session))?;
+    db::messages_replace(&id, &[])?;
     set_active(&workspace, &id)?;
     Ok((meta, session))
 }
@@ -170,8 +182,9 @@ pub fn save(id: &str, session: &AgentSession) -> Result<()> {
     if meta.title.is_empty() {
         meta.title = title_from_session(session);
     }
-    write_meta(&meta)?;
-    save_body(id, session)?;
+    db::session_update_meta(&row_from(&meta, session))?;
+    let rows: Vec<MessageRow> = session.messages.iter().map(message_to_row).collect();
+    db::messages_replace(id, &rows)?;
     Ok(())
 }
 
@@ -193,26 +206,23 @@ fn title_from_session(session: &AgentSession) -> String {
 }
 
 pub fn load(id: &str) -> Result<(SessionMeta, AgentSession)> {
-    let meta = read_meta(id)?;
-    let session = load_body(id).unwrap_or_default();
-    Ok((meta, session))
+    let row = db::session_get(id)?
+        .ok_or_else(|| anyhow::anyhow!("{}", i18n::tr(Msg::SessionIdNoMatch, &[("prefix", id)])))?;
+    let messages = db::messages_load(id)?;
+    let meta = meta_from_row(row.clone());
+    Ok((meta, session_from_rows(&row, messages)))
 }
 
 pub fn delete(id: &str) -> Result<()> {
-    let dir = session_dir(id);
-    if dir.is_dir() {
-        fs::remove_dir_all(&dir).with_context(|| format!("remove {}", dir.display()))?;
-    }
-    Ok(())
+    db::session_delete(id)
 }
 
 pub fn resolve_id(prefix: &str) -> Result<String> {
     let prefix = prefix.trim();
-    use haratsan_core::i18n::{self, Msg};
     if prefix.is_empty() {
         bail!("{}", i18n::t(Msg::SessionIdEmpty));
     }
-    if meta_path(prefix).is_file() {
+    if db::session_get(prefix)?.is_some() {
         return Ok(prefix.to_string());
     }
     let mut hits = list_all()?
@@ -233,23 +243,7 @@ pub fn resolve_id(prefix: &str) -> Result<String> {
 }
 
 pub fn list_all() -> Result<Vec<SessionMeta>> {
-    let root = sessions_root();
-    if !root.is_dir() {
-        return Ok(Vec::new());
-    }
-    let mut out = Vec::new();
-    for entry in fs::read_dir(&root)? {
-        let entry = entry?;
-        if !entry.file_type()?.is_dir() {
-            continue;
-        }
-        let id = entry.file_name().to_string_lossy().to_string();
-        if let Ok(meta) = read_meta(&id) {
-            out.push(meta);
-        }
-    }
-    out.sort_by_key(|a| std::cmp::Reverse(a.updated_at));
-    Ok(out)
+    Ok(db::session_list()?.into_iter().map(meta_from_row).collect())
 }
 
 pub fn list_for_workspace(workspace: &Path) -> Result<Vec<SessionMeta>> {
@@ -268,7 +262,7 @@ pub fn open_for_workspace(workspace: &Path) -> Result<(SessionMeta, AgentSession
         return Ok((meta, session));
     }
     if let Some(meta) = list_for_workspace(&workspace)?.into_iter().next() {
-        let session = load_body(&meta.id).unwrap_or_default();
+        let (_, session) = load(&meta.id)?;
         set_active(&workspace, &meta.id)?;
         return Ok((meta, session));
     }
@@ -323,20 +317,13 @@ pub fn prune(spec: PruneSpec) -> Result<usize> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::{Mutex, OnceLock};
-
-    fn lock_env() -> std::sync::MutexGuard<'static, ()> {
-        static LOCK: OnceLock<Mutex<()>> = OnceLock::new();
-        LOCK.get_or_init(|| Mutex::new(())).lock().unwrap()
-    }
 
     #[test]
     fn create_list_save_roundtrip() {
-        let _g = lock_env();
         let dir = tempfile::tempdir().unwrap();
         let home = dir.path().join("home");
         let ws = dir.path().join("proj");
-        fs::create_dir_all(&ws).unwrap();
+        std::fs::create_dir_all(&ws).unwrap();
 
         haratsan_core::config::with_haratsan_home(&home, || {
             let (meta, mut session) = create(&ws).unwrap();

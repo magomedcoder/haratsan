@@ -225,7 +225,7 @@ Commands"
 
 ## Analysis (auto-context + tools)
 project_map + symbol summary inject into the agent prompt when index=true.
-Tools: find_symbol, graph_callers/callees, semantic_search (embeddings opt-in).
+Tools: find_symbol, graph_callers/callees, semantic_search.
 
 ## Documents (PDF / office / OCR)
 /show_file path.pdf|docx|png - extract text (pdftotext / soffice / tesseract)
@@ -385,8 +385,8 @@ Commands:
         Msg::ErrToolArgRequired => "argument '{key}' required (string)",
         Msg::ErrPlanSymbolNotFound => "symbol '{symbol}' not found in plan",
         Msg::ErrNoPlanItemForSymbol => "no plan item for {symbol}",
-        Msg::ErrNoLastRepairJson => {
-            "no last_repair.json under ~/.haratsan/projects - run run_tests with a failure first"
+        Msg::ErrNoLastRepair => {
+            "no last repair state in ~/.haratsan/haratsan.db - run run_tests with a failure first"
         }
         Msg::ErrEmptyAdapterArgv => "empty adapter argv",
         Msg::ErrDockerDisabled => "docker disabled: run.allow_docker=false",
@@ -399,11 +399,9 @@ Commands:
         Msg::ErrLlmStreamTruncated => "llm stream ended unexpectedly",
         Msg::LlmReconnecting => "reconnecting to llm (attempt {n})...",
         Msg::LlmReconnected => "llm connection restored",
-        Msg::ErrEmbeddingsDisabled => "embeddings disabled (set [analysis] embeddings = true)",
+        Msg::ErrEmbeddingsDisabled => "embeddings disabled",
         Msg::ErrEmbeddingsModelRequired => "need embeddings_model or select a chat model",
-        Msg::ErrSemanticSearchNeedsEmbeddings => {
-            "semantic_search: enable [analysis] embeddings = true and build the index"
-        }
+        Msg::ErrSemanticSearchNeedsEmbeddings => "semantic_search: embeddings are disabled",
         Msg::ErrFileNotFound => "file not found: {path}",
         Msg::OutlineNoSymbols => "(no symbols)",
         Msg::SessionIdEmpty => "empty session id",
@@ -505,9 +503,7 @@ Commands:
         Msg::ToolGraphCallees => "What the symbol calls (depth 1-2)",
         Msg::ToolGraphPath => "Shortest path A -> B in the code graph",
         Msg::ToolGraphNeighbors => "Local graph context around a symbol (callers+callees)",
-        Msg::ToolSemanticSearch => {
-            "Semantic search over embeddings (opt-in [analysis] embeddings=true)"
-        }
+        Msg::ToolSemanticSearch => "Semantic search over embeddings",
         Msg::ToolExpandContext => "Context around a hit: enclosing symbol, imports, nearby lines",
         Msg::ToolIndexStatus => {
             "Unified index status: Merkle freshness, chunks, lexical, vectors, graph"
@@ -521,7 +517,7 @@ Commands:
         }
         Msg::ToolChangedSymbols => "Symbols touched by git diff (vs base, default HEAD)",
         Msg::ToolScanProject => "Project profile: language, test commands, capabilities",
-        Msg::ToolBuildPlan => "Build a coverage plan; saves plan.json under ~/.haratsan/projects",
+        Msg::ToolBuildPlan => "Build a coverage plan; saves it in ~/.haratsan/haratsan.db",
         Msg::ToolWriteTest => {
             "Generate a test for a symbol from the current/saved plan and write it (or dry-run)"
         }
@@ -629,18 +625,14 @@ Commands:
         Msg::ToolSshExec => {
             "Run a remote command via ssh (host from config or args); uses SSH_ASKPASS if set"
         }
-        Msg::ToolSshConnect => {
-            "Verify SSH connectivity and record host in ~/.haratsan/projects/.../ssh/sessions.json"
-        }
-        Msg::ToolSshDisconnect => "Remove a host from ~/.haratsan/projects/.../ssh/sessions.json",
+        Msg::ToolSshConnect => "Verify SSH connectivity and record host in ~/.haratsan/haratsan.db",
+        Msg::ToolSshDisconnect => "Remove a host from ~/.haratsan/haratsan.db",
         Msg::ToolScp => {
             "Copy files via scp (direction: upload=local->remote or download=remote->local)"
         }
         Msg::ToolSftpPut => "Upload a local file via sftp batch put",
         Msg::ToolSftpGet => "Download a remote file via sftp batch get",
-        Msg::ErrDocsMissingBin => {
-            "document tool needs `{bin}` on PATH (or set [documents] path in haratsan.toml)"
-        }
+        Msg::ErrDocsMissingBin => "document tool needs `{bin}` on PATH",
         Msg::ErrDocsBinFailed => "document tool `{bin}` failed: {err}",
         Msg::ErrDocsNotFound => "document not found: {path}",
         Msg::ErrDocsExtract => "failed to extract text from {path}: {err}",
@@ -974,7 +966,7 @@ Commands:
         Msg::DoctorCheckPlaywrightCli => "playwright_cli",
         Msg::DoctorCheckPlaywrightConfig => "playwright.config",
         Msg::DoctorCheckDocuments => "documents",
-        Msg::DocsToolchainOk => "pdftotext/soffice/tesseract/pandoc as configured",
+        Msg::DocsToolchainOk => "pdftotext/soffice/tesseract/pandoc on PATH",
         Msg::DocsToolchainMissing => {
             "no document tools on PATH (pdftotext, soffice, tesseract, or pandoc)"
         }
@@ -1008,7 +1000,7 @@ Commands:
         }
         Msg::PromptGraphDisabled => "- code graph: disabled in config",
         Msg::PromptSemanticReady => "- semantic_search: embeddings enabled",
-        Msg::PromptSemanticOptIn => "- semantic_search: opt-in ([analysis] embeddings = true)",
+        Msg::PromptSemanticOptIn => "- semantic_search: embeddings disabled",
         Msg::PromptAnalysisNav => {
             "# Code navigation\n- Order: project_map / explore_project -> find_symbol / lexical_search -> outline_file / prepare_edit_context -> (graph_*) -> read_file. Do not use shell to navigate.\n- Before write/patch: call prepare_edit_context for the target symbol/file.\n- Search: lexical_search (exact/partial) + semantic_search (hybrid when embeddings on).\n- Relationships: graph_callers / graph_callees / find_references as facts from the graph.\n- Keep tool output small; truncations are marked."
         }

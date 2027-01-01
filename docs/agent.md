@@ -104,7 +104,7 @@ In the TUI:
 | ------------------------ | ------------------------------------------------------------------------------------- |
 | `/test_dashboard` [kind] | Dashboard: stack, `r` reproduce, `t` re-run, `f` repair, `Q` quarantine, `e` coverage |
 | `/test_scan`             | Project profile                                                                       |
-| `/test_plan` [kind]      | Build/save coverage plan (`~/.haratsan/projects/<hash>/plan.json`)                    |
+| `/test_plan` [kind]      | Build/save coverage plan in `~/.haratsan/haratsan.db`                                 |
 | `/test_run`              | Run project test command                                                              |
 | prompt / `/run`          | Agent with `write_test` / `run_tests` / `repair_test`                                 |
 
@@ -138,12 +138,10 @@ In TUI: `/doctor`. Checks LLM, toolchain, UI, optional android/docker, security 
 
 ### Artifacts
 
-| Path                                               | Meaning             |
-| -------------------------------------------------- | ------------------- |
-| `~/.haratsan/projects/<hash>/plan.json`            | Saved coverage plan |
-| `~/.haratsan/projects/<hash>/last_repair.json`     | Last repair state   |
-| `~/.haratsan/projects/<hash>/traces/`              | Validation traces   |
-| `~/.haratsan/projects/<hash>/repair-history.jsonl` | Repair history      |
+| Path                                  | Meaning               |
+| ------------------------------------- | --------------------- |
+| `~/.haratsan/haratsan.db`             | Plan and repair state |
+| `~/.haratsan/projects/<hash>/traces/` | Validation traces     |
 
 ## Plan mode
 
@@ -158,7 +156,7 @@ Temporary “explore then propose” mode for the agent:
 /plan_mode          # toggle
 ```
 
-This is separate from the `/test_plan` / `/test_dashboard` coverage plan (`~/.haratsan/projects/<hash>/plan.json`).
+This is separate from the `/test_plan` / `/test_dashboard` coverage plan in `~/.haratsan/haratsan.db`.
 
 ## Permissions
 

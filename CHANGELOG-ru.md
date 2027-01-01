@@ -1,7 +1,8 @@
 # Changelog
 
-## dev
+## 0.4.0.dev
 
+- Хранилище переписано с JSON/JSONL на SQLite: чаты, recents, разрешения, audit, pipeline, SSH и метаданные checkpoint.
 - Локальное распознавание речи `/mic` перешло с `vosk` на `tinyasr`. `/mic on` и `/mic status` скачивают `en-ru-uk.tzf` и `silero_vad.onnx` в `~/.haratsan/stt`, если их ещё нет. При первом запуске TUI показывает ход скачивания. `/doctor` проверяет микрофон и STT-модель.
 
 ## v0.3.0 - 30 декабря 2026

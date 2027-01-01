@@ -201,14 +201,7 @@ fn unified_diff(path: &str, old: &str, new: &str) -> String {
 }
 
 fn append_audit(root: &Path, finding: &Finding, draft: &PatchDraft) -> Result<()> {
-    let dir = haratsan_core::store::project_dir(root);
-    std::fs::create_dir_all(&dir)?;
-    let path = dir.join("audit.jsonl");
-    let line = serde_json::json!({
-        "ts": std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map(|d| d.as_secs())
-            .unwrap_or(0),
+    let payload = serde_json::json!({
         "event": "security_patch",
         "finding_id": finding.id,
         "rule_id": finding.rule_id,
@@ -216,13 +209,15 @@ fn append_audit(root: &Path, finding: &Finding, draft: &PatchDraft) -> Result<()
         "applied": draft.applied,
         "note": draft.note,
     });
-    use std::io::Write;
-    let mut f = std::fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(path)?;
-    writeln!(f, "{line}")?;
-    Ok(())
+    haratsan_core::db::audit_append(
+        root,
+        None,
+        "security",
+        "security_patch",
+        &draft.path.to_string_lossy(),
+        if draft.applied { "applied" } else { "draft" },
+        Some(&payload.to_string()),
+    )
 }
 
 #[cfg(test)]

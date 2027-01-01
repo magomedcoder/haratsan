@@ -29,33 +29,30 @@
 
 ### Home (`~/.haratsan/`)
 
-| Путь                          | Роль                                |
-| ----------------------------- | ----------------------------------- |
-| `haratsan.toml`               | Конфиг                              |
-| `model` / `provider`          | Активные id                         |
-| `sessions/<id>/`              | Named-чаты                          |
-| `daemon.json` / `daemon.sock` | Адрес фонового daemon               |
-| `workflows/`                  | Workflow-файлы                      |
-| `logs/tui.log`                | Ошибки TUI                          |
-| `logs/daemon.log`             | Лог daemon                          |
-| `projects/<hash>/`            | Кэш и состояние конкретного проекта |
-| `stt/`                        | Модели STT                          |
+| Путь                          | Роль                                             |
+| ----------------------------- | ------------------------------------------------ |
+| `haratsan.toml`               | Конфиг                                           |
+| `model` / `provider`          | Активные id                                      |
+| `haratsan.db`                 | Чаты, recents, permissions, audit, pipeline, SSH |
+| `daemon.json` / `daemon.sock` | Адрес фонового daemon                            |
+| `workflows/`                  | Workflow-файлы                                   |
+| `logs/tui.log`                | Ошибки TUI                                       |
+| `logs/daemon.log`             | Лог daemon                                       |
+| `projects/<hash>/`            | Кэш проекта                                      |
+| `stt/`                        | Модели STT                                       |
 
 ### Кэш проекта (`~/.haratsan/projects/<hash>/`)
 
-| Путь                  | Роль                                                                      |
-| --------------------- | ------------------------------------------------------------------------- |
-| `session_id`          | Указатель на активную сессию (фокус UI; параллельные вкладки хранят свои) |
-| `plan.json`           | План тестов                                                               |
-| `audit.jsonl`         | Audit tools / security                                                    |
-| `checkpoints/`        | Rewind                                                                    |
-| `wiki/`, `docs/`      | Кэши wiki / документов                                                    |
-| `traces/`, `*repair*` | Артефакты pipeline                                                        |
-| `workspace/`          | Analysis-кэши: `merkle/`, `chunks/`, `lexical/`, `graph/`, `embeddings/`  |
-| `workspace/chunks/`   | AST chunk store (`chunks.jsonl` + `meta.json`)                            |
-| `workspace/merkle/`   | Merkle leaf map + root для инкрементального sync                          |
-| `workspace/lexical/`  | Sparse n-gram posting index                                               |
-| `summaries.json`      | Template module architecture cards                                        |
+| Путь                 | Роль                                                                     |
+| -------------------- | ------------------------------------------------------------------------ |
+| `checkpoints/`       | Blob'ы файлов для rewind                                                 |
+| `wiki/`, `docs/`     | Кэши wiki / документов                                                   |
+| `traces/`            | Validation traces                                                        |
+| `workspace/`         | Analysis-кэши: `merkle/`, `chunks/`, `lexical/`, `graph/`, `embeddings/` |
+| `workspace/chunks/`  | AST chunk store (`chunks.jsonl` + `meta.json`)                           |
+| `workspace/merkle/`  | Merkle leaf map + root для инкрементального sync                         |
+| `workspace/lexical/` | Sparse n-gram posting index                                              |
+| `summaries.json`     | Template module architecture cards                                       |
 
 ### Workspace (`.haratsan/`)
 

@@ -1,21 +1,12 @@
-use serde::{Deserialize, Serialize};
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(deny_unknown_fields, default)]
+#[derive(Debug, Clone)]
 pub struct RunConfig {
     pub agent_auto_approve: bool,
     pub allow_docker: bool,
     pub android_opt_in: bool,
-
-    #[serde(skip, default = "default_repair_attempts")]
     pub repair_attempts: u32,
-    #[serde(skip, default = "default_timeout")]
     pub timeout_secs: u64,
-    #[serde(skip, default = "default_max_context")]
     pub max_context_chars: usize,
-    #[serde(skip, default = "default_agent_deadline")]
     pub agent_deadline_secs: u64,
-    #[serde(skip, default = "default_max_items")]
     pub max_items: u32,
 }
 

@@ -1,11 +1,9 @@
 use super::defaults::default_true;
-use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone)]
 pub struct SecurityConfig {
     pub enabled: bool,
     pub deep: bool,
-    pub fetch_advisories: bool,
     pub severities: Vec<String>,
     pub disabled_rules: Vec<String>,
     pub max_files: usize,
@@ -16,7 +14,6 @@ impl Default for SecurityConfig {
         Self {
             enabled: default_true(),
             deep: false,
-            fetch_advisories: false,
             severities: vec![
                 "critical".into(),
                 "high".into(),

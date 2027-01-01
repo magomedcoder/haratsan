@@ -253,7 +253,7 @@ haratsan daemon --stop
 haratsan daemon --foreground
 ```
 
-The daemon keeps the agent and session without an open TUI. It listens on a local unix socket and `127.0.0.1`. State: `~/.haratsan/daemon.json`, `~/.haratsan/daemon.sock`.
+The daemon keeps the agent and session without an open TUI. It listens on a local unix socket and `127.0.0.1`. Endpoint files: `~/.haratsan/daemon.json`, `~/.haratsan/daemon.sock`. Chat history lives in `~/.haratsan/haratsan.db`.
 
 `daemon.json` looks like:
 

@@ -253,7 +253,7 @@ haratsan daemon --stop
 haratsan daemon --foreground
 ```
 
-Daemon держит агента и сессию без открытого TUI. Слушает локальный unix socket и `127.0.0.1`. Состояние: `~/.haratsan/daemon.json`, `~/.haratsan/daemon.sock`.
+Daemon держит агента и сессию без открытого TUI. Слушает локальный unix socket и `127.0.0.1`. Файлы адреса: `~/.haratsan/daemon.json`, `~/.haratsan/daemon.sock`. История чата лежит в `~/.haratsan/haratsan.db`.
 
 `daemon.json` выглядит так:
 

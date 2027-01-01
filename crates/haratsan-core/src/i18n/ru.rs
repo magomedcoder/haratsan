@@ -225,7 +225,7 @@ Haratsan - справка
 
 ## Анализ (авто-контекст + tools)
 project_map и сводка символов попадают в системный промпт при index=true.
-Tools: find_symbol, graph_callers/callees, semantic_search (embeddings opt-in).
+Tools: find_symbol, graph_callers/callees, semantic_search.
 
 ## Документы (PDF / office / OCR)
 /show_file path.pdf|docx|png - текст (pdftotext / soffice / tesseract)
@@ -385,8 +385,8 @@ y/N для write/shell; overlay /test_propose_plan a/r; /plan_mode approve|rejec
         Msg::ErrToolArgRequired => "нужен аргумент '{key}' (string)",
         Msg::ErrPlanSymbolNotFound => "символ '{symbol}' не найден в плане",
         Msg::ErrNoPlanItemForSymbol => "нет plan item для {symbol}",
-        Msg::ErrNoLastRepairJson => {
-            "нет last_repair.json в ~/.haratsan/projects - сначала run_tests с падением"
+        Msg::ErrNoLastRepair => {
+            "нет состояния repair в ~/.haratsan/haratsan.db - сначала run_tests с падением"
         }
         Msg::ErrEmptyAdapterArgv => "пустой argv адаптера",
         Msg::ErrDockerDisabled => "docker отключён: run.allow_docker=false",
@@ -399,11 +399,9 @@ y/N для write/shell; overlay /test_propose_plan a/r; /plan_mode approve|rejec
         Msg::ErrLlmStreamTruncated => "llm стрим оборвался неожиданно",
         Msg::LlmReconnecting => "повтор подключения к llm (попытка {n})...",
         Msg::LlmReconnected => "соединение с llm восстановлено",
-        Msg::ErrEmbeddingsDisabled => "embeddings выключены ([analysis] embeddings = true)",
+        Msg::ErrEmbeddingsDisabled => "embeddings выключены",
         Msg::ErrEmbeddingsModelRequired => "нужен embeddings_model или выбранная chat-модель",
-        Msg::ErrSemanticSearchNeedsEmbeddings => {
-            "semantic_search: включите [analysis] embeddings = true и постройте индекс"
-        }
+        Msg::ErrSemanticSearchNeedsEmbeddings => "semantic_search: embeddings выключены",
         Msg::ErrFileNotFound => "файл не найден: {path}",
         Msg::OutlineNoSymbols => "(нет символов)",
         Msg::SessionIdEmpty => "пустой id сессии",
@@ -507,9 +505,7 @@ y/N для write/shell; overlay /test_propose_plan a/r; /plan_mode approve|rejec
         Msg::ToolGraphCallees => "Кого вызывает символ (depth 1-2)",
         Msg::ToolGraphPath => "Кратчайший путь A -> B в графе кода",
         Msg::ToolGraphNeighbors => "Локальный контекст графа вокруг символа (callers+callees)",
-        Msg::ToolSemanticSearch => {
-            "Смысловой поиск по embeddings (opt-in [analysis] embeddings=true)"
-        }
+        Msg::ToolSemanticSearch => "Смысловой поиск по embeddings",
         Msg::ToolExpandContext => "Контекст вокруг hit: enclosing symbol, imports, соседние строки",
         Msg::ToolIndexStatus => {
             "Единый статус индекса: Merkle freshness, chunks, lexical, vectors, graph"
@@ -523,7 +519,7 @@ y/N для write/shell; overlay /test_propose_plan a/r; /plan_mode approve|rejec
         }
         Msg::ToolChangedSymbols => "Символы, затронутые git diff (vs base, по умолчанию HEAD)",
         Msg::ToolScanProject => "Профиль проекта: язык, команды тестов, capabilities",
-        Msg::ToolBuildPlan => "Построить план покрытия; сохраняет plan.json в ~/.haratsan/projects",
+        Msg::ToolBuildPlan => "Построить план покрытия; сохраняет его в ~/.haratsan/haratsan.db",
         Msg::ToolWriteTest => {
             "Сгенерировать тест для символа из текущего/сохранённого плана и записать (или dry-run)"
         }
@@ -627,16 +623,14 @@ y/N для write/shell; overlay /test_propose_plan a/r; /plan_mode approve|rejec
         Msg::ToolSshExec => {
             "Удалённая команда через ssh (host из конфига/args); SSH_ASKPASS если задан"
         }
-        Msg::ToolSshConnect => {
-            "Проверить SSH и записать host в ~/.haratsan/projects/.../ssh/sessions.json"
-        }
-        Msg::ToolSshDisconnect => "Удалить host из ~/.haratsan/projects/.../ssh/sessions.json",
+        Msg::ToolSshConnect => "Проверить SSH и записать host в ~/.haratsan/haratsan.db",
+        Msg::ToolSshDisconnect => "Удалить host из ~/.haratsan/haratsan.db",
         Msg::ToolScp => {
             "Копировать файлы через scp (upload=local->remote или download=remote->local)"
         }
         Msg::ToolSftpPut => "Загрузить локальный файл через sftp batch put",
         Msg::ToolSftpGet => "Скачать удалённый файл через sftp batch get",
-        Msg::ErrDocsMissingBin => "нужен `{bin}` в PATH (или путь в [documents] в haratsan.toml)",
+        Msg::ErrDocsMissingBin => "нужен `{bin}` в PATH",
         Msg::ErrDocsBinFailed => "инструмент `{bin}` ошибся: {err}",
         Msg::ErrDocsNotFound => "документ не найден: {path}",
         Msg::ErrDocsExtract => "не удалось извлечь текст из {path}: {err}",
@@ -974,7 +968,7 @@ y/N для write/shell; overlay /test_propose_plan a/r; /plan_mode approve|rejec
         Msg::DoctorCheckPlaywrightCli => "playwright_cli",
         Msg::DoctorCheckPlaywrightConfig => "playwright.config",
         Msg::DoctorCheckDocuments => "документы",
-        Msg::DocsToolchainOk => "pdftotext/soffice/tesseract/pandoc по конфигу",
+        Msg::DocsToolchainOk => "pdftotext/soffice/tesseract/pandoc в PATH",
         Msg::DocsToolchainMissing => {
             "нет document tools в PATH (pdftotext, soffice, tesseract или pandoc)"
         }
@@ -1008,7 +1002,7 @@ y/N для write/shell; overlay /test_propose_plan a/r; /plan_mode approve|rejec
         }
         Msg::PromptGraphDisabled => "- граф кода: выключен в конфиге",
         Msg::PromptSemanticReady => "- semantic_search: embeddings включены",
-        Msg::PromptSemanticOptIn => "- semantic_search: opt-in ([analysis] embeddings = true)",
+        Msg::PromptSemanticOptIn => "- semantic_search: embeddings выключены",
         Msg::PromptAnalysisNav => {
             "# Навигация по коду\n- Порядок: project_map / explore_project -> find_symbol / lexical_search -> outline_file / prepare_edit_context -> (graph_*) -> read_file. Не ищи код через shell.\n- Перед write/patch: вызови prepare_edit_context по цели.\n- Поиск: lexical_search (точный/partial) + semantic_search (hybrid при embeddings).\n- Связи: graph_callers / graph_callees / find_references как факты из графа.\n- Не тащи огромный tool output: truncate помечен явно."
         }

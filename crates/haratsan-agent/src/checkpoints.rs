@@ -8,8 +8,6 @@ use std::process::{Command, Stdio};
 use std::sync::{Arc, Mutex};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-const MANIFEST: &str = "manifest.json";
-const REDO_STACK: &str = "redo.json";
 const MAX_TURNS: usize = 50;
 const MAX_FILE_BYTES: u64 = 8 * 1024 * 1024;
 
@@ -54,7 +52,6 @@ struct Manifest {
 pub struct TurnSummary {
     pub id: u64,
     pub prompt: String,
-    pub started_at: u64,
     pub files: Vec<String>,
 }
 
@@ -184,7 +181,6 @@ impl Checkpoints {
             .map(|m| TurnSummary {
                 id: m.id,
                 prompt: m.prompt,
-                started_at: m.started_at,
                 files: m.files.into_iter().map(|f| f.path).collect(),
             })
             .collect()
@@ -282,8 +278,17 @@ impl State {
         manifest.finished = true;
         let turn_dir = dir.join(manifest.id.to_string());
         let _ = fs::create_dir_all(&turn_dir);
-        if let Ok(bytes) = serde_json::to_vec_pretty(&manifest) {
-            let _ = fs::write(turn_dir.join(MANIFEST), bytes);
+        if let Ok(body) = serde_json::to_string(&manifest) {
+            let _ = haratsan_core::db::checkpoint_save(
+                &self.workspace,
+                None,
+                manifest.id,
+                &manifest.prompt,
+                manifest.started_at,
+                manifest.finished,
+                manifest.git,
+                &body,
+            );
         }
         let mut ids: Vec<u64> = self.manifests().into_iter().map(|m| m.id).collect();
         ids.sort_unstable();
@@ -291,6 +296,7 @@ impl State {
             if let Some(old) = ids.first().copied() {
                 ids.remove(0);
                 let _ = fs::remove_dir_all(dir.join(old.to_string()));
+                let _ = haratsan_core::db::checkpoint_delete(&self.workspace, old);
             } else {
                 break;
             }
@@ -298,19 +304,14 @@ impl State {
     }
 
     fn manifests(&self) -> Vec<Manifest> {
-        let Some(dir) = &self.dir else {
+        if self.dir.is_none() {
             return Vec::new();
-        };
-        let Ok(entries) = fs::read_dir(dir) else {
-            return Vec::new();
-        };
-        let mut manifests: Vec<Manifest> = entries
-            .flatten()
-            .filter_map(|e| fs::read(e.path().join(MANIFEST)).ok())
-            .filter_map(|b| serde_json::from_slice(&b).ok())
-            .collect();
-        manifests.sort_by_key(|m| m.id);
-        manifests
+        }
+        haratsan_core::db::checkpoint_list(&self.workspace)
+            .unwrap_or_default()
+            .into_iter()
+            .filter_map(|(_, body)| serde_json::from_str(&body).ok())
+            .collect()
     }
 
     fn next_id(&self) -> u64 {
@@ -467,33 +468,27 @@ impl State {
         }
     }
 
-    fn redo_path(&self) -> Option<PathBuf> {
-        self.dir.as_ref().map(|d| d.join(REDO_STACK))
-    }
-
     fn load_redo(&self) -> Vec<RedoTurn> {
-        let Some(path) = self.redo_path() else {
+        if self.dir.is_none() {
             return Vec::new();
-        };
-        fs::read(&path)
+        }
+        haratsan_core::db::checkpoint_redo_load(&self.workspace)
             .ok()
-            .and_then(|b| serde_json::from_slice(&b).ok())
+            .flatten()
+            .and_then(|b| serde_json::from_str(&b).ok())
             .unwrap_or_default()
     }
 
     fn save_redo(&self, stack: &[RedoTurn]) {
-        let Some(path) = self.redo_path() else {
+        if self.dir.is_none() {
             return;
-        };
-        if let Some(parent) = path.parent() {
-            let _ = fs::create_dir_all(parent);
         }
         if stack.is_empty() {
-            let _ = fs::remove_file(&path);
+            let _ = haratsan_core::db::checkpoint_redo_save(&self.workspace, None);
             return;
         }
-        if let Ok(bytes) = serde_json::to_vec_pretty(stack) {
-            let _ = fs::write(path, bytes);
+        if let Ok(body) = serde_json::to_string(stack) {
+            let _ = haratsan_core::db::checkpoint_redo_save(&self.workspace, Some(&body));
         }
     }
 
@@ -609,13 +604,21 @@ impl State {
                 let _ = fs::remove_dir_all(&archived);
             }
         }
-        if let Ok(bytes) = serde_json::to_vec_pretty(&turn.manifest) {
-            let _ = fs::write(turn_dir.join(MANIFEST), bytes);
+        if let Ok(body) = serde_json::to_string(&turn.manifest) {
+            let _ = haratsan_core::db::checkpoint_save(
+                &self.workspace,
+                None,
+                turn.manifest.id,
+                &turn.manifest.prompt,
+                turn.manifest.started_at,
+                turn.manifest.finished,
+                turn.manifest.git,
+                &body,
+            );
         }
         restored.turns.push(TurnSummary {
             id: turn.id,
             prompt: turn.prompt,
-            started_at: turn.started_at,
             files: turn.files.iter().map(|f| f.path.clone()).collect(),
         });
         self.save_redo(&stack);
@@ -704,7 +707,6 @@ impl State {
             restored.turns.push(TurnSummary {
                 id: manifest.id,
                 prompt: manifest.prompt.clone(),
-                started_at: manifest.started_at,
                 files: manifest.files.iter().map(|f| f.path.clone()).collect(),
             });
             if keep_redo {
@@ -716,6 +718,7 @@ impl State {
             } else {
                 let _ = fs::remove_dir_all(&turn_dir);
             }
+            let _ = haratsan_core::db::checkpoint_delete(&self.workspace, manifest.id);
         }
         if keep_redo {
             let mut stack = self.load_redo();
@@ -820,57 +823,63 @@ mod tests {
     use super::*;
     use tempfile::tempdir;
 
+    fn with_home(f: impl FnOnce(&std::path::Path)) {
+        let home = tempdir().unwrap();
+        let dir = tempdir().unwrap();
+        haratsan_core::config::with_haratsan_home(home.path(), || f(dir.path()));
+    }
+
     #[test]
     fn undo_restores_written_file() {
-        let dir = tempdir().unwrap();
-        let root = dir.path();
-        fs::write(root.join("a.txt"), "old").unwrap();
-        let cp = Checkpoints::new(root, Some(root.join(".haratsan/checkpoints")));
-        cp.begin_turn("edit a");
-        cp.record_rels(&["a.txt".into()]);
-        fs::write(root.join("a.txt"), "new").unwrap();
-        cp.finish_turn();
-        let out = cp.undo(false).unwrap();
-        assert_eq!(fs::read_to_string(root.join("a.txt")).unwrap(), "old");
-        assert!(out.written.iter().any(|p| p == "a.txt"));
-        assert_eq!(out.prompt, "edit a");
-        let redo = cp.redo(false).unwrap();
-        assert_eq!(fs::read_to_string(root.join("a.txt")).unwrap(), "new");
-        assert_eq!(redo.prompt, "edit a");
+        with_home(|root| {
+            fs::write(root.join("a.txt"), "old").unwrap();
+            let cp = Checkpoints::new(root, Some(root.join("checkpoints")));
+            cp.begin_turn("edit a");
+            cp.record_rels(&["a.txt".into()]);
+            fs::write(root.join("a.txt"), "new").unwrap();
+            cp.finish_turn();
+            let out = cp.undo(false).unwrap();
+            assert_eq!(fs::read_to_string(root.join("a.txt")).unwrap(), "old");
+            assert!(out.written.iter().any(|p| p == "a.txt"));
+            assert_eq!(out.prompt, "edit a");
+            let redo = cp.redo(false).unwrap();
+            assert_eq!(fs::read_to_string(root.join("a.txt")).unwrap(), "new");
+            assert_eq!(redo.prompt, "edit a");
+        });
     }
 
     #[test]
     fn undo_removes_created_file() {
-        let dir = tempdir().unwrap();
-        let root = dir.path();
-        let cp = Checkpoints::new(root, Some(root.join(".haratsan/checkpoints")));
-        cp.begin_turn("create b");
-        cp.record_rels(&["b.txt".into()]);
-        fs::write(root.join("b.txt"), "x").unwrap();
-        cp.finish_turn();
-        let out = cp.undo(false).unwrap();
-        assert!(!root.join("b.txt").exists());
-        assert!(out.removed.iter().any(|p| p == "b.txt"));
+        with_home(|root| {
+            let cp = Checkpoints::new(root, Some(root.join("checkpoints")));
+            cp.begin_turn("create b");
+            cp.record_rels(&["b.txt".into()]);
+            fs::write(root.join("b.txt"), "x").unwrap();
+            cp.finish_turn();
+            let out = cp.undo(false).unwrap();
+            assert!(!root.join("b.txt").exists());
+            assert!(out.removed.iter().any(|p| p == "b.txt"));
+        });
     }
 
     #[test]
     fn undo_refuses_changed_without_force() {
-        let dir = tempdir().unwrap();
-        let root = dir.path();
-        fs::write(root.join("a.txt"), "old").unwrap();
-        let cp = Checkpoints::new(root, Some(root.join(".haratsan/checkpoints")));
-        cp.begin_turn("edit a");
-        cp.record_rels(&["a.txt".into()]);
-        fs::write(root.join("a.txt"), "new").unwrap();
-        cp.finish_turn();
+        with_home(|root| {
+            fs::write(root.join("a.txt"), "old").unwrap();
+            let cp = Checkpoints::new(root, Some(root.join("checkpoints")));
+            cp.begin_turn("edit a");
+            cp.record_rels(&["a.txt".into()]);
+            fs::write(root.join("a.txt"), "new").unwrap();
+            cp.finish_turn();
 
-        fs::write(root.join("a.txt"), "manual").unwrap();
-        match cp.undo(false) {
-            Err(RestoreError::Changed(paths)) => assert!(paths.iter().any(|p| p == "a.txt")),
-            other => panic!("expected Changed, got {other:?}"),
-        }
-        let out = cp.undo(true).unwrap();
-        assert_eq!(fs::read_to_string(root.join("a.txt")).unwrap(), "old");
-        assert!(out.overwritten.iter().any(|p| p == "a.txt"));
+            fs::write(root.join("a.txt"), "manual").unwrap();
+            match cp.undo(false) {
+                Err(RestoreError::Changed(paths)) => assert!(paths.iter().any(|p| p == "a.txt")),
+                other => panic!("expected Changed, got {other:?}"),
+            }
+            let out = cp.undo(true).unwrap();
+            assert_eq!(fs::read_to_string(root.join("a.txt")).unwrap(), "old");
+            assert!(out.overwritten.iter().any(|p| p == "a.txt"));
+        });
     }
 }

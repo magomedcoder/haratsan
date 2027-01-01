@@ -10,7 +10,6 @@ mod mcp;
 mod permissions;
 mod run;
 mod security;
-mod ssh;
 mod web;
 
 pub use agent::AgentConfig;
@@ -30,7 +29,6 @@ pub use mcp::{McpConfig, McpServerConfig};
 pub use permissions::PermissionsConfig;
 pub use run::RunConfig;
 pub use security::SecurityConfig;
-pub use ssh::SshConfig;
 pub use web::WebConfig;
 
 #[derive(Debug, Clone, Default)]
@@ -45,7 +43,6 @@ pub struct Config {
     pub git: GitConfig,
     pub mcp: McpConfig,
     pub web: WebConfig,
-    pub ssh: SshConfig,
     pub permissions: PermissionsConfig,
     pub keybinds: KeybindsConfig,
 }

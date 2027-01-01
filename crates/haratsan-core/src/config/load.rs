@@ -1,8 +1,7 @@
 use super::llm::default_providers;
 use super::{
     AgentConfig, AnalysisConfig, Config, DocumentsConfig, GitConfig, KeybindsConfig, LlmConfig,
-    LlmProviderConfig, McpConfig, PermissionsConfig, RunConfig, SecurityConfig, SshConfig,
-    WebConfig,
+    LlmProviderConfig, McpConfig, PermissionsConfig, RunConfig, SecurityConfig, WebConfig,
 };
 use crate::i18n::{self, Msg};
 use anyhow::{Context, Result};
@@ -24,7 +23,6 @@ pub(crate) struct RawConfig {
     locale: Option<String>,
     #[serde(default)]
     providers: Vec<LlmProviderConfig>,
-    llm: Option<LlmConfig>,
     run: Option<RawRunOverlay>,
     mcp: Option<McpConfig>,
     permissions: Option<PermissionsConfig>,
@@ -41,6 +39,7 @@ pub fn override_haratsan_home(path: Option<&Path>) {
     *home_override_slot()
         .lock()
         .unwrap_or_else(|e| e.into_inner()) = path.map(Path::to_path_buf);
+    crate::db::reset();
 }
 
 fn home_test_lock() -> &'static Mutex<()> {
@@ -209,11 +208,13 @@ fn apply_run_overlay(base: RunConfig, overlay: RawRunOverlay) -> RunConfig {
 }
 
 fn config_from_raw(raw: RawConfig) -> Config {
-    let mut llm = raw.llm.unwrap_or_default();
-    llm.providers = if raw.providers.is_empty() {
-        default_providers()
-    } else {
-        raw.providers
+    let mut llm = LlmConfig {
+        providers: if raw.providers.is_empty() {
+            default_providers()
+        } else {
+            raw.providers
+        },
+        ..LlmConfig::default()
     };
     llm.ensure_providers();
     let run = match raw.run {
@@ -231,7 +232,6 @@ fn config_from_raw(raw: RawConfig) -> Config {
         git: GitConfig::default(),
         mcp: raw.mcp.unwrap_or_default(),
         web: WebConfig::default(),
-        ssh: SshConfig::default(),
         permissions: raw.permissions.unwrap_or_default(),
         keybinds: raw.keybinds.unwrap_or_default(),
     }

@@ -5,7 +5,7 @@ use haratsan_core::shell_parse::parse_shell;
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 use std::io::{self, Write};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::{Arc, Mutex};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -74,14 +74,6 @@ impl std::str::FromStr for PermissionMode {
     }
 }
 
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-struct PersistRules {
-    #[serde(default)]
-    allow: Vec<String>,
-    #[serde(default)]
-    deny: Vec<String>,
-}
-
 #[derive(Clone)]
 pub struct PermissionPolicy {
     pub mode: PermissionMode,
@@ -92,8 +84,8 @@ pub struct PermissionPolicy {
     session_denies: Arc<Mutex<HashSet<String>>>,
     project_allows: Arc<Mutex<HashSet<String>>>,
     project_denies: Arc<Mutex<HashSet<String>>>,
-    project_file: Option<PathBuf>,
-    session_file: Option<PathBuf>,
+    project_id: Option<String>,
+    session_id: Option<String>,
 }
 
 impl std::fmt::Debug for PermissionPolicy {
@@ -109,10 +101,6 @@ impl std::fmt::Debug for PermissionPolicy {
 }
 
 impl PermissionPolicy {
-    pub fn for_tui(yes: bool, dry_run: bool) -> Self {
-        Self::from_permissions_and_flags(&PermissionsConfig::default(), yes, dry_run, true)
-    }
-
     pub fn from_config(config: &Config, yes: bool, dry_run: bool, tui_safe: bool) -> Self {
         Self::from_permissions_and_flags(&config.permissions, yes, dry_run, tui_safe)
     }
@@ -141,8 +129,8 @@ impl PermissionPolicy {
             session_denies: Arc::new(Mutex::new(HashSet::new())),
             project_allows: Arc::new(Mutex::new(HashSet::new())),
             project_denies: Arc::new(Mutex::new(HashSet::new())),
-            project_file: None,
-            session_file: None,
+            project_id: None,
+            session_id: None,
         }
     }
 
@@ -153,14 +141,14 @@ impl PermissionPolicy {
     }
 
     pub fn with_project_root(mut self, root: &Path) -> Self {
-        let path = haratsan_core::store::project_path(root, "permissions.json");
-        let rules = load_rules(&path);
-        self.project_file = Some(path);
+        let id = haratsan_core::store::project_key(root);
+        let (allow, deny) = haratsan_core::db::permissions_load("project", &id).unwrap_or_default();
+        self.project_id = Some(id);
         if let Ok(mut g) = self.project_allows.lock() {
-            g.extend(rules.allow);
+            g.extend(allow);
         }
         if let Ok(mut g) = self.project_denies.lock() {
-            g.extend(rules.deny);
+            g.extend(deny);
         }
         self
     }
@@ -169,17 +157,14 @@ impl PermissionPolicy {
         if session_id.trim().is_empty() {
             return self;
         }
-        let path = haratsan_core::config::haratsan_home()
-            .join("sessions")
-            .join(session_id)
-            .join("permissions.json");
-        let rules = load_rules(&path);
-        self.session_file = Some(path);
+        let (allow, deny) =
+            haratsan_core::db::permissions_load("session", session_id).unwrap_or_default();
+        self.session_id = Some(session_id.to_string());
         if let Ok(mut g) = self.session_allows.lock() {
-            g.extend(rules.allow);
+            g.extend(allow);
         }
         if let Ok(mut g) = self.session_denies.lock() {
-            g.extend(rules.deny);
+            g.extend(deny);
         }
         self
     }
@@ -199,6 +184,7 @@ impl PermissionPolicy {
         if let Ok(mut g) = self.session_denies.lock() {
             g.clear();
         }
+        self.persist_session();
     }
 
     pub fn revoke(&mut self, tool: &str) -> bool {
@@ -208,6 +194,9 @@ impl PermissionPolicy {
         }
         if let Ok(mut g) = self.session_denies.lock() {
             removed |= g.remove(tool);
+        }
+        if removed {
+            self.persist_session();
         }
         removed
     }
@@ -224,28 +213,29 @@ impl PermissionPolicy {
         sorted_set(&self.session_allows)
     }
 
-    fn persist_rules(path: &Path, allow: &Mutex<HashSet<String>>, deny: &Mutex<HashSet<String>>) {
-        let rules = PersistRules {
-            allow: sorted_set(allow),
-            deny: sorted_set(deny),
-        };
-        if let Some(parent) = path.parent() {
-            let _ = std::fs::create_dir_all(parent);
-        }
-        if let Ok(bytes) = serde_json::to_vec_pretty(&rules) {
-            let _ = std::fs::write(path, bytes);
-        }
+    fn persist_scope(
+        scope: &str,
+        scope_id: &str,
+        allow: &Mutex<HashSet<String>>,
+        deny: &Mutex<HashSet<String>>,
+    ) {
+        let _ = haratsan_core::db::permissions_save(
+            scope,
+            scope_id,
+            &sorted_set(allow),
+            &sorted_set(deny),
+        );
     }
 
     fn persist_project(&self) {
-        if let Some(path) = &self.project_file {
-            Self::persist_rules(path, &self.project_allows, &self.project_denies);
+        if let Some(id) = &self.project_id {
+            Self::persist_scope("project", id, &self.project_allows, &self.project_denies);
         }
     }
 
     fn persist_session(&self) {
-        if let Some(path) = &self.session_file {
-            Self::persist_rules(path, &self.session_allows, &self.session_denies);
+        if let Some(id) = &self.session_id {
+            Self::persist_scope("session", id, &self.session_allows, &self.session_denies);
         }
     }
 
@@ -477,13 +467,6 @@ fn confirm_cli(ask: &ConfirmAsk) -> ConfirmReply {
         "p" | "P" => ConfirmReply::AllowProject,
         _ => ConfirmReply::Deny,
     }
-}
-
-fn load_rules(path: &Path) -> PersistRules {
-    std::fs::read(path)
-        .ok()
-        .and_then(|b| serde_json::from_slice(&b).ok())
-        .unwrap_or_default()
 }
 
 fn sorted_set(set: &Mutex<HashSet<String>>) -> Vec<String> {

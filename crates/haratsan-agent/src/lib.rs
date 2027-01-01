@@ -27,8 +27,8 @@ mod tests;
 pub(crate) use agent_loop::AgentLoop;
 pub use agent_loop::{ActivityMsg, AgentOptions, AgentOutcome, OnActivity, OnDelta};
 pub use askpass::{
-    AskpassRequest, apply as askpass_apply, is_secret as askpass_is_secret,
-    run_helper as askpass_run_helper, start as askpass_start,
+    AskpassRequest, is_secret as askpass_is_secret, run_helper as askpass_run_helper,
+    start as askpass_start,
 };
 pub use audit::AuditLog;
 pub use checkpoints::{Checkpoints, RestoreError, Restored, TurnSummary};
@@ -44,7 +44,7 @@ pub fn system_prompt_for(ctx: &AgentContext) -> String {
     prompt::system_prompt(&ctx.profile, &ctx.config, ctx.mode, &registry.names())
 }
 pub use session::{AgentSession, clear_session, load_session, save_session};
-pub use tools_ext::mcp::{handle_mcp_slash, status_report as mcp_status_report};
+pub use tools_ext::mcp::handle_mcp_slash;
 pub use tools_ext::skills::{list_agents_for_slash, list_skills_for_slash};
 
 use anyhow::Result;
@@ -193,6 +193,19 @@ pub fn run_one_shot(
         .messages
         .push(haratsan_providers::ChatMessage::user(prompt));
 
+    let persist_id = if let Some(id) = run_opts.session_id.clone() {
+        Some(id)
+    } else {
+        session_store::active_id(&ctx.profile.root).or_else(|| {
+            session_store::open_for_workspace(&ctx.profile.root)
+                .ok()
+                .map(|(m, _)| m.id)
+        })
+    };
+    if let Some(id) = persist_id.as_deref() {
+        let _ = session_store::save(id, &session);
+    }
+
     let opts = AgentOptions {
         deadline_secs: ctx.config.run.agent_deadline_secs,
         stream: ctx.stream || run_opts.on_delta.is_some(),
@@ -201,6 +214,9 @@ pub fn run_one_shot(
     };
     ctx.checkpoints.begin_turn(prompt);
     let mut engine = AgentLoop::new(ctx, registry, opts);
+    if let Some(id) = persist_id.clone() {
+        engine = engine.with_persist_id(id);
+    }
     let outcome = engine.run(&mut session);
     ctx.checkpoints.finish_turn();
     let outcome = outcome?;

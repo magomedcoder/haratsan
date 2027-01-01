@@ -2,7 +2,7 @@ use crate::config::haratsan_home;
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
 
-fn project_key(root: &Path) -> String {
+pub fn project_key(root: &Path) -> String {
     let canon = root.canonicalize().unwrap_or_else(|_| root.to_path_buf());
     let mut hasher = Sha256::new();
     hasher.update(canon.to_string_lossy().as_bytes());

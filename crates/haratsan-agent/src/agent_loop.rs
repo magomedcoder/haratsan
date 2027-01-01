@@ -77,6 +77,7 @@ pub struct AgentLoop<'a> {
     ctx: &'a AgentContext,
     registry: ToolRegistry,
     opts: AgentOptions,
+    persist_id: Option<String>,
 }
 
 impl<'a> AgentLoop<'a> {
@@ -85,6 +86,18 @@ impl<'a> AgentLoop<'a> {
             ctx,
             registry,
             opts,
+            persist_id: None,
+        }
+    }
+
+    pub fn with_persist_id(mut self, id: impl Into<String>) -> Self {
+        self.persist_id = Some(id.into());
+        self
+    }
+
+    fn persist(&self, session: &AgentSession) {
+        if let Some(id) = &self.persist_id {
+            let _ = crate::session_store::save(id, session);
         }
     }
 
@@ -151,6 +164,7 @@ impl<'a> AgentLoop<'a> {
                         continue;
                     }
                     session.messages.push(ChatMessage::user(text.to_string()));
+                    self.persist(session);
                     info!("steer follow-up injected");
                 }
             }
@@ -164,15 +178,18 @@ impl<'a> AgentLoop<'a> {
                     done: note.done,
                     remaining: note.remaining,
                 });
+                self.persist(session);
             }
 
             self.step_model(&mut progress, turn);
             session.turns = session.turns.saturating_add(1);
+            self.persist(session);
 
             let tools = self.registry.specs();
             let result = self.chat_with_reconnect(session, &tools)?;
             if let Some(u) = &result.usage {
                 session.usage.add_assign(u);
+                self.persist(session);
             }
 
             if result.tool_calls.is_empty() {
@@ -180,6 +197,7 @@ impl<'a> AgentLoop<'a> {
                 session
                     .messages
                     .push(ChatMessage::assistant(result.content, vec![]));
+                self.persist(session);
                 self.step_done(&mut progress);
                 break;
             }
@@ -188,6 +206,7 @@ impl<'a> AgentLoop<'a> {
                 result.content.clone(),
                 result.tool_calls.clone(),
             ));
+            self.persist(session);
 
             let mut read_batch = Vec::new();
             let mut rest = Vec::new();
@@ -216,6 +235,7 @@ impl<'a> AgentLoop<'a> {
                         session
                             .messages
                             .push(ChatMessage::tool(&tc.id, truncate_result(&content)));
+                        self.persist(session);
                     }
                 }
             }
@@ -245,6 +265,7 @@ impl<'a> AgentLoop<'a> {
                     session
                         .messages
                         .push(ChatMessage::tool(&tc.id, truncate_result(&content)));
+                    self.persist(session);
                 }
                 if wrote && !self.ctx.dry_run {
                     self.ctx.checkpoints.finish_turn();

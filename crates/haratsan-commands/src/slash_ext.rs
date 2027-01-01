@@ -400,13 +400,19 @@ pub fn handle(ctx: &mut AgentContext, cmd: &str) -> Result<Option<String>> {
             Ok(Some(out))
         }
         "stats" => Ok(Some(render_stats(ctx))),
-        "usage" => Ok(Some(i18n::tr(
-            Msg::UsageSlashAudit,
-            &[
-                ("audit", &ctx.audit.summary()),
-                ("n", &ctx.checkpoints.list().len().to_string()),
-            ],
-        ))),
+        "usage" => {
+            let _ = ctx.audit.persist(&ctx.profile.root);
+            Ok(Some(i18n::tr(
+                Msg::UsageSlashAudit,
+                &[
+                    (
+                        "audit",
+                        &audit_summary(&ctx.profile.root, &ctx.audit.summary()),
+                    ),
+                    ("n", &ctx.checkpoints.list().len().to_string()),
+                ],
+            )))
+        }
         "schedule" => Ok(Some(schedule_help(ctx))),
         "workflow" => {
             let sub = parts.next().unwrap_or("list");
@@ -695,6 +701,21 @@ fn handle_git(ctx: &mut AgentContext, cmd: &str) -> Result<Option<String>> {
     }
 }
 
+fn audit_summary(root: &Path, fallback: &str) -> String {
+    let rows = haratsan_core::db::audit_list(root).unwrap_or_default();
+    if rows.is_empty() {
+        return fallback.to_string();
+    }
+    let mut lines = vec![haratsan_core::i18n::tr(
+        Msg::AuditHeader,
+        &[("n", &rows.len().to_string())],
+    )];
+    for e in rows.iter().rev().take(12) {
+        lines.push(format!("- {} {} -> {}", e.tool, e.target, e.result));
+    }
+    lines.join("\n")
+}
+
 fn render_stats(ctx: &AgentContext) -> String {
     let turns = ctx.checkpoints.list().len();
     i18n::tr(
@@ -704,7 +725,10 @@ fn render_stats(ctx: &AgentContext) -> String {
             ("plan", &ctx.plan.enabled().to_string()),
             ("pending", &ctx.pending.len().to_string()),
             ("turns", &turns.to_string()),
-            ("audit", &ctx.audit.summary()),
+            (
+                "audit",
+                &audit_summary(&ctx.profile.root, &ctx.audit.summary()),
+            ),
         ],
     )
 }

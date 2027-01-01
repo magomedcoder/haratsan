@@ -1,10 +1,8 @@
-use serde::{Deserialize, Serialize};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::Mutex;
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone)]
 pub(crate) struct AuditEntry {
-    pub ts_unix: u64,
     pub tool: String,
     pub target: String,
     pub result: String,
@@ -13,6 +11,7 @@ pub(crate) struct AuditEntry {
 #[derive(Debug, Default)]
 pub struct AuditLog {
     inner: Mutex<Vec<AuditEntry>>,
+    persisted: Mutex<usize>,
 }
 
 impl AuditLog {
@@ -21,13 +20,8 @@ impl AuditLog {
     }
 
     pub fn record(&self, tool: &str, target: &str, result: &str) {
-        let ts = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map(|d| d.as_secs())
-            .unwrap_or(0);
         if let Ok(mut g) = self.inner.lock() {
             g.push(AuditEntry {
-                ts_unix: ts,
                 tool: tool.into(),
                 target: target.into(),
                 result: result.into(),
@@ -39,18 +33,18 @@ impl AuditLog {
         self.inner.lock().map(|g| g.clone()).unwrap_or_default()
     }
 
-    pub fn persist(&self, root: &Path) -> anyhow::Result<PathBuf> {
-        let path = haratsan_core::store::project_path(root, "audit.jsonl");
-        if let Some(parent) = path.parent() {
-            std::fs::create_dir_all(parent)?;
+    pub fn persist(&self, root: &Path) -> anyhow::Result<()> {
+        let entries = self.entries();
+        let start = self.persisted.lock().map(|g| *g).unwrap_or(0);
+        for e in entries.iter().skip(start) {
+            haratsan_core::db::audit_append(
+                root, None, "tool", &e.tool, &e.target, &e.result, None,
+            )?;
         }
-        let mut out = String::new();
-        for e in self.entries() {
-            out.push_str(&serde_json::to_string(&e)?);
-            out.push('\n');
+        if let Ok(mut g) = self.persisted.lock() {
+            *g = entries.len();
         }
-        std::fs::write(&path, out)?;
-        Ok(path)
+        Ok(())
     }
 
     pub fn summary(&self) -> String {
@@ -74,6 +68,7 @@ impl Clone for AuditLog {
     fn clone(&self) -> Self {
         Self {
             inner: Mutex::new(self.entries()),
+            persisted: Mutex::new(self.persisted.lock().map(|g| *g).unwrap_or(0)),
         }
     }
 }

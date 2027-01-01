@@ -25,6 +25,10 @@ pub fn run() -> StdExitCode {
     haratsan_core::tty::reset_sigpipe();
     let cli = parse_cli();
     haratsan_core::i18n::init_from_env(cli.locale.as_deref());
+    if let Err(err) = haratsan_core::db::ensure() {
+        eprintln!("{err:#}");
+        return exit_from_error(&err).into();
+    }
     let for_tui = cli.command.is_none() && !cli.plain;
     let acp = matches!(cli.command, Some(Commands::Acp));
     if acp {

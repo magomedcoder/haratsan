@@ -12,7 +12,7 @@ mod runtime;
 pub use acp::run as run_acp;
 pub use client::{Client, daemon_alive, stop_daemon};
 pub use daemon::stop as stop_background;
-pub use daemon::{ensure as ensure_daemon, resolve_mode, run_foreground, start_background, status};
+pub use daemon::{resolve_mode, run_foreground, start_background, status};
 pub use http::Endpoint;
 pub use plain::run_plain;
 pub use proto::{DaemonInfo, PromptReq, ServerEvent, SessionView};

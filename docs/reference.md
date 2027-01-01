@@ -29,33 +29,30 @@ Order: `--locale` -> `LC_*`/`LANG` -> default `en` -> else `locale` in toml if n
 
 ### Home (`~/.haratsan/`)
 
-| Path                          | Role                            |
-| ----------------------------- | ------------------------------- |
-| `haratsan.toml`               | Config                          |
-| `model` / `provider`          | Active ids                      |
-| `sessions/<id>/`              | Named chats                     |
-| `daemon.json` / `daemon.sock` | Background daemon endpoint      |
-| `workflows/`                  | Workflow files                  |
-| `logs/tui.log`                | TUI errors                      |
-| `logs/daemon.log`             | Daemon log                      |
-| `projects/<hash>/`            | Per-project cache and run state |
-| `stt/`                        | STT models                      |
+| Path                          | Role                                              |
+| ----------------------------- | ------------------------------------------------- |
+| `haratsan.toml`               | Config                                            |
+| `model` / `provider`          | Active ids                                        |
+| `haratsan.db`                 | Chats, recents, permissions, audit, pipeline, SSH |
+| `daemon.json` / `daemon.sock` | Background daemon endpoint                        |
+| `workflows/`                  | Workflow files                                    |
+| `logs/tui.log`                | TUI errors                                        |
+| `logs/daemon.log`             | Daemon log                                        |
+| `projects/<hash>/`            | Per-project cache                                 |
+| `stt/`                        | STT models                                        |
 
 ### Project cache (`~/.haratsan/projects/<hash>/`)
 
-| Path                  | Role                                                                       |
-| --------------------- | -------------------------------------------------------------------------- |
-| `session_id`          | Pointer to active session (UI focus; parallel tabs keep their own ids)     |
-| `plan.json`           | Test plan                                                                  |
-| `audit.jsonl`         | Tool / security audit                                                      |
-| `checkpoints/`        | Rewind                                                                     |
-| `wiki/`, `docs/`      | Wiki / document caches                                                     |
-| `traces/`, `*repair*` | Pipeline artifacts                                                         |
-| `workspace/`          | Analysis caches: `merkle/`, `chunks/`, `lexical/`, `graph/`, `embeddings/` |
-| `workspace/chunks/`   | AST chunk store (`chunks.jsonl` + `meta.json`)                             |
-| `workspace/merkle/`   | Merkle leaf map + root for incremental sync                                |
-| `workspace/lexical/`  | Sparse n-gram posting index                                                |
-| `summaries.json`      | Template module architecture cards                                         |
+| Path                 | Role                                                                       |
+| -------------------- | -------------------------------------------------------------------------- |
+| `checkpoints/`       | Rewind file blobs                                                          |
+| `wiki/`, `docs/`     | Wiki / document caches                                                     |
+| `traces/`            | Validation traces                                                          |
+| `workspace/`         | Analysis caches: `merkle/`, `chunks/`, `lexical/`, `graph/`, `embeddings/` |
+| `workspace/chunks/`  | AST chunk store (`chunks.jsonl` + `meta.json`)                             |
+| `workspace/merkle/`  | Merkle leaf map + root for incremental sync                                |
+| `workspace/lexical/` | Sparse n-gram posting index                                                |
+| `summaries.json`     | Template module architecture cards                                         |
 
 ### Workspace (`.haratsan/`)
 

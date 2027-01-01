@@ -31,6 +31,7 @@ struct Inner {
 }
 
 struct LiveSession {
+    id: String,
     workspace: PathBuf,
     busy: bool,
     cancel: Arc<AtomicBool>,
@@ -298,15 +299,26 @@ impl Runtime {
         if let Some(live) = inner.sessions.get(&meta.id) {
             return Ok(Arc::clone(live));
         }
+        let mut events = Vec::new();
+        let mut next_seq = 1u64;
+        if let Ok(stored) = haratsan_core::db::turn_events_load(&meta.id) {
+            for (seq, _, payload) in stored {
+                if let Ok(ev) = serde_json::from_str::<ServerEvent>(&payload) {
+                    events.push(ev);
+                    next_seq = seq.saturating_add(1);
+                }
+            }
+        }
         let live = Arc::new(Mutex::new(LiveSession {
+            id: meta.id.clone(),
             workspace: meta.workspace.clone(),
             busy: false,
             cancel: Arc::new(AtomicBool::new(false)),
             steer: Arc::new(Mutex::new(VecDeque::new())),
-            events: Vec::new(),
+            events,
             subscribers: Vec::new(),
             pending_perm: None,
-            next_seq: 1,
+            next_seq,
             next_perm: 1,
         }));
         inner.sessions.insert(meta.id.clone(), Arc::clone(&live));
@@ -537,6 +549,13 @@ fn emit(live: &Arc<Mutex<LiveSession>>, event: ServerEvent) {
     let seq = sess.next_seq;
     sess.next_seq += 1;
     let event = event.with_seq(seq);
+    if let Ok(payload) = serde_json::to_string(&event) {
+        let kind = serde_json::from_str::<serde_json::Value>(&payload)
+            .ok()
+            .and_then(|v| v.get("type").and_then(|t| t.as_str()).map(str::to_string))
+            .unwrap_or_else(|| "event".into());
+        let _ = haratsan_core::db::turn_event_append(&sess.id, seq, &kind, &payload);
+    }
     sess.events.push(event.clone());
     if sess.events.len() > 800 {
         let drop_n = sess.events.len() - 600;

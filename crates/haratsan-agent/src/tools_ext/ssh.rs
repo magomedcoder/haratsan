@@ -36,7 +36,6 @@ impl Tool for UseSsh {
         let user = arg_str_opt(args, "user");
         let permit = ssh_permit(ctx);
         let summary = haratsan_ssh::use_ssh_command(&haratsan_ssh::SshCommandRequest {
-            ssh: &ctx.config.ssh,
             workspace_root: &ctx.profile.root,
             dry_run: ctx.dry_run,
             host: &host,
@@ -75,7 +74,6 @@ impl Tool for SshLogin {
         let user = arg_str_opt(args, "user");
         let permit = ssh_permit(ctx);
         let out = haratsan_ssh::ssh_login(&haratsan_ssh::SshLoginRequest {
-            ssh: &ctx.config.ssh,
             workspace_root: &ctx.profile.root,
             dry_run: ctx.dry_run,
             host: &host,
@@ -150,7 +148,6 @@ impl Tool for SshCopy {
         let user = arg_str_opt(args, "user");
         let permit = ssh_permit(ctx);
         let out = haratsan_ssh::ssh_copy(&haratsan_ssh::SshCopyRequest {
-            ssh: &ctx.config.ssh,
             workspace_root: &ctx.profile.root,
             dry_run: ctx.dry_run,
             host: &host,
@@ -228,7 +225,6 @@ fn sftp_tool(ctx: &AgentContext, args: &Value, upload: bool) -> Result<String> {
     let user = arg_str_opt(args, "user");
     let permit = ssh_permit(ctx);
     let out = haratsan_ssh::sftp_transfer(&haratsan_ssh::SftpTransferRequest {
-        ssh: &ctx.config.ssh,
         workspace_root: &ctx.profile.root,
         dry_run: ctx.dry_run,
         host: &host,

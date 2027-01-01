@@ -142,7 +142,7 @@ impl IndexService {
         Ok(Self::status(workspace, analysis))
     }
 
-    pub fn touch(workspace: &Path, rel_paths: &[String], analysis: &AnalysisConfig) -> Result<()> {
+    pub fn touch(workspace: &Path, rel_paths: &[String]) -> Result<()> {
         let mut updates = Vec::new();
         let mut stale = Vec::new();
         let mut removed = Vec::new();
@@ -196,10 +196,6 @@ impl IndexService {
         let map = map::build_project_map(workspace, 3).ok();
         let _ = summaries::ensure_summaries(workspace, &chunks, map.as_ref(), false);
 
-        if analysis.embeddings {
-            let _ = analysis;
-        }
-        let _ = scan_subset;
         Ok(())
     }
 
@@ -460,7 +456,7 @@ mod tests {
                 "pub fn one() {}\npub fn two_added() {}\n",
             )
             .unwrap();
-            IndexService::touch(ws, &["src/lib.rs".into()], &cfg).unwrap();
+            IndexService::touch(ws, &["src/lib.rs".into()]).unwrap();
             let hits =
                 IndexService::search(ws, "two_added", SearchMode::Lexical, &cfg, None, 5).unwrap();
             assert!(!hits.is_empty(), "{hits:?}");

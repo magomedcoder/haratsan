@@ -10,7 +10,6 @@ anyhow = { workspace = true }
 crossterm = { workspace = true }
 ratatui = { workspace = true }
 reqwest = { workspace = true }
-serde = { workspace = true }
 serde_json = { workspace = true }
 haratsan-agent = { workspace = true }
 haratsan-server = { workspace = true }

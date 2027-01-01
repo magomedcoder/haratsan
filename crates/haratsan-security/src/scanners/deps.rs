@@ -47,7 +47,7 @@ pub fn scan(
                         severity: Severity::Info,
                         category: "deps".into(),
                         title: format!("Pinned dependency listed: {line}"),
-                        detail: "Enable fetch_advisories in config for CVE matching.".into(),
+                        detail: "Pinned dependencies need a manual CVE review.".into(),
                         path: walk::rel(root, &path),
                         start_line: i + 1,
                         end_line: i + 1,
@@ -70,23 +70,7 @@ pub fn scan(
     }
 
     if !found_any {
-        notes.push("no lockfile found for dependency advisory pass".into());
-    } else if opts.fetch_advisories {
-        match crate::advisory::query_osv(root) {
-            Ok(extra) => {
-                notes.push(format!("advisory fetch: {} hits", extra.len()));
-                for mut f in extra {
-                    n += 1;
-                    f.id = next_id("F", n);
-                    if severity_ok(opts, f.severity) {
-                        out.push(f);
-                    }
-                }
-            }
-            Err(e) => notes.push(format!("advisory fetch skipped: {e}")),
-        }
-    } else {
-        notes.push("dependency advisories: skipped (enable fetch_advisories for OSV query)".into());
+        notes.push("no lockfile found for dependency review".into());
     }
 
     Ok(out)

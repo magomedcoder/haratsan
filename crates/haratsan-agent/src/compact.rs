@@ -202,11 +202,7 @@ fn extract_structured_memory(messages: &[ChatMessage]) -> String {
                 failures.push(clipped);
             }
         }
-        if text.contains("propose_plan")
-            || text.contains("plan.json")
-            || text.contains("tests_run.")
-            || text.contains("# Plan")
-        {
+        if text.contains("propose_plan") || text.contains("tests_run.") || text.contains("# Plan") {
             let clipped: String = text.chars().take(200).collect();
             if plan_bits.len() < 3 && !plan_bits.iter().any(|p| p == &clipped) {
                 plan_bits.push(clipped);

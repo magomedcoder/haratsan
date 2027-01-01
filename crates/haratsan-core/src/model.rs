@@ -289,15 +289,3 @@ pub struct Draft {
     #[serde(default)]
     pub append: bool,
 }
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum ItemStatus {
-    Planned,
-    DryRun,
-    Written,
-    Passed,
-    Unfixed,
-    Skipped,
-    FailedPath,
-}

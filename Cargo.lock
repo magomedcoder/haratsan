@@ -41,6 +41,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "ahash"
+version = "0.8.17"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ee2b2e91eb5db869ce567ad25f44ac14e1e3d1017d9866214b4314c108909860"
+dependencies = [
+ "cfg-if",
+ "getrandom 0.4.3",
+ "once_cell",
+ "version_check",
+ "zerocopy",
+]
+
+[[package]]
 name = "aho-corasick"
 version = "1.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1128,6 +1141,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "fallible-iterator"
+version = "0.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2acce4a10f12dc2fb14a218589d4f1f62ef011b2d0cc4b3cb1bba8e94da14649"
+
+[[package]]
+name = "fallible-streaming-iterator"
+version = "0.1.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7360491ce676a36bf9bb3c56c1aa791658183a54d2744120f27285738d90465a"
+
+[[package]]
 name = "fancy-regex"
 version = "0.11.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1390,7 +1415,7 @@ checksum = "b40ca9252762c466af32d0b1002e91e4e1bc5398f77455e55474deb466355ff5"
 
 [[package]]
 name = "haratsan"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -1409,7 +1434,7 @@ dependencies = [
 
 [[package]]
 name = "haratsan-agent"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "crossterm 0.28.1",
@@ -1443,7 +1468,7 @@ dependencies = [
 
 [[package]]
 name = "haratsan-agents"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "haratsan-providers",
@@ -1452,7 +1477,7 @@ dependencies = [
 
 [[package]]
 name = "haratsan-analysis"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "haratsan-core",
@@ -1481,18 +1506,18 @@ dependencies = [
 
 [[package]]
 name = "haratsan-askpass"
-version = "0.3.0"
+version = "0.4.0"
 
 [[package]]
 name = "haratsan-build"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
 ]
 
 [[package]]
 name = "haratsan-commands"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "haratsan-agent",
@@ -1508,11 +1533,12 @@ dependencies = [
 
 [[package]]
 name = "haratsan-core"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "libc",
  "regex",
+ "rusqlite",
  "serde",
  "serde_json",
  "sha2 0.10.9",
@@ -1524,7 +1550,7 @@ dependencies = [
 
 [[package]]
 name = "haratsan-docs"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "calamine",
@@ -1544,7 +1570,7 @@ dependencies = [
 
 [[package]]
 name = "haratsan-fs"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "haratsan-core",
@@ -1553,7 +1579,7 @@ dependencies = [
 
 [[package]]
 name = "haratsan-git"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "haratsan-askpass",
@@ -1562,7 +1588,7 @@ dependencies = [
 
 [[package]]
 name = "haratsan-knowledge"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "walkdir",
@@ -1570,7 +1596,7 @@ dependencies = [
 
 [[package]]
 name = "haratsan-lang"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "haratsan-core",
@@ -1584,7 +1610,7 @@ dependencies = [
 
 [[package]]
 name = "haratsan-mcp"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "haratsan-core",
@@ -1595,7 +1621,7 @@ dependencies = [
 
 [[package]]
 name = "haratsan-mic"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "haratsan-core",
@@ -1605,7 +1631,7 @@ dependencies = [
 
 [[package]]
 name = "haratsan-pipeline"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "haratsan-analysis",
@@ -1625,7 +1651,7 @@ dependencies = [
 
 [[package]]
 name = "haratsan-providers"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "haratsan-core",
@@ -1637,7 +1663,7 @@ dependencies = [
 
 [[package]]
 name = "haratsan-review"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "haratsan-providers",
@@ -1646,13 +1672,12 @@ dependencies = [
 
 [[package]]
 name = "haratsan-security"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "haratsan-core",
  "haratsan-providers",
  "regex",
- "reqwest",
  "serde",
  "serde_json",
  "tempfile",
@@ -1662,7 +1687,7 @@ dependencies = [
 
 [[package]]
 name = "haratsan-server"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "haratsan-agent",
@@ -1676,7 +1701,7 @@ dependencies = [
 
 [[package]]
 name = "haratsan-shell"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "haratsan-core",
@@ -1684,7 +1709,7 @@ dependencies = [
 
 [[package]]
 name = "haratsan-skills"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "haratsan-core",
@@ -1692,7 +1717,7 @@ dependencies = [
 
 [[package]]
 name = "haratsan-ssh"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "haratsan-askpass",
@@ -1702,7 +1727,7 @@ dependencies = [
 
 [[package]]
 name = "haratsan-stt"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "cpal",
  "flate2",
@@ -1713,7 +1738,7 @@ dependencies = [
 
 [[package]]
 name = "haratsan-tui"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "crossterm 0.28.1",
@@ -1732,7 +1757,6 @@ dependencies = [
  "haratsan-wiki",
  "ratatui",
  "reqwest",
- "serde",
  "serde_json",
  "tempfile",
  "unicode-width",
@@ -1741,7 +1765,7 @@ dependencies = [
 
 [[package]]
 name = "haratsan-web"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "reqwest",
@@ -1750,7 +1774,7 @@ dependencies = [
 
 [[package]]
 name = "haratsan-wiki"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "haratsan-core",
@@ -1767,13 +1791,22 @@ dependencies = [
 
 [[package]]
 name = "haratsan-workflows"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "haratsan-core",
  "haratsan-shell",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "hashbrown"
+version = "0.14.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e5274423e17b7c9fc20b6e7e208532f9b19825d82dfd615708b70edd83df41f1"
+dependencies = [
+ "ahash",
 ]
 
 [[package]]
@@ -1794,6 +1827,15 @@ dependencies = [
  "allocator-api2",
  "equivalent",
  "foldhash 0.2.0",
+]
+
+[[package]]
+name = "hashlink"
+version = "0.9.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6ba4ff7128dee98c7dc9794b6a411377e1404dba1c97deb8d1a55297bd25d8af"
+dependencies = [
+ "hashbrown 0.14.5",
 ]
 
 [[package]]
@@ -2303,6 +2345,17 @@ dependencies = [
  "lo_uno",
  "lo_writer",
  "lo_zip",
+]
+
+[[package]]
+name = "libsqlite3-sys"
+version = "0.30.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2e99fb7a497b1e3339bc746195567ed8d3e24945ecd636e3619d20b9de9e9149"
+dependencies = [
+ "cc",
+ "pkg-config",
+ "vcpkg",
 ]
 
 [[package]]
@@ -3701,6 +3754,20 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6c20b6793b5c2fa6553b250154b78d6d0db37e72700ae35fad9387a46f487c97"
 
 [[package]]
+name = "rusqlite"
+version = "0.32.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7753b721174eb8ff87a9a0e799e2d7bc3749323e773db92e0984debb00019d6e"
+dependencies = [
+ "bitflags 2.13.2",
+ "fallible-iterator",
+ "fallible-streaming-iterator",
+ "hashlink",
+ "libsqlite3-sys",
+ "smallvec",
+]
+
+[[package]]
 name = "rust-fontconfig"
 version = "5.0.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4862,6 +4929,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ba73ea9cf16a25df0c8caa16c51acb937d5712a8429db78a3ee29d5dcacd3a65"
 
 [[package]]
+name = "vcpkg"
+version = "0.2.15"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "accd4ea62f7bb7a82fe23066fb0957d48ef677f6eeb8215f372f52e48bb32426"
+
+[[package]]
 name = "version_check"
 version = "0.9.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5408,6 +5481,26 @@ dependencies = [
  "quote",
  "syn 3.0.9",
  "synstructure",
+]
+
+[[package]]
+name = "zerocopy"
+version = "0.8.66"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "cba8a86aee14fc8cc6c208af60854b3d4ab7185a9a369a12c648faa2716ff42a"
+dependencies = [
+ "zerocopy-derive",
+]
+
+[[package]]
+name = "zerocopy-derive"
+version = "0.8.66"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f89bca3b96ceb3cfcb4572790402f977442270d252b9a8504ebc258760c55f94"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
 ]
 
 [[package]]

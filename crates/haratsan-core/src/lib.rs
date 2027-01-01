@@ -7,6 +7,7 @@
 )]
 
 pub mod config;
+pub mod db;
 pub mod diff;
 pub mod error;
 pub mod failure;

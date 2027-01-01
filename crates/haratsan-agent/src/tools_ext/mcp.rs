@@ -72,10 +72,6 @@ impl Tool for McpTool {
     }
 }
 
-pub fn status_report(ctx: &AgentContext) -> String {
-    haratsan_mcp::status_report(&ctx.config.mcp)
-}
-
 pub fn handle_mcp_slash(ctx: &mut AgentContext, rest: &str) -> String {
     haratsan_mcp::handle_mcp_slash(&mut ctx.config.mcp, rest)
 }

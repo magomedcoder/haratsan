@@ -104,7 +104,7 @@ haratsan -w /проект --mode tests
 | ------------------------ | ----------------------------------------------------------------------------------- |
 | `/test_dashboard` [kind] | Dashboard: stack, `r` reproduce, `t` повтор, `f` repair, `Q` карантин, `e` coverage |
 | `/test_scan`             | Профиль проекта                                                                     |
-| `/test_plan` [kind]      | Построить/сохранить coverage-план (`~/.haratsan/projects/<hash>/plan.json`)         |
+| `/test_plan` [kind]      | Построить/сохранить coverage-план в `~/.haratsan/haratsan.db`                       |
 | `/test_run`              | Запустить test-команду проекта                                                      |
 | промпт / `/run`          | Агент с `write_test` / `run_tests` / `repair_test`                                  |
 
@@ -138,12 +138,10 @@ UI target берётся из `playwright.config` `use.baseURL` (обязате�
 
 ### Артефакты
 
-| Путь                                               | Смысл                 |
-| -------------------------------------------------- | --------------------- |
-| `~/.haratsan/projects/<hash>/plan.json`            | Сохранённый план      |
-| `~/.haratsan/projects/<hash>/last_repair.json`     | Состояние last repair |
-| `~/.haratsan/projects/<hash>/traces/`              | Validation traces     |
-| `~/.haratsan/projects/<hash>/repair-history.jsonl` | История repair        |
+| Путь                                  | Смысл               |
+| ------------------------------------- | ------------------- |
+| `~/.haratsan/haratsan.db`             | План и repair state |
+| `~/.haratsan/projects/<hash>/traces/` | Validation traces   |
 
 ## Plan mode
 
@@ -158,7 +156,7 @@ UI target берётся из `playwright.config` `use.baseURL` (обязате�
 /plan_mode          # toggle
 ```
 
-Это отдельно от `/test_plan` / `/test_dashboard` coverage-плана (`~/.haratsan/projects/<hash>/plan.json`).
+Это отдельно от `/test_plan` / `/test_dashboard` coverage-плана в `~/.haratsan/haratsan.db`.
 
 ## Permissions
 

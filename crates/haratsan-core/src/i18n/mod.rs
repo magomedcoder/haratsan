@@ -324,7 +324,7 @@ pub enum Msg {
     ErrToolArgRequired,
     ErrPlanSymbolNotFound,
     ErrNoPlanItemForSymbol,
-    ErrNoLastRepairJson,
+    ErrNoLastRepair,
     ErrEmptyAdapterArgv,
     ErrDockerDisabled,
     ErrDockerUnavailable,

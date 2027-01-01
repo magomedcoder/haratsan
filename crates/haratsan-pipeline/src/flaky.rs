@@ -1,51 +1,27 @@
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 struct RunRec {
     path: String,
     ok: bool,
-    ts_unix: u64,
-}
-
-fn runs_path(root: &Path) -> PathBuf {
-    haratsan_core::store::project_path(root, "test-runs.jsonl")
-}
-
-fn quarantine_path(root: &Path) -> PathBuf {
-    haratsan_core::store::project_path(root, "quarantine.json")
 }
 
 pub fn record_run(root: &Path, path: &str, ok: bool) -> Result<()> {
-    let file = runs_path(root);
-    if let Some(parent) = file.parent() {
-        std::fs::create_dir_all(parent)?;
-    }
     let rec = RunRec {
         path: path.into(),
         ok,
-        ts_unix: std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map(|d| d.as_secs())
-            .unwrap_or(0),
     };
-    use std::io::Write;
-    let mut f = std::fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(file)?;
-    writeln!(f, "{}", serde_json::to_string(&rec)?)?;
-    Ok(())
+    haratsan_core::db::pipeline_log_append(root, "test_run", &serde_json::to_string(&rec)?)
 }
 
 fn load_runs(root: &Path) -> Vec<RunRec> {
-    let Ok(text) = std::fs::read_to_string(runs_path(root)) else {
-        return Vec::new();
-    };
-    text.lines()
-        .filter_map(|l| serde_json::from_str(l).ok())
+    haratsan_core::db::pipeline_log_list(root, "test_run")
+        .unwrap_or_default()
+        .into_iter()
+        .filter_map(|l| serde_json::from_str(&l).ok())
         .collect()
 }
 
@@ -71,19 +47,15 @@ pub fn is_flaky(root: &Path, path: &str) -> bool {
 }
 
 pub fn load_quarantine(root: &Path) -> BTreeSet<String> {
-    let Ok(text) = std::fs::read_to_string(quarantine_path(root)) else {
-        return BTreeSet::new();
-    };
-    serde_json::from_str(&text).unwrap_or_default()
+    haratsan_core::db::pipeline_state_get(root, "quarantine")
+        .ok()
+        .flatten()
+        .and_then(|text| serde_json::from_str(&text).ok())
+        .unwrap_or_default()
 }
 
 fn save_quarantine(root: &Path, set: &BTreeSet<String>) -> Result<()> {
-    let path = quarantine_path(root);
-    if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent)?;
-    }
-    std::fs::write(path, serde_json::to_string_pretty(set)?)?;
-    Ok(())
+    haratsan_core::db::pipeline_state_set(root, "quarantine", &serde_json::to_string(set)?)
 }
 
 pub fn quarantine(root: &Path, path: &str) -> Result<()> {

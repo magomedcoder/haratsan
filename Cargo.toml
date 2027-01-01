@@ -4,7 +4,7 @@ members = ["crates/*"]
 default-members = ["crates/haratsan"]
 
 [workspace.package]
-version = "0.3.0"
+version = "0.4.0"
 edition = "2024"
 license = "MIT"
 description = "Console coding agent with tests, security, and wiki workflows"
@@ -60,6 +60,7 @@ ignore = "0.4"
 petgraph = "0.8.3"
 rayon = "1.10"
 sha2 = "0.10"
+rusqlite = { version = "0.32", features = ["bundled"] }
 streaming-iterator = "0.1"
 tree-sitter = "0.27.2"
 tree-sitter-cpp = "0.23.4"

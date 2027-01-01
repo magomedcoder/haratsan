@@ -1,10 +1,9 @@
 use crate::session_store;
 use anyhow::Result;
 use haratsan_providers::{ChatMessage, Usage};
-use serde::{Deserialize, Serialize};
 use std::path::Path;
 
-#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[derive(Debug, Clone, Default)]
 pub struct AgentSession {
     pub messages: Vec<ChatMessage>,
     pub usage: Usage,

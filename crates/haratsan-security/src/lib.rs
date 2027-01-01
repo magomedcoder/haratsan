@@ -6,7 +6,6 @@
     clippy::collapsible_if
 )]
 
-mod advisory;
 mod patch;
 mod redact;
 mod report;

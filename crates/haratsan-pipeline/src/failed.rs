@@ -1,7 +1,7 @@
 use anyhow::Result;
 use haratsan_core::model::TestKind;
 use serde::{Deserialize, Serialize};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct FailedTest {
@@ -13,25 +13,16 @@ pub struct FailedTest {
     pub stack: String,
 }
 
-fn store_path(root: &Path) -> PathBuf {
-    haratsan_core::store::project_path(root, "failed.json")
-}
-
 pub fn load_failed(root: &Path) -> Vec<FailedTest> {
-    let path = store_path(root);
-    let Ok(text) = std::fs::read_to_string(path) else {
-        return Vec::new();
-    };
-    serde_json::from_str(&text).unwrap_or_default()
+    haratsan_core::db::pipeline_state_get(root, "failed")
+        .ok()
+        .flatten()
+        .and_then(|text| serde_json::from_str(&text).ok())
+        .unwrap_or_default()
 }
 
 pub fn save_failed(root: &Path, items: &[FailedTest]) -> Result<()> {
-    let path = store_path(root);
-    if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent)?;
-    }
-    std::fs::write(path, serde_json::to_string_pretty(items)?)?;
-    Ok(())
+    haratsan_core::db::pipeline_state_set(root, "failed", &serde_json::to_string(items)?)
 }
 
 pub fn record_failure(root: &Path, item: FailedTest) -> Result<()> {
