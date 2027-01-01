@@ -14,20 +14,20 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-22.04
+          - os: ubuntu-24.04
             target: x86_64-unknown-linux-gnu
             asset: x86_64-linux-gnu
             archive: tar.gz
-          - os: ubuntu-22.04-arm
+          - os: ubuntu-24.04-arm
             target: aarch64-unknown-linux-gnu
             asset: aarch64-linux-gnu
             archive: tar.gz
-          - os: ubuntu-22.04
+          - os: ubuntu-24.04
             target: x86_64-unknown-linux-musl
             asset: x86_64-linux-musl
             archive: tar.gz
             musl: true
-          - os: ubuntu-22.04-arm
+          - os: ubuntu-24.04-arm
             target: aarch64-unknown-linux-musl
             asset: aarch64-linux-musl
             archive: tar.gz
@@ -45,7 +45,7 @@ jobs:
             asset: x86_64-pc-windows-msvc
             archive: zip
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
@@ -130,7 +130,7 @@ jobs:
           if (-not (Test-Path $src)) { throw "missing $src" }
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           Compress-Archive -Path $src -DestinationPath "dist\haratsan-$version-$asset.zip" -Force
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: haratsan-${{ matrix.asset }}
           path: dist/haratsan-*

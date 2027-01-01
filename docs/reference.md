@@ -78,10 +78,10 @@ Order: `--locale` -> `LC_*`/`LANG` -> default `en` -> else `locale` in toml if n
 From a source checkout, before push/PR:
 
 ```bash
-./scripts/check.sh
+./check.sh
 ```
 
-Same test gate as `.github/workflows/check.yml` (`fmt`, `clippy -D warnings`, `test`). On Linux the build needs `pkg-config` and `libasound2-dev`. On `main`, `check.yml` then calls `.github/workflows/build.yml`: `cargo build --release` for every release target, with a check that each binary is under `target/<triple>/release/`. Tag `v*` runs `.github/workflows/release.yml`, which calls the same `build.yml` and publishes GitHub Release assets. Details: [Contributing](../CONTRIBUTING.md).
+Same test gate as `.github/workflows/check.yml` (`fmt`, `clippy -D warnings`, `test`, `--locked`). On Linux gnu the build needs `pkg-config` and `libasound2-dev`. On `main`, `check.yml` then calls `.github/workflows/build.yml`: `cargo build --release` for every release target, with a check that each binary is under `target/<triple>/release/`. Tag `v*` runs `.github/workflows/release.yml`, which calls the same `build.yml` and publishes GitHub Release assets. Details: [Contributing](../CONTRIBUTING.md).
 
 ## Related guides
 
